@@ -315,7 +315,7 @@ function App() {
     } catch (error) { setPaymentLoading(false); alert(error.message || 'Не удалось начать оплату.'); }
   };
   const savePersonalNote = async () => {
-    if (!activeReading || !telegramInitData || !/^\\d+$/.test(String(activeReading.id)) || String(activeReading.id).length >= 13) {
+    if (!activeReading || !telegramInitData || !/^[0-9]+$/.test(String(activeReading.id)) || String(activeReading.id).length >= 13) {
       alert('Сначала дождись сохранения расклада в личный архив.');
       return;
     }

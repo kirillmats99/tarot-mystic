@@ -1,5 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
+import {
+  checkDatabase,
+  databaseConfigured,
+  initializeDatabase,
+  saveTelegramUser,
+} from './db.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -18,7 +24,7 @@ function verifyTelegramInitData(initData) {
   const dataCheckString = [...params.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, value]) => `${key}=${value}`)
-    .join('\n');
+    .join('\\n');
 
   const secretKey = createHmac('sha256', 'WebAppData').update(BOT_TOKEN).digest();
   const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest();
@@ -32,11 +38,20 @@ function verifyTelegramInitData(initData) {
   let user;
   try { user = JSON.parse(params.get('user') || 'null'); } catch { return null; }
   if (!user || !Number.isSafeInteger(user.id)) return null;
-  return { id: user.id, first_name: user.first_name || '', last_name: user.last_name || '', username: user.username || null, language_code: user.language_code || null };
+  return {
+    id: user.id,
+    first_name: user.first_name || '',
+    last_name: user.last_name || null,
+    username: user.username || null,
+    language_code: user.language_code || null,
+  };
 }
 
 function send(res, status, payload) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -48,11 +63,31 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   }
-  if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    return res.end();
+  }
 
   const url = new URL(req.url || '/', 'http://localhost');
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    return send(res, 200, { ok: true, service: 'lunora-api' });
+    try {
+      const database = await checkDatabase();
+      return send(res, 200, {
+        ok: true,
+        service: 'lunora-api',
+        database: {
+          configured: database.configured,
+          connected: database.connected,
+        },
+      });
+    } catch (error) {
+      console.error('Database health check failed:', error.message);
+      return send(res, 503, {
+        ok: false,
+        service: 'lunora-api',
+        database: { configured: true, connected: false },
+      });
+    }
   }
 
   if (req.method === 'POST' && url.pathname === '/api/session/telegram') {
@@ -61,19 +96,45 @@ const server = createServer(async (req, res) => {
       raw += chunk;
       if (raw.length > 32_768) return send(res, 413, { error: 'Request too large' });
     }
+
     let body;
-    try { body = JSON.parse(raw || '{}'); } catch { return send(res, 400, { error: 'Invalid JSON' }); }
+    try { body = JSON.parse(raw || '{}'); } catch {
+      return send(res, 400, { error: 'Invalid JSON' });
+    }
+
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-      return send(res, 200, { ok: true, user });
+
+      const persisted = await saveTelegramUser(user);
+      return send(res, 200, { ok: true, user, persisted });
     } catch (error) {
-      console.error(error.message);
-      return send(res, 503, { error: 'Telegram authentication is not configured' });
+      console.error('Telegram session error:', error.message);
+      return send(res, 503, {
+        error: databaseConfigured
+          ? 'Database is temporarily unavailable'
+          : 'Telegram authentication is not configured',
+      });
     }
   }
 
   return send(res, 404, { error: 'Not found' });
 });
 
-server.listen(PORT, '0.0.0.0', () => console.log(`LUNORA API listening on ${PORT}`));
+async function start() {
+  if (databaseConfigured) {
+    await initializeDatabase();
+    console.log('LUNORA PostgreSQL schema is ready');
+  } else {
+    console.warn('DATABASE_URL is not set; user persistence is disabled');
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`LUNORA API listening on ${PORT}`);
+  });
+}
+
+start().catch((error) => {
+  console.error('LUNORA API startup failed:', error);
+  process.exit(1);
+});

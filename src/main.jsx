@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck } from 'lucide-react';
+import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem } from 'lucide-react';
 import './style.css';
 
 const SpreadIcon = ({ name, size = 22 }) => {
@@ -81,13 +81,22 @@ function App() {
     try { return JSON.parse(localStorage.getItem('tarot-history') || '[]'); } catch { return []; }
   });
   const [activeReading, setActiveReading] = useState(null);
+  const [readingTier, setReadingTier] = useState(50);
+  const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === new Date().toISOString().slice(0, 10));
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#100d12'); tg.setBackgroundColor('#100d12'); }
   }, []);
 
-  const begin = (item) => { setSpread(item); setQuestion(''); setPage('question'); };
+  const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
+  const beginDaily = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    localStorage.setItem('tarot-daily-date', today);
+    setDailyUsed(true);
+    begin(spreads[0]);
+  };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
     setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i })));
@@ -123,7 +132,8 @@ function App() {
         <h1>Услышь, что<br/><span>говорят карты</span></h1>
         <p className="hero-copy">Остановись на мгновение. Сформулируй вопрос. Позволь древним символам подсветить то, что скрыто в глубине.</p>
         <button className="primary-btn" onClick={()=>setPage('spreads')}><Sparkles size={17}/> Начать расклад <ChevronRight size={17}/></button>
-        <div className="price-note"><Stars size={13}/> Один расклад · 50 Telegram Stars</div>
+        <div className="price-note"><Stars size={13}/> Обычный расклад · от 50 Telegram Stars</div>
+        <button className="daily-free-btn" onClick={beginDaily} disabled={dailyUsed}><CalendarDays size={16}/>{dailyUsed ? 'Карта дня уже открыта' : 'Получить карту дня бесплатно'}</button>
       </div>
       <section className="home-bottom">
         <div className="section-heading"><span>ВАШЕ ПРОСТРАНСТВО</span><div className="heading-line"/></div>
@@ -131,6 +141,7 @@ function App() {
           <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
+          <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
         </div>
       </section>
     </main>}
@@ -142,13 +153,30 @@ function App() {
       <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 Stars</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
+    {page === 'offers' && <main className="content-page offers-page">
+      <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
+      <p className="eyebrow">ТВОИ ВОЗМОЖНОСТИ</p><h2>Больше глубины.<br/><span>Больше открытий.</span></h2>
+      <p className="muted intro">Выбирай формат, который подходит твоему вопросу. Все цены указаны в Telegram Stars.</p>
+      <section className="offer-section"><div className="offer-heading"><BookOpen size={18}/><b>Тематические расклады</b></div>
+        <div className="offer-card"><div><small>СОВМЕСТИМОСТЬ</small><b>Расклад на пару</b><p>Динамика отношений, сильные стороны союза и темы для честного разговора.</p></div><strong>149 <Stars size={13}/></strong></div>
+        <div className="offer-card"><div><small>ПЛАН НА ПЕРИОД</small><b>Прогноз на месяц</b><p>Главные темы месяца, возможности, внимание к ресурсам и практические ориентиры.</p></div><strong>199 <Stars size={13}/></strong></div>
+        <div className="offer-card"><div><small>БОЛЬШОЙ РАСКЛАД</small><b>Путь судьбы</b><p>Расширенный разбор жизненного вопроса, внутренних опор и возможных направлений.</p></div><strong>249 <Stars size={13}/></strong></div>
+      </section>
+      <section className="offer-section"><div className="offer-heading"><Gem size={18}/><b>Пакеты раскладов</b></div>
+        <div className="bundle-grid"><div className="bundle-card"><small>НАЧАЛО</small><b>3 расклада</b><strong>135 Stars</strong><em>45 Stars за расклад</em></div><div className="bundle-card"><small>ВЫГОДНО</small><b>5 раскладов</b><strong>200 Stars</strong><em>40 Stars за расклад</em></div><div className="bundle-card featured"><small>МАКСИМУМ</small><b>10 раскладов</b><strong>350 Stars</strong><em>35 Stars за расклад</em></div></div>
+      </section>
+      <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>5 раскладов каждый месяц</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div><button className="primary-btn full" disabled><Crown size={16}/> Скоро будет доступно</button></section>
+      <p className="tiny-note">Каталог и цены подготовлены. Покупка пакетов, тематических продуктов и подписки станет доступна после подключения backend и серверной проверки платежей Telegram Stars.</p>
+    </main>}
+
     {page === 'question' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
       <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
-      <div className="payment-panel"><div><b>Стоимость расклада</b><small>Одно полное толкование</small></div><strong>50 Stars</strong></div>
-      <button className="primary-btn full" onClick={makeDeck}><LockKeyhole size={16}/> Продолжить <ChevronRight size={17}/></button>
-      <p className="tiny-note">Демонстрационный режим: оплата Telegram Stars будет подключена на следующем этапе.</p>
+      {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>50 Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>99 Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>149 Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
+      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
+      <button className="primary-btn full" onClick={makeDeck}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : 'Продолжить'} <ChevronRight size={17}/></button>
+      <p className="tiny-note">Демонстрационный режим: сейчас карты открываются без списания Stars. Реальная оплата и выдача выбранного уровня будут включены после подключения backend.</p>
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">
@@ -196,7 +224,7 @@ function App() {
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
     </main>}
 
-    <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
+    <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
     <footer><Sparkles size={11}/> TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>
   </div>;
 }

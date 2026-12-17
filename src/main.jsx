@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star } from 'lucide-react';
+import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck } from 'lucide-react';
 import './style.css';
 
 const SpreadIcon = ({ name, size = 22 }) => {
@@ -130,6 +130,7 @@ function App() {
         <div className="quick-grid">
           <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
+          <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
         </div>
       </section>
     </main>}
@@ -167,13 +168,35 @@ function App() {
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
 
+    {page === 'referral' && <main className="content-page referral-page">
+      <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
+      <div className="referral-hero-icon"><Gift size={34} strokeWidth={1.35}/></div>
+      <p className="eyebrow">ПОДАРКИ ЗА ДРУЖБУ</p>
+      <h2>Пригласи <span>друга</span></h2>
+      <p className="muted referral-lead">Делись тайнами — получай расклады бесплатно!</p>
+      <p className="referral-copy">Пригласи друга в TAROT MYSTIC. Когда он впервые оплатит любой расклад, ты получишь один расклад совершенно бесплатно.</p>
+      <div className="referral-reward"><div className="reward-icon"><Gift size={25}/></div><div><b>1 приглашённый друг = 1 бесплатный расклад</b><small>Экономь 50 Telegram Stars на каждом бонусе.</small></div></div>
+      <div className="referral-stats">
+        <div><Users size={19}/><strong>0</strong><small>Приглашено</small></div>
+        <div><BadgeCheck size={19}/><strong>0</strong><small>Первая покупка</small></div>
+        <div><Sparkles size={19}/><strong>0</strong><small>Бесплатных раскладов</small></div>
+      </div>
+      <div className="referral-link-panel">
+        <span className="eyebrow">ТВОЯ ЛИЧНАЯ ССЫЛКА</span>
+        <div className="referral-link-placeholder">Ссылка появится после подключения Telegram-бота</div>
+        <button className="primary-btn full" disabled><Copy size={16}/> Скопировать ссылку</button>
+        <button className="secondary-btn full" disabled><Share2 size={16}/> Поделиться с другом</button>
+      </div>
+      <p className="referral-footnote">Бонус начисляется после первой успешной оплаты приглашённого друга. Каждый друг приносит один бесплатный расклад. Его можно потратить на любой расклад, включая «Кельтский крест».</p>
+    </main>}
+
     {page === 'history' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>История <span>раскладов</span></h2>
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
     </main>}
 
-    <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button></nav>
+    <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
     <footer><Sparkles size={11}/> TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>
   </div>;
 }

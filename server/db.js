@@ -118,6 +118,47 @@ export async function initializeDatabase() {
     );
     CREATE INDEX IF NOT EXISTS subscriptions_user_status_idx
       ON subscriptions (telegram_user_id, status);
+
+    CREATE TABLE IF NOT EXISTS wheel_accounts (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+      bonus_spins INTEGER NOT NULL DEFAULT 0 CHECK (bonus_spins >= 0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS wheel_spins (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      spin_type TEXT NOT NULL CHECK (spin_type IN ('daily', 'bonus')),
+      spin_day DATE,
+      reward_type TEXT NOT NULL,
+      reward_value INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS wheel_daily_spin_once_idx
+      ON wheel_spins (telegram_user_id, spin_day)
+      WHERE spin_type = 'daily';
+    CREATE TABLE IF NOT EXISTS wheel_rewards (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      spin_id BIGINT NOT NULL REFERENCES wheel_spins(id) ON DELETE CASCADE,
+      reward_type TEXT NOT NULL CHECK (reward_type IN ('discount', 'free_reading')),
+      reward_value INTEGER NOT NULL,
+      expires_at TIMESTAMPTZ,
+      used_at TIMESTAMPTZ,
+      reserved_payload TEXT,
+      reserved_until TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS wheel_rewards_available_idx
+      ON wheel_rewards (telegram_user_id, expires_at)
+      WHERE reward_type = 'discount' AND used_at IS NULL;
+    CREATE TABLE IF NOT EXISTS wheel_task_claims (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      task_key TEXT NOT NULL,
+      task_day DATE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (telegram_user_id, task_key, task_day)
+    );
   `);
 
   return true;

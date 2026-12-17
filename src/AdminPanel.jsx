@@ -1,0 +1,85 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, RefreshCw, Users, BookOpen, Stars, CreditCard, Gift, Activity, TrendingUp } from 'lucide-react';
+
+const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
+const card = { background: 'rgba(255,255,255,.045)', border: '1px solid rgba(210,185,225,.13)', borderRadius: 16, padding: 16 };
+const muted = { color: '#b8aabd', fontSize: 12 };
+
+export default function AdminPanel({ initData, onBack }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch(API_BASE + '/api/admin/analytics?' + new URLSearchParams({ initData }));
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось загрузить аналитику');
+      setData(result.analytics);
+    } catch (e) { setError(e.message || 'Ошибка загрузки'); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { if (initData) load(); }, [initData]);
+  const o = data?.overview || {};
+  const metrics = [
+    ['Пользователи', o.total_users, 'сегодня: ' + (o.users_today || 0), Users],
+    ['Активные за 7 дней', o.active_7d, 'по последним визитам', Activity],
+    ['Все расклады', o.total_readings, 'сегодня: ' + (o.readings_today || 0), BookOpen],
+    ['Выручка', (o.stars_revenue || 0) + ' ⭐', 'оплаченные Stars', Stars],
+    ['Платежи', o.paid_orders, 'средний чек: ' + (o.average_check || 0) + ' ⭐', CreditCard],
+    ['Рефералы', o.invited_users, 'бонусов: ' + (o.referral_rewards || 0), Gift],
+  ];
+  const maxTrend = Math.max(1, ...(data?.trends || []).map(x => x.stars));
+  return <main style={{ padding: '22px 16px 110px', maxWidth: 760, margin: '0 auto', color: '#f5edf7' }}>
+    <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> В приложение</button>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, margin: '18px 0' }}>
+      <div><p className="eyebrow">LUNORA · CONTROL CENTER</p><h2 style={{ margin: 0 }}>Админ <span>панель</span></h2></div>
+      <button className="secondary-btn" onClick={load} disabled={loading} style={{ padding: '10px 12px' }}><RefreshCw size={15}/> Обновить</button>
+    </div>
+    {loading && !data && <p style={muted}>Загружаем данные из PostgreSQL…</p>}
+    {error && <p role="alert" style={{ color: '#ffb2b2' }}>{error}</p>}
+    {data && <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+        {metrics.map(([label, value, note, Icon]) => <section key={label} style={card}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#d9c0e8' }}><span style={muted}>{label}</span><Icon size={18}/></div>
+          <div style={{ fontSize: 25, fontWeight: 650, margin: '9px 0 3px' }}>{value ?? 0}</div><div style={muted}>{note}</div>
+        </section>)}
+      </div>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 14px' }}><TrendingUp size={17} style={{ verticalAlign: 'middle' }}/> Динамика за 30 дней</h3>
+        <div style={{ display: 'grid', gap: 9 }}>
+          {data.trends.filter((x,i) => i % 3 === 0 || i === data.trends.length - 1).map(x => <div key={x.day} style={{ display: 'grid', gridTemplateColumns: '74px 1fr 58px', gap: 8, alignItems: 'center' }}>
+            <span style={muted}>{new Date(x.day).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})}</span>
+            <div style={{ height: 7, background: 'rgba(255,255,255,.08)', borderRadius: 8, overflow: 'hidden' }}><div style={{ height: '100%', width: (x.stars / maxTrend * 100) + '%', background: 'linear-gradient(90deg,#9870b8,#e2c6ed)', borderRadius: 8 }}/></div>
+            <span style={{ ...muted, textAlign: 'right' }}>{x.stars} ⭐</span>
+          </div>)}
+        </div>
+        <p style={muted}>Новые пользователи и расклады доступны в списке ниже; график показывает дневную выручку в Stars.</p>
+      </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 12px' }}>Продажи по продуктам</h3>
+        {data.products.length ? data.products.map(x => <div key={x.productCode} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.07)' }}><span>{x.productCode}</span><b>{x.orders} · {x.stars} ⭐</b></div>) : <p style={muted}>Оплаченных заказов пока нет.</p>}
+      </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 12px' }}>Популярные расклады</h3>
+        {data.spreads.length ? data.spreads.map(x => <div key={x.spreadId} style={{ display: 'flex', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid rgba(255,255,255,.07)' }}><span>{x.title}</span><b>{x.total}</b></div>) : <p style={muted}>Раскладов пока нет.</p>}
+      </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 12px' }}>Реферальная программа</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
+          <div><b>{data.referrals.invited || 0}</b><div style={muted}>Приглашено</div></div>
+          <div><b>{data.referrals.converted || 0}</b><div style={muted}>Купили</div></div>
+          <div><b>{data.referrals.rewards || 0}</b><div style={muted}>Бонусы</div></div>
+        </div>
+      </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 12px' }}>Последние пользователи</h3>
+        {data.users.map(u => <div key={u.id} style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{u.firstName || 'Пользователь'} {u.username ? '@' + u.username : ''}</b><span style={muted}>{u.stars} ⭐</span></div>
+          <div style={muted}>ID {u.id} · раскладов: {u.readings} · платежей: {u.orders} · кредитов: {u.credits}</div>
+        </div>)}
+      </section>
+    </>}
+    <p style={{ ...muted, marginTop: 18 }}>Данные обновляются по запросу. Выручка указана в Telegram Stars, не в евро.</p>
+  </main>;
+}

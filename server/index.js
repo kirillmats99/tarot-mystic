@@ -389,7 +389,7 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'PATCH' && /^\\/api\\/readings\\/\\d+\\/note$/.test(url.pathname)) {
+  if (req.method === 'PATCH' && url.pathname.startsWith('/api/readings/') && url.pathname.endsWith('/note') && /^\\d+$/.test(url.pathname.split('/')[3] || '')) {
     const body = await readJsonBody(req, res);
     if (!body) return;
     try {

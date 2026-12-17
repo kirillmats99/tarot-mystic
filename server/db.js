@@ -96,6 +96,7 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS credits_remaining INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_daily_credit_date DATE;
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_payment_at TIMESTAMPTZ;
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
     CREATE TABLE IF NOT EXISTS subscription_payments (

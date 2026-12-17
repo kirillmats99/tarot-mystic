@@ -91,6 +91,8 @@ function App() {
   const [telegramUser, setTelegramUser] = useState(null);
   const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
+  const [creditBalance, setCreditBalance] = useState(0);
+  const [paymentLoading, setPaymentLoading] = useState(false);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -118,6 +120,7 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
@@ -196,6 +199,48 @@ function App() {
       setTimeout(() => setPage('result'), 650);
     }
   };
+  const startPaidReading = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить расклад.'); return; }
+    const tg = window.Telegram?.WebApp;
+    if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    setPaymentLoading(true);
+    try {
+      if (creditBalance > 0) {
+        const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: telegramInitData }),
+        });
+        const used = await useResponse.json().catch(() => ({}));
+        if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
+        setCreditBalance(used.balance || 0);
+        makeDeck();
+        setPaymentLoading(false);
+        return;
+      }
+      const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}` }) });
+      const invoice = await invoiceResponse.json().catch(() => ({}));
+      if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
+      tg.openInvoice(invoice.invoiceUrl, async (status) => {
+        if (status !== 'paid') { setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
+        try {
+          let paid = false;
+          for (let attempt = 0; attempt < 20; attempt += 1) {
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const result = await check.json().catch(() => ({}));
+            if (check.ok && result.ok && result.payment?.status === 'paid') { paid = true; break; }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+          if (!paid) throw new Error('Платёж принят Telegram, но подтверждение ещё обрабатывается. Открой приложение чуть позже — кредит появится автоматически.');
+          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData }) });
+          const used = await useResponse.json().catch(() => ({}));
+          if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
+          setCreditBalance(used.balance || 0); makeDeck();
+        } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
+        finally { setPaymentLoading(false); }
+      });
+    } catch (error) { setPaymentLoading(false); alert(error.message || 'Не удалось начать оплату.'); }
+  };
   const positions = spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1));
 
   return <div className="app-shell">
@@ -256,8 +301,8 @@ function App() {
       <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
       {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>50 Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>99 Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>149 Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
       <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
-      <button className="primary-btn full" onClick={makeDeck}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : 'Продолжить'} <ChevronRight size={17}/></button>
-      <p className="tiny-note">Демонстрационный режим: сейчас карты открываются без списания Stars. Все три уровня пока показывают базовое толкование. Реальная оплата и расширенные версии будут включены после подключения backend.</p>
+      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : paymentLoading ? 'Подготавливаем оплату…' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
+      {spread.id !== 'daily' && <p className="tiny-note">{creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">

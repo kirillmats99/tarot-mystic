@@ -92,6 +92,13 @@ export async function initializeDatabase() {
       telegram_payment_charge_id TEXT UNIQUE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS product_code TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS payment_transactions_payload_idx ON payment_transactions (invoice_payload);
+    CREATE TABLE IF NOT EXISTS user_credits (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+      balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE INDEX IF NOT EXISTS subscriptions_user_status_idx
       ON subscriptions (telegram_user_id, status);
   `);

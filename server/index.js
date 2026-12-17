@@ -15,6 +15,7 @@ import {
   handleSuccessfulPayment,
   getCreditBalance,
   getPaymentStatus,
+  configureTelegramWebhook,
 } from './payments.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -291,6 +292,15 @@ async function start() {
     console.log('LUNORA PostgreSQL schema is ready');
   } else {
     console.warn('DATABASE_URL is not set; user persistence is disabled');
+  }
+
+  if (TELEGRAM_WEBHOOK_SECRET) {
+    try {
+      await configureTelegramWebhook();
+      console.log('Telegram payment webhook is configured');
+    } catch (error) {
+      console.error('Telegram webhook setup failed:', error.message);
+    }
   }
 
   server.listen(PORT, '0.0.0.0', () => {

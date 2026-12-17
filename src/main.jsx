@@ -96,6 +96,7 @@ function App() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [referralData, setReferralData] = useState(null);
   const [adminAllowed, setAdminAllowed] = useState(false);
+  const [subscription, setSubscription] = useState(null);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -126,6 +127,7 @@ function App() {
           fetch(API_BASE + '/api/admin/access?' + new URLSearchParams({ initData })).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
           fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
+          fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
@@ -204,6 +206,53 @@ function App() {
       setTimeout(() => setPage('result'), 650);
     }
   };
+  const startMysticPlusSubscription = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оформить подписку.'); return; }
+    const tg = window.Telegram?.WebApp;
+    if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    if (subscription?.active) { alert('Подписка MYSTIC PLUS уже активна.'); return; }
+    setPaymentLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/payments/invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData, productCode: 'mystic_plus' }),
+      });
+      const invoice = await response.json().catch(() => ({}));
+      if (!response.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт подписки.');
+      tg.openInvoice(invoice.invoiceUrl, async (status) => {
+        if (status !== 'paid') {
+          setPaymentLoading(false);
+          if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.');
+          return;
+        }
+        try {
+          let activated = false;
+          for (let attempt = 0; attempt < 25; attempt += 1) {
+            const check = await fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData: telegramInitData })}`);
+            const result = await check.json().catch(() => ({}));
+            if (check.ok && result.ok && result.subscription?.active) {
+              setSubscription(result.subscription);
+              activated = true;
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+          const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json());
+          if (credits.ok) setCreditBalance(credits.balance || 0);
+          if (!activated) throw new Error('Платёж принят, подписка активируется. Перезапусти приложение через несколько секунд.');
+        } catch (error) {
+          alert(error.message || 'Не удалось проверить подписку.');
+        } finally {
+          setPaymentLoading(false);
+        }
+      });
+    } catch (error) {
+      setPaymentLoading(false);
+      alert(error.message || 'Не удалось начать оформление подписки.');
+    }
+  };
+
   const startPaidReading = async () => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить расклад.'); return; }
     const tg = window.Telegram?.WebApp;
@@ -296,7 +345,13 @@ function App() {
       <section className="offer-section"><div className="offer-heading"><Gem size={18}/><b>Пакеты раскладов</b></div>
         <div className="bundle-grid"><div className="bundle-card"><small>НАЧАЛО</small><b>3 расклада</b><strong>135 Stars</strong><em>45 Stars за расклад</em></div><div className="bundle-card"><small>ВЫГОДНО</small><b>5 раскладов</b><strong>200 Stars</strong><em>40 Stars за расклад</em></div><div className="bundle-card featured"><small>МАКСИМУМ</small><b>10 раскладов</b><strong>350 Stars</strong><em>35 Stars за расклад</em></div></div>
       </section>
-      <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>5 раскладов каждый месяц</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div><button className="primary-btn full" disabled><Crown size={16}/> Скоро будет доступно</button></section>
+      <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>5 раскладов каждый месяц</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div>{subscription?.active ? <div className="subscription-active">
+          <b>Подписка активна</b>
+          <span>{subscription.creditsRemaining} из 5 раскладов осталось</span>
+          <small>Действует до {new Date(subscription.expiresAt).toLocaleDateString('ru-RU')} · автопродление включено</small>
+        </div> : <button className="primary-btn full" onClick={startMysticPlusSubscription} disabled={paymentLoading || telegramAuthStatus !== 'authenticated'}>
+          <Crown size={16}/> {paymentLoading ? 'Подключаем подписку…' : 'Оформить за 299 Stars / месяц'}
+        </button>}</section>
       <p className="tiny-note">Каталог и цены подготовлены. Покупка пакетов, тематических продуктов и подписки станет доступна после подключения backend и серверной проверки платежей Telegram Stars.</p>
     </main>}
 

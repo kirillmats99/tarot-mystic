@@ -157,6 +157,25 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/credits/use') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
+         WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
+        [String(user.id)],
+      );
+      if (!result.rowCount) return send(res, 409, { error: 'No reading credits available' });
+      return send(res, 200, { ok: true, balance: Number(result.rows[0].balance) });
+    } catch (error) {
+      console.error('Credit use failed:', error.message);
+      return send(res, 503, { error: 'Could not use reading credit' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/credits') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');

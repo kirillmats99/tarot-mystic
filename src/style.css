@@ -46,3 +46,40 @@ footer{gap:6px}
 body,button,textarea{font-family:var(--font-ui)}
 .hero h1,.content-page h2,.brand b,.quick-card b,.spread-info b,.question-panel p,.payment-panel strong,.card-front b,.result-card b,.advice b,.empty-state b,.history-item b{font-family:var(--font-display)}
 @media(max-width:370px){.app-shell{padding-left:14px;padding-right:14px}.referral-stats{gap:5px}.referral-stats>div{padding:10px 3px}.referral-stats small{font-size:7px}.bottom-nav button{min-width:48px}}
+
+
+/* Commercial catalogue, reading tiers and daily free card */
+.daily-free-btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:17px auto 0;padding:11px 16px;border:1px solid #806071;background:#211720;color:#e0c3ca;font-size:11px;border-radius:3px}
+.daily-free-btn:disabled{opacity:.55}
+.tier-picker{margin:18px 0 14px}
+.tier-picker>.eyebrow{display:block}
+.tier-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tier-options button{min-width:0;min-height:112px;padding:10px 7px;text-align:left;background:#1b151d;border:1px solid #493640;color:#e9dcdf;display:flex;flex-direction:column;gap:5px}
+.tier-options button.selected{border-color:#c08b9d;background:linear-gradient(145deg,#38232f,#211720);box-shadow:inset 0 0 0 1px #8f5c70}
+.tier-options b{font:600 15px var(--font-display)}
+.tier-options strong{font-size:10px;color:#d9b48c}
+.tier-options small{font-size:8px;line-height:1.45;color:#a9989f}
+.offers-page{padding-bottom:30px}
+.offer-section{margin:24px 0}
+.offer-heading{display:flex;align-items:center;gap:9px;color:#d2aeb8;margin-bottom:12px}
+.offer-heading b{font:600 19px var(--font-display)}
+.offer-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;margin:8px 0;border:1px solid #493640;background:linear-gradient(120deg,#211820,#171219)}
+.offer-card>div{min-width:0}
+.offer-card small,.bundle-card small{display:block;font-size:8px;letter-spacing:1.5px;color:#b18b98;margin-bottom:5px}
+.offer-card b,.bundle-card b{display:block;font:600 19px var(--font-display);color:#f0e2e3}
+.offer-card p{font-size:9px;line-height:1.55;color:#a9989f;margin:5px 0 0}
+.offer-card>strong{display:flex;align-items:center;gap:4px;white-space:nowrap;color:#d8b98f;font:600 17px var(--font-display)}
+.bundle-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bundle-card{min-width:0;padding:12px 8px;border:1px solid #493640;background:#1b151d}
+.bundle-card.featured{border-color:#a47787;background:linear-gradient(150deg,#35212d,#1b151d)}
+.bundle-card strong{display:block;margin-top:8px;color:#d9b48c;font-size:12px}
+.bundle-card em{display:block;margin-top:5px;color:#9e8d94;font-size:8px;font-style:normal}
+.plus-card{padding:18px;border:1px solid #886478;background:radial-gradient(ellipse at 100% 0%,#4a2a3d 0%,#211720 56%);margin:24px 0}
+.plus-top{display:flex;align-items:center;gap:9px;color:#e0bd93;font-size:10px;letter-spacing:2px}
+.plus-card h3{font:600 27px var(--font-display);margin:13px 0 6px;color:#f1e4e5}
+.plus-card>p{font-size:10px;line-height:1.7;color:#b9a8af}
+.plus-card ul{padding-left:17px;margin:14px 0;color:#d6c6cb;font-size:10px;line-height:2}
+.plus-price{font:600 29px var(--font-display);color:#e0bd93;margin:15px 0}
+.plus-price small{font:400 10px var(--font-ui);color:#b4a1a8}
+.plus-card button:disabled{opacity:.65}
+@media(max-width:370px){.tier-options{gap:4px}.tier-options button{padding:8px 5px}.tier-options b{font-size:13px}.bundle-grid{gap:5px}.bundle-card{padding:10px 6px}.bundle-card b{font-size:16px}}

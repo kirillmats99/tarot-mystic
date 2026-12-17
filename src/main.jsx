@@ -19,13 +19,13 @@ const spreads = [
 ];
 
 const deck = [
-  ['Шут','THE FOOL','☀'], ['Маг','THE MAGICIAN','✦'], ['Верховная Жрица','THE HIGH PRIESTESS','☾'],
-  ['Императрица','THE EMPRESS','♕'], ['Император','THE EMPEROR','♜'], ['Иерофант','THE HIEROPHANT','✥'],
-  ['Влюблённые','THE LOVERS','♡'], ['Колесница','THE CHARIOT','♘'], ['Сила','STRENGTH','♌'],
-  ['Отшельник','THE HERMIT','☽'], ['Колесо Фортуны','WHEEL OF FORTUNE','☸'], ['Справедливость','JUSTICE','⚖'],
-  ['Повешенный','THE HANGED MAN','⌖'], ['Смерть','DEATH','☠'], ['Умеренность','TEMPERANCE','⚗'],
-  ['Дьявол','THE DEVIL','♆'], ['Башня','THE TOWER','ϟ'], ['Звезда','THE STAR','☆'],
-  ['Луна','THE MOON','☾'], ['Солнце','THE SUN','☼'], ['Суд','JUDGEMENT','♧'], ['Мир','THE WORLD','◎']
+  ['Шут','THE FOOL',''], ['Маг','THE MAGICIAN',''], ['Верховная Жрица','THE HIGH PRIESTESS',''],
+  ['Императрица','THE EMPRESS',''], ['Император','THE EMPEROR',''], ['Иерофант','THE HIEROPHANT',''],
+  ['Влюблённые','THE LOVERS',''], ['Колесница','THE CHARIOT',''], ['Сила','STRENGTH',''],
+  ['Отшельник','THE HERMIT',''], ['Колесо Фортуны','WHEEL OF FORTUNE',''], ['Справедливость','JUSTICE',''],
+  ['Повешенный','THE HANGED MAN',''], ['Смерть','DEATH',''], ['Умеренность','TEMPERANCE',''],
+  ['Дьявол','THE DEVIL',''], ['Башня','THE TOWER',''], ['Звезда','THE STAR',''],
+  ['Луна','THE MOON',''], ['Солнце','THE SUN',''], ['Суд','JUDGEMENT',''], ['Мир','THE WORLD','']
 ];
 
 const minorRanks = [
@@ -35,10 +35,10 @@ const minorRanks = [
   ['Королева','QUEEN','13'],['Король','KING','14']
 ];
 const minorSuits = [
-  { file:'Cups', ru:'Кубков', en:'CUPS', symbol:'♡' },
-  { file:'Pents', ru:'Пентаклей', en:'PENTACLES', symbol:'✧' },
-  { file:'Swords', ru:'Мечей', en:'SWORDS', symbol:'⚔' },
-  { file:'Wands', ru:'Жезлов', en:'WANDS', symbol:'♜' }
+  { file:'Cups', ru:'Кубков', en:'CUPS', symbol:'' },
+  { file:'Pents', ru:'Пентаклей', en:'PENTACLES', symbol:'' },
+  { file:'Swords', ru:'Мечей', en:'SWORDS', symbol:'' },
+  { file:'Wands', ru:'Жезлов', en:'WANDS', symbol:'' }
 ];
 const minorArcana = minorSuits.flatMap(suit => minorRanks.map(([ru,en,number]) => [
   ru + ' ' + suit.ru, en + ' OF ' + suit.en, suit.symbol, suit.file + number + '.jpg'

@@ -9,6 +9,8 @@ const SpreadIcon = ({ name, size = 22 }) => {
   return <Icon size={size} strokeWidth={1.5} aria-hidden="true" />;
 };
 
+const getLocalDateKey = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
+
 const spreads = [
   { id: 'daily', icon: 'moon', title: 'Карта дня', subtitle: 'Подсказка и энергия сегодняшнего дня', count: 1, tag: 'БЫСТРЫЙ РАСКЛАД' },
   { id: 'love', icon: 'heart', title: 'Любовь и отношения', subtitle: 'Чувства, взаимность и развитие отношений', count: 3, tag: 'ОТНОШЕНИЯ' },
@@ -82,7 +84,7 @@ function App() {
   });
   const [activeReading, setActiveReading] = useState(null);
   const [readingTier, setReadingTier] = useState(50);
-  const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === new Date().toISOString().slice(0, 10));
+  const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -91,10 +93,8 @@ function App() {
 
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getLocalDateKey();
     if (localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
-    localStorage.setItem('tarot-daily-date', today);
-    setDailyUsed(true);
     begin(spreads[0]);
   };
   const makeDeck = () => {
@@ -109,6 +109,7 @@ function App() {
     setRevealed(next);
     if (next.length === spread.count) {
       const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily' };
+      if (spread.id === 'daily') { localStorage.setItem('tarot-daily-date', getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
@@ -150,7 +151,7 @@ function App() {
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
       <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 Stars</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · {s.id === 'daily' ? 'бесплатно' : '50 Stars'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'offers' && <main className="content-page offers-page">

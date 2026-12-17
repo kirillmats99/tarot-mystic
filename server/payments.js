@@ -42,25 +42,68 @@ export async function createStarsInvoice(userId, productCode) {
   const product = PRODUCTS[productCode];
   if (!product) throw new Error('Unknown product');
   const payload = randomUUID();
-  await pool.query(
-    `INSERT INTO payment_transactions
-      (telegram_user_id, invoice_payload, amount, currency, status, product_code)
-     VALUES ($1, $2, $3, 'XTR', 'pending', $4)`,
-    [String(userId), payload, product.amount, productCode],
-  );
+  let amount = product.amount;
+  let wheelRewardId = null;
+  let discountPercent = null;
+
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
+    if (productCode.startsWith('reading_')) {
+      const reward = await client.query(
+        `SELECT id, reward_value FROM wheel_rewards
+         WHERE telegram_user_id = $1 AND reward_type = 'discount'
+           AND used_at IS NULL AND expires_at > NOW()
+           AND (reserved_until IS NULL OR reserved_until < NOW())
+         ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
+        [String(userId)],
+      );
+      if (reward.rowCount) {
+        wheelRewardId = reward.rows[0].id;
+        discountPercent = Number(reward.rows[0].reward_value);
+        amount = Math.max(1, Math.round(product.amount * (100 - discountPercent) / 100));
+        await client.query(
+          'UPDATE wheel_rewards SET reserved_payload = $2, reserved_until = NOW() + INTERVAL \'15 minutes\' WHERE id = $1',
+          [wheelRewardId, payload],
+        );
+      }
+    }
+    await client.query(
+      `INSERT INTO payment_transactions
+        (telegram_user_id, invoice_payload, amount, currency, status, product_code, wheel_reward_id)
+       VALUES ($1, $2, $3, 'XTR', 'pending', $4, $5)`,
+      [String(userId), payload, amount, productCode, wheelRewardId],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  try {
+    const description = discountPercent
+      ? product.description + ` · скидка ${discountPercent}% от колеса удачи`
+      : product.description;
     const invoiceUrl = await telegram('createInvoiceLink', {
       title: product.title,
-      description: product.description,
+      description,
       payload,
       provider_token: '',
       currency: 'XTR',
-      prices: [{ label: product.title, amount: product.amount }],
+      prices: [{ label: product.title, amount }],
       ...(product.subscriptionPeriod ? { subscription_period: product.subscriptionPeriod } : {}),
     });
-    return { invoiceUrl, payload, amount: product.amount };
+    return { invoiceUrl, payload, amount, originalAmount: product.amount, discountPercent };
   } catch (error) {
     await pool.query("UPDATE payment_transactions SET status = 'failed' WHERE invoice_payload = $1 AND status = 'pending'", [payload]);
+    if (wheelRewardId) {
+      await pool.query(
+        'UPDATE wheel_rewards SET reserved_payload = NULL, reserved_until = NULL WHERE id = $1 AND reserved_payload = $2 AND used_at IS NULL',
+        [wheelRewardId, payload],
+      );
+    }
     throw error;
   }
 }
@@ -128,7 +171,7 @@ export async function handleSuccessfulPayment(userId, payment) {
     }
 
     const result = await client.query(
-      `SELECT id, telegram_user_id, amount, currency, product_code, status
+      `SELECT id, telegram_user_id, amount, currency, product_code, status, wheel_reward_id
        FROM payment_transactions WHERE invoice_payload = $1 FOR UPDATE`,
       [payment.invoice_payload],
     );
@@ -152,6 +195,15 @@ export async function handleSuccessfulPayment(userId, payment) {
        WHERE id = $1`,
       [order.id, payment.telegram_payment_charge_id, payment.provider_payment_charge_id || null],
     );
+    if (order.wheel_reward_id) {
+      const consumed = await client.query(
+        `UPDATE wheel_rewards SET used_at = NOW(), reserved_payload = NULL, reserved_until = NULL
+         WHERE id = $1 AND telegram_user_id = $2 AND used_at IS NULL
+           AND reserved_payload = $3 RETURNING id`,
+        [order.wheel_reward_id, String(userId), payment.invoice_payload],
+      );
+      if (!consumed.rowCount) throw new Error('Reserved wheel discount is no longer available');
+    }
 
     if (product.subscription) {
       if (!payment.is_recurring || !payment.subscription_expiration_date ||

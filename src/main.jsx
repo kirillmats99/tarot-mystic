@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem } from 'lucide-react';
 import './style.css';
 
+const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
+
 const SpreadIcon = ({ name, size = 22 }) => {
   const icons = { moon: Moon, heart: Heart, sparkles: Sparkles, briefcase: BriefcaseBusiness, scale: Scale, cross: Cross };
   const Icon = icons[name] || Sparkles;
@@ -86,9 +88,42 @@ function App() {
   const [readingTier, setReadingTier] = useState(50);
   const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
 
+  const [telegramUser, setTelegramUser] = useState(null);
+  const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
+
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor('#100d12'); tg.setBackgroundColor('#100d12'); }
+
+    const initData = tg?.initData;
+    if (!initData) {
+      setTelegramAuthStatus('unavailable');
+      return;
+    }
+
+    let cancelled = false;
+    setTelegramAuthStatus('loading');
+    fetch(`${API_BASE}/api/session/telegram`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData })
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok || !data.user) {
+          throw new Error(data.error || 'Telegram authentication failed');
+        }
+        if (!cancelled) {
+          setTelegramUser(data.user);
+          setTelegramAuthStatus('authenticated');
+        }
+      })
+      .catch((error) => {
+        console.error('LUNORA Telegram authentication:', error);
+        if (!cancelled) setTelegramAuthStatus('error');
+      });
+
+    return () => { cancelled = true; };
   }, []);
 
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
@@ -123,6 +158,7 @@ function App() {
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark"><Sparkles size={27} strokeWidth={1.4}/></span><span><b>TAROT</b><small>MYSTIC ORACLE</small></span></button>
+      <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Telegram · ' + (telegramUser?.first_name || 'подключён') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
       <button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 

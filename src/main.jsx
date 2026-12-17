@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem } from 'lucide-react';
 import './style.css';
+import AdminPanel from './AdminPanel.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -94,6 +95,7 @@ function App() {
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [referralData, setReferralData] = useState(null);
+  const [adminAllowed, setAdminAllowed] = useState(false);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -121,6 +123,7 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          fetch(API_BASE + '/api/admin/access?' + new URLSearchParams({ initData })).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
           fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
@@ -250,7 +253,7 @@ function App() {
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark"><Sparkles size={27} strokeWidth={1.4}/></span><span><b>TAROT</b><small>MYSTIC ORACLE</small></span></button>
       <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Telegram · ' + (telegramUser?.first_name || 'подключён') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
-      <button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
+      {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}<button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 
     {page === 'home' && <main className="home-page">
@@ -324,6 +327,8 @@ function App() {
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
 
+    {page === 'admin' && adminAllowed && <AdminPanel initData={telegramInitData} onBack={()=>setPage('home')} />}
+
     {page === 'referral' && <main className="content-page referral-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <div className="referral-hero-icon"><Gift size={34} strokeWidth={1.35}/></div>
@@ -352,8 +357,8 @@ function App() {
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
     </main>}
 
-    <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
-    <footer><Sparkles size={11}/> TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>
+    {page !== 'admin' && <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
+    <footer><Sparkles size={11}/> TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>}
   </div>;
 }
 

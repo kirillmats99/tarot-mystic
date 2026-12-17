@@ -10,6 +10,7 @@ import {
   pool,
 } from './db.js';
 import { getReferralOverview, handleReferralStart } from './referrals.js';
+import { getAdminAnalytics } from './admin.js';
 import {
   createStarsInvoice,
   handlePreCheckoutQuery,
@@ -111,6 +112,27 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/api/admin/access') {
+    const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+    if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+    const adminId = process.env.ADMIN_TELEGRAM_ID;
+    return send(res, 200, { ok: true, allowed: Boolean(adminId && String(user.id) === String(adminId)) });
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/analytics') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      const analytics = await getAdminAnalytics();
+      return send(res, 200, { ok: true, analytics });
+    } catch (error) {
+      console.error('Admin analytics failed:', error.message);
+      return send(res, 503, { error: 'Admin analytics are temporarily unavailable' });
+    }
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/telegram/webhook') {
     if (!TELEGRAM_WEBHOOK_SECRET ||
         req.headers['x-telegram-bot-api-secret-token'] !== TELEGRAM_WEBHOOK_SECRET) {

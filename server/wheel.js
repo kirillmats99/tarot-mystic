@@ -127,7 +127,7 @@ export async function grantDailyReadingSpin(client, userId) {
 export async function grantReferralSpin(client, inviterId, invitedId) {
   const claim = await client.query(
     `INSERT INTO wheel_task_claims (telegram_user_id, task_key, task_day)
-     VALUES ($1, $2, NULL) ON CONFLICT DO NOTHING RETURNING id`,
+     VALUES ($1, $2, DATE '1970-01-01') ON CONFLICT DO NOTHING RETURNING id`,
     [String(inviterId), `referral_${String(invitedId)}`],
   );
   if (!claim.rowCount) return false;

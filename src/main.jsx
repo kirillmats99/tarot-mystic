@@ -345,14 +345,14 @@ function App() {
       <section className="offer-section"><div className="offer-heading"><Gem size={18}/><b>Пакеты раскладов</b></div>
         <div className="bundle-grid"><div className="bundle-card"><small>НАЧАЛО</small><b>3 расклада</b><strong>135 Stars</strong><em>45 Stars за расклад</em></div><div className="bundle-card"><small>ВЫГОДНО</small><b>5 раскладов</b><strong>200 Stars</strong><em>40 Stars за расклад</em></div><div className="bundle-card featured"><small>МАКСИМУМ</small><b>10 раскладов</b><strong>350 Stars</strong><em>35 Stars за расклад</em></div></div>
       </section>
-      <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>5 раскладов каждый месяц</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div>{subscription?.active ? <div className="subscription-active">
+      <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>1 расклад каждый день</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div>{subscription?.active ? <div className="subscription-active">
           <b>Подписка активна</b>
-          <span>{subscription.creditsRemaining} из 5 раскладов осталось</span>
-          <small>Действует до {new Date(subscription.expiresAt).toLocaleDateString('ru-RU')} · автопродление включено</small>
+          <span>{subscription.dailyAvailable ? 'Сегодняшний расклад доступен' : 'Сегодняшний расклад уже использован'}</span>
+          <small>Действует до {new Date(subscription.expiresAt).toLocaleDateString('ru-RU')} · подписка продлевается автоматически</small>
         </div> : <button className="primary-btn full" onClick={startMysticPlusSubscription} disabled={paymentLoading || telegramAuthStatus !== 'authenticated'}>
           <Crown size={16}/> {paymentLoading ? 'Подключаем подписку…' : 'Оформить за 299 Stars / месяц'}
         </button>}</section>
-      <p className="tiny-note">Каталог и цены подготовлены. Покупка пакетов, тематических продуктов и подписки станет доступна после подключения backend и серверной проверки платежей Telegram Stars.</p>
+      <p className="tiny-note">MYSTIC PLUS включает один расклад в день в течение оплаченного периода. Неиспользованный дневной расклад не переносится.</p>
     </main>}
 
     {page === 'question' && <main className="content-page">

@@ -21,17 +21,26 @@ export async function getStreakStatus(userId) {
   );
   const row = result.rows[0];
   const current = row?.streak_active ? Number(row.current_streak || 0) : 0;
-  const rewards = await pool.query(
-    `SELECT milestone_days, credits_awarded, created_at
-     FROM streak_rewards WHERE telegram_user_id = $1
-     ORDER BY created_at DESC LIMIT 10`,
-    [String(userId)],
-  );
+  const [rewards, days] = await Promise.all([
+    pool.query(
+      `SELECT milestone_days, credits_awarded, created_at
+       FROM streak_rewards WHERE telegram_user_id = $1
+       ORDER BY created_at DESC LIMIT 10`,
+      [String(userId)],
+    ),
+    pool.query(
+      `SELECT claim_date::text AS day FROM user_streak_days
+       WHERE telegram_user_id = $1 AND claim_date >= ${UTC_DAY_SQL} - 29
+       ORDER BY claim_date ASC`,
+      [String(userId)],
+    ),
+  ]);
   return {
     currentStreak: current,
     longestStreak: Number(row?.longest_streak || 0),
     claimedToday: Boolean(row?.claimed_today),
     nextMilestone: nextMilestone(current),
+    calendar: days.rows.map((item) => item.day),
     rewards: rewards.rows.map((item) => ({
       days: Number(item.milestone_days),
       credits: Number(item.credits_awarded),
@@ -75,6 +84,11 @@ export async function claimDailyStreak(userId) {
            streak_started_on = $4::date, updated_at = NOW()
        WHERE telegram_user_id = $1`,
       [String(userId), streak, longest, startedOn],
+    );
+    await client.query(
+      `INSERT INTO user_streak_days (telegram_user_id, claim_date)
+       VALUES ($1, ${UTC_DAY_SQL}) ON CONFLICT (telegram_user_id, claim_date) DO NOTHING`,
+      [String(userId)],
     );
     await client.query(
       `INSERT INTO wheel_accounts (telegram_user_id, bonus_spins) VALUES ($1, 1)

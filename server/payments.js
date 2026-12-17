@@ -13,12 +13,25 @@ const PRODUCTS = {
 
 async function telegram(method, body) {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN is not configured');
-  const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const result = await response.json();
+  let response;
+  try {
+    response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    const cause = error?.cause;
+    console.error(`Telegram API ${method} network failure:`, cause?.code || error?.name || 'unknown', cause?.message || error?.message || 'no details');
+    throw new Error(`Telegram API ${method} network failure (${cause?.code || error?.name || 'unknown'})`);
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    const cause = error?.cause;
+    throw new Error(`Telegram API ${method}: invalid response (${cause?.code || error?.name || 'unknown'})`);
+  }
   if (!response.ok || !result.ok) throw new Error(result.description || `Telegram API ${method} failed`);
   return result.result;
 }

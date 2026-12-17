@@ -22,6 +22,23 @@ const deck = [
   ['Луна','THE MOON','☾'], ['Солнце','THE SUN','☼'], ['Суд','JUDGEMENT','♧'], ['Мир','THE WORLD','◎']
 ];
 
+const minorRanks = [
+  ['Туз','ACE','01'],['Двойка','TWO','02'],['Тройка','THREE','03'],['Четвёрка','FOUR','04'],
+  ['Пятёрка','FIVE','05'],['Шестёрка','SIX','06'],['Семёрка','SEVEN','07'],['Восьмёрка','EIGHT','08'],
+  ['Девятка','NINE','09'],['Десятка','TEN','10'],['Паж','PAGE','11'],['Рыцарь','KNIGHT','12'],
+  ['Королева','QUEEN','13'],['Король','KING','14']
+];
+const minorSuits = [
+  { file:'Cups', ru:'Кубков', en:'CUPS', symbol:'♡' },
+  { file:'Pentacles', ru:'Пентаклей', en:'PENTACLES', symbol:'✧' },
+  { file:'Swords', ru:'Мечей', en:'SWORDS', symbol:'⚔' },
+  { file:'Wands', ru:'Жезлов', en:'WANDS', symbol:'♜' }
+];
+const minorArcana = minorSuits.flatMap(suit => minorRanks.map(([ru,en,number]) => [
+  ru + ' ' + suit.ru, en + ' OF ' + suit.en, suit.symbol, suit.file + number + '.jpg'
+]));
+deck.push(...minorArcana);
+
 const CARD_ASSET_BASE = 'https://cdn.jsdelivr.net/gh/mixvlad/TarotCards@main/tarot/rider-waite/720px/';
 const cardArt = {
   "Шут": "00_Fool.jpg",
@@ -67,7 +84,7 @@ function App() {
   const begin = (item) => { setSpread(item); setQuestion(''); setPage('question'); };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
-    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + cardArt[c[0]], position:i })));
+    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i })));
     setRevealed([]);
     setPage('draw');
   };

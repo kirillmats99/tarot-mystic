@@ -27,7 +27,7 @@ export async function getWheelStatus(userId) {
     `SELECT id, reward_type, reward_value, expires_at, created_at
      FROM wheel_rewards
      WHERE telegram_user_id = $1
-       AND (reward_type = 'free_reading' OR (used_at IS NULL AND expires_at > NOW()))
+       AND used_at IS NULL AND (reward_type = 'free_reading' OR expires_at > NOW())
      ORDER BY created_at DESC LIMIT 20`,
     [String(userId)],
   );

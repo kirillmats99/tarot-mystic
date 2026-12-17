@@ -151,6 +151,7 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS wheel_rewards_available_idx
       ON wheel_rewards (telegram_user_id, expires_at)
       WHERE reward_type = 'discount' AND used_at IS NULL;
+    ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS wheel_reward_id BIGINT;
     CREATE TABLE IF NOT EXISTS wheel_task_claims (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

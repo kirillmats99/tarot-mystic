@@ -93,6 +93,7 @@ function App() {
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [referralData, setReferralData] = useState(null);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -120,6 +121,7 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
@@ -328,20 +330,20 @@ function App() {
       <p className="eyebrow">ПОДАРКИ ЗА ДРУЖБУ</p>
       <h2>Пригласи <span>друга</span></h2>
       <p className="muted referral-lead">Делись тайнами — получай расклады бесплатно!</p>
-      <p className="referral-copy">Пригласи друга в TAROT MYSTIC. Когда он впервые оплатит любой расклад, ты получишь один расклад совершенно бесплатно.</p>
-      <div className="referral-reward"><div className="reward-icon"><Gift size={25}/></div><div><b>1 приглашённый друг = 1 бесплатный расклад</b><small>Экономь 50 Telegram Stars на каждом бонусе.</small></div></div>
+      <p className="referral-copy">Отправь другу свою ссылку. Когда он впервые оплатит любой расклад, тебе автоматически начислится один бесплатный расклад. Повторные покупки друга не нужны — бонус за него даётся только один раз.</p>
+      <div className="referral-reward"><div className="reward-icon"><Gift size={25}/></div><div><b>1 приглашённый друг = 1 бесплатный расклад</b><small>Бонус можно потратить на любой расклад, даже на «Кельтский крест».</small></div></div>
       <div className="referral-stats">
-        <div><Users size={19}/><strong>0</strong><small>Приглашено</small></div>
-        <div><BadgeCheck size={19}/><strong>0</strong><small>Первая покупка</small></div>
-        <div><Sparkles size={19}/><strong>0</strong><small>Бесплатных раскладов</small></div>
+        <div><Users size={19}/><strong>{referralData?.invitedCount ?? '—'}</strong><small>Приглашено</small></div>
+        <div><BadgeCheck size={19}/><strong>{referralData?.convertedCount ?? '—'}</strong><small>Первая покупка</small></div>
+        <div><Sparkles size={19}/><strong>{referralData?.rewardsCount ?? '—'}</strong><small>Бонусов получено</small></div>
       </div>
       <div className="referral-link-panel">
         <span className="eyebrow">ТВОЯ ЛИЧНАЯ ССЫЛКА</span>
-        <div className="referral-link-placeholder">Ссылка появится после подключения Telegram-бота</div>
-        <button className="primary-btn full" disabled><Copy size={16}/> Скопировать ссылку</button>
-        <button className="secondary-btn full" disabled><Share2 size={16}/> Поделиться с другом</button>
+        <div className="referral-link-placeholder">{referralData?.link || (telegramAuthStatus === 'authenticated' ? 'Загружаем ссылку…' : 'Открой приложение через Telegram')}</div>
+        <button className="primary-btn full" disabled={!referralData?.link} onClick={async ()=>{try { await navigator.clipboard.writeText(referralData.link); alert('Ссылка скопирована!'); } catch { alert(referralData.link); }}><Copy size={16}/> Скопировать ссылку</button>
+        <button className="secondary-btn full" disabled={!referralData?.link} onClick={()=>{const shareUrl='https://t.me/share/url?'+new URLSearchParams({url:referralData.link,text:'Попробуй LUNORA — получи свой расклад Таро!'}); const tg=window.Telegram?.WebApp; if(tg?.openTelegramLink) tg.openTelegramLink(shareUrl); else window.open(shareUrl,'_blank','noopener,noreferrer');}}><Share2 size={16}/> Поделиться с другом</button>
       </div>
-      <p className="referral-footnote">Бонус начисляется после первой успешной оплаты приглашённого друга. Каждый друг приносит один бесплатный расклад. Его можно потратить на любой расклад, включая «Кельтский крест».</p>
+      <p className="referral-footnote">Бонус начисляется автоматически после первой успешной оплаты приглашённого друга. Один друг — один бонус. Самоприглашение и повторное начисление исключены.</p>
     </main>}
 
     {page === 'history' && <main className="content-page">

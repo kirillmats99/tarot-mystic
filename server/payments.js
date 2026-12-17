@@ -10,7 +10,7 @@ const PRODUCTS = {
   bundle_3: { title: 'Пакет из 3 раскладов', description: 'Три расклада LUNORA', amount: 135, credits: 3 },
   bundle_5: { title: 'Пакет из 5 раскладов', description: 'Пять раскладов LUNORA', amount: 200, credits: 5 },
   bundle_10: { title: 'Пакет из 10 раскладов', description: 'Десять раскладов LUNORA', amount: 350, credits: 10 },
-  mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · 5 раскладов в месяц', amount: 299, subscriptionPeriod: 2592000, subscription: true },
+  mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · один расклад каждый день', amount: 299, subscriptionPeriod: 2592000, subscription: true },
 };
 
 async function telegram(method, body) {

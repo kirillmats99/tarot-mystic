@@ -30,7 +30,7 @@ const minorRanks = [
 ];
 const minorSuits = [
   { file:'Cups', ru:'Кубков', en:'CUPS', symbol:'♡' },
-  { file:'Pentacles', ru:'Пентаклей', en:'PENTACLES', symbol:'✧' },
+  { file:'Pents', ru:'Пентаклей', en:'PENTACLES', symbol:'✧' },
   { file:'Swords', ru:'Мечей', en:'SWORDS', symbol:'⚔' },
   { file:'Wands', ru:'Жезлов', en:'WANDS', symbol:'♜' }
 ];

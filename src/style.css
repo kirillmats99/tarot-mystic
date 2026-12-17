@@ -119,3 +119,5 @@ body,button,textarea{font-family:var(--font-ui)}
 .wheel-reward-row>span{width:32px;height:32px;display:grid;place-items:center;color:#d9b48c;flex-shrink:0}
 .wheel-quick-card{border-color:#806071;background:linear-gradient(145deg,#38232f,#171219)}
 @media(max-width:370px){.fortune-wheel-wrap{width:min(100%,290px)}.wheel-label{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-98px) rotate(calc(var(--angle) * -1))}.wheel-center{width:68px;height:68px}}
+
+.wheel-discount-note{margin:12px 0;padding:10px 12px;border-left:2px solid #c09a79;background:#ffffff08;color:#d9bd9e;font-size:10px;line-height:1.6}

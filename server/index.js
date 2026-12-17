@@ -5,6 +5,8 @@ import {
   databaseConfigured,
   initializeDatabase,
   saveTelegramUser,
+  saveReading,
+  listReadings,
 } from './db.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -55,6 +57,35 @@ function send(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+
+async function readJsonBody(req, res) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 65_536) {
+      send(res, 413, { error: 'Request too large' });
+      return null;
+    }
+  }
+  try { return JSON.parse(raw || '{}'); } catch {
+    send(res, 400, { error: 'Invalid JSON' });
+    return null;
+  }
+}
+
+function formatReading(row) {
+  return {
+    id: String(row.id),
+    title: row.title,
+    question: row.question || '',
+    spread: row.spread_id,
+    tier: row.tier_stars,
+    cards: row.cards,
+    date: new Date(row.created_at).toLocaleString('ru-RU'),
+    createdAt: row.created_at,
+  };
+}
+
 const server = createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin === FRONTEND_ORIGIN) {
@@ -91,21 +122,11 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/session/telegram') {
-    let raw = '';
-    for await (const chunk of req) {
-      raw += chunk;
-      if (raw.length > 32_768) return send(res, 413, { error: 'Request too large' });
-    }
-
-    let body;
-    try { body = JSON.parse(raw || '{}'); } catch {
-      return send(res, 400, { error: 'Invalid JSON' });
-    }
-
+    const body = await readJsonBody(req, res);
+    if (!body) return;
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-
       const persisted = await saveTelegramUser(user);
       return send(res, 200, { ok: true, user, persisted });
     } catch (error) {
@@ -115,6 +136,61 @@ const server = createServer(async (req, res) => {
           ? 'Database is temporarily unavailable'
           : 'Telegram authentication is not configured',
       });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/readings') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+      const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+      const rows = await listReadings(user.id, limit, offset);
+      return send(res, 200, { ok: true, readings: rows.map(formatReading) });
+    } catch (error) {
+      console.error('Reading history load failed:', error.message);
+      return send(res, 503, { error: 'Reading history is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/readings') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const allowedSpreads = new Set(['daily', 'love', 'past', 'money', 'choice', 'cross']);
+      const { reading } = body;
+      if (!reading || !allowedSpreads.has(reading.spreadId) ||
+          typeof reading.title !== 'string' || reading.title.length > 120 ||
+          typeof reading.tier !== 'number' || !Number.isInteger(reading.tier) ||
+          ![0, 50, 99, 149].includes(reading.tier) ||
+          typeof reading.cards !== 'object' || !Array.isArray(reading.cards) ||
+          reading.cards.length < 1 || reading.cards.length > 10) {
+        return send(res, 400, { error: 'Invalid reading data' });
+      }
+      const cards = reading.cards.map((card) => ({
+        name: String(card?.name || '').slice(0, 100),
+        en: String(card?.en || '').slice(0, 100),
+        image: typeof card?.image === 'string' && card.image.startsWith('https://cdn.jsdelivr.net/')
+          ? card.image.slice(0, 500) : '',
+        position: Number.isInteger(card?.position) ? card.position : 0,
+      }));
+      if (cards.some((card) => !card.name)) return send(res, 400, { error: 'Invalid card data' });
+      const question = typeof reading.question === 'string' ? reading.question.slice(0, 500) : '';
+      const saved = await saveReading(user.id, {
+        spreadId: reading.spreadId,
+        title: reading.title,
+        question,
+        tier: reading.tier,
+        cards,
+        interpretation: reading.interpretation && typeof reading.interpretation === 'object'
+          ? reading.interpretation : null,
+      });
+      return send(res, 201, { ok: true, reading: formatReading(saved) });
+    } catch (error) {
+      console.error('Reading save failed:', error.message);
+      return send(res, 503, { error: 'Reading could not be saved right now' });
     }
   }
 

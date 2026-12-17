@@ -14,14 +14,13 @@ function nextMilestone(streak) {
 export async function getStreakStatus(userId) {
   const result = await pool.query(
     `SELECT current_streak, longest_streak, last_claim_date, streak_started_on,
-       (last_claim_date = ${UTC_DAY_SQL}) AS claimed_today
+       (last_claim_date = ${UTC_DAY_SQL}) AS claimed_today,
+       (last_claim_date >= (${UTC_DAY_SQL} - 1)) AS streak_active
      FROM user_streaks WHERE telegram_user_id = $1`,
     [String(userId)],
   );
   const row = result.rows[0];
-  const current = row?.last_claim_date &&
-    new Date(row.last_claim_date).toISOString().slice(0, 10) < new Date().toISOString().slice(0, 10)
-      ? Number(row.current_streak || 0) : Number(row?.current_streak || 0);
+  const current = row?.streak_active ? Number(row.current_streak || 0) : 0;
   const rewards = await pool.query(
     `SELECT milestone_days, credits_awarded, created_at
      FROM streak_rewards WHERE telegram_user_id = $1

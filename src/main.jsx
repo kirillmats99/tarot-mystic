@@ -22,6 +22,32 @@ const deck = [
   ['Луна','THE MOON','☾'], ['Солнце','THE SUN','☼'], ['Суд','JUDGEMENT','♧'], ['Мир','THE WORLD','◎']
 ];
 
+const CARD_ASSET_BASE = 'https://cdn.jsdelivr.net/gh/mixvlad/TarotCards@main/tarot/rider-waite/720px/';
+const cardArt = {
+  "Шут": "00_Fool.jpg",
+  "Маг": "01_Magician.jpg",
+  "Верховная Жрица": "02_High_Priestess.jpg",
+  "Императрица": "03_Empress.jpg",
+  "Император": "04_Emperor.jpg",
+  "Иерофант": "05_Hierophant.jpg",
+  "Влюблённые": "06_Lovers.jpg",
+  "Колесница": "07_Chariot.jpg",
+  "Сила": "08_Strength.jpg",
+  "Отшельник": "09_Hermit.jpg",
+  "Колесо Фортуны": "10_Wheel_of_Fortune.jpg",
+  "Справедливость": "11_Justice.jpg",
+  "Повешенный": "12_Hanged_Man.jpg",
+  "Смерть": "13_Death.jpg",
+  "Умеренность": "14_Temperance.jpg",
+  "Дьявол": "15_Devil.jpg",
+  "Башня": "16_Tower.jpg",
+  "Звезда": "17_Star.jpg",
+  "Луна": "18_Moon.jpg",
+  "Солнце": "19_Sun.jpg",
+  "Суд": "20_Judgement.jpg",
+  "Мир": "21_World.jpg"
+};
+
 function App() {
   const [page, setPage] = useState('home');
   const [spread, setSpread] = useState(null);
@@ -41,7 +67,7 @@ function App() {
   const begin = (item) => { setSpread(item); setQuestion(''); setPage('question'); };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
-    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], position:i })));
+    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + cardArt[c[0]], position:i })));
     setRevealed([]);
     setPage('draw');
   };
@@ -104,7 +130,7 @@ function App() {
     {page === 'draw' && <main className="content-page draw-page">
       <p className="eyebrow">ТВОЙ РАСКЛАД НАЧИНАЕТСЯ</p><h2>Выбери свои<br/><span>карты</span></h2>
       <p className="muted intro">Коснись каждой карты, чтобы открыть её символ. Выбрано: {revealed.length} из {spread.count}</p>
-      <div className="draw-grid">{cards.map((c,i)=><button key={i} className={'tarot-card '+(revealed.includes(i)?'flipped':'')} onClick={()=>reveal(i)}><div className="card-inner"><div className="card-back"><span className="card-corner">✧</span><div className="card-back-orbit">☾</div><div className="card-back-center">✥</div><span className="card-corner bottom">✧</span></div><div className="card-front"><span>{c.symbol}</span><b>{c.name}</b><small>{c.en}</small></div></div></button>)}</div>
+      <div className="draw-grid">{cards.map((c,i)=><button key={i} className={'tarot-card '+(revealed.includes(i)?'flipped':'')} onClick={()=>reveal(i)}><div className="card-inner"><div className="card-back"><span className="card-corner">✧</span><div className="card-back-orbit">☾</div><div className="card-back-center">✥</div><span className="card-corner bottom">✧</span></div><div className="card-front"><img className="tarot-art" src={c.image} alt={c.name} loading="lazy" /><b>{c.name}</b><small>{c.en}</small></div></div></button>)}</div>
       {revealed.length===spread.count && <p className="muted center">Карты открыты. Собираем послание…</p>}
     </main>}
 
@@ -112,7 +138,7 @@ function App() {
       <p className="eyebrow">ТВОЁ ПОСЛАНИЕ</p><h2>Символы <span>раскрыты</span></h2>
       <p className="muted intro">{activeReading.title} · {activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card"><span>{c.symbol}</span><small>{c.name}</small></div><div><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p>{getMeaning(c.name)}</p></div></div>)}</div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><span>{c.symbol}</span><small>{c.name}</small></>}</div><div><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p>{getMeaning(c.name)}</p></div></div>)}</div>
       <div className="interpretation"><span className="eyebrow">ОБЩАЯ КАРТИНА</span><p>Карты предлагают посмотреть на ситуацию с новой стороны. Обрати внимание на повторяющиеся темы, свои чувства и решения, которые находятся в твоих руках. Это символическая подсказка для размышления, а не предопределённый сценарий.</p><div className="advice"><b>✧ Совет расклада</b><p>Не торопись с выводами. Дай себе время услышать собственный ответ.</p></div></div>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>

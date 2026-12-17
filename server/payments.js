@@ -249,6 +249,24 @@ export async function handleSuccessfulPayment(userId, payment) {
   }
 }
 
+export async function getPaymentStatus(userId, payload) {
+  const result = await pool.query(
+    `SELECT status, amount, currency, product_code, paid_at
+     FROM payment_transactions
+     WHERE telegram_user_id = $1 AND invoice_payload = $2
+     LIMIT 1`,
+    [String(userId), payload],
+  );
+  const row = result.rows[0];
+  return row ? {
+    status: row.status,
+    amount: Number(row.amount),
+    currency: row.currency,
+    productCode: row.product_code,
+    paidAt: row.paid_at,
+  } : null;
+}
+
 export async function getCreditBalance(userId) {
   const result = await pool.query(
     `SELECT

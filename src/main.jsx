@@ -205,6 +205,19 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
+      if (creditBalance > 0) {
+        const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ initData: telegramInitData }),
+        });
+        const used = await useResponse.json().catch(() => ({}));
+        if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
+        setCreditBalance(used.balance || 0);
+        makeDeck();
+        setPaymentLoading(false);
+        return;
+      }
       const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}` }) });
       const invoice = await invoiceResponse.json().catch(() => ({}));
       if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');

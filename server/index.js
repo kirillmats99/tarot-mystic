@@ -8,11 +8,19 @@ import {
   saveReading,
   listReadings,
 } from './db.js';
+import {
+  createStarsInvoice,
+  handlePreCheckoutQuery,
+  handleSuccessfulPayment,
+  getCreditBalance,
+  getPaymentStatus,
+} from './payments.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60;
+const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 
 function verifyTelegramInitData(initData) {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN is not configured');
@@ -100,6 +108,66 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', 'http://localhost');
+  if (req.method === 'POST' && url.pathname === '/api/telegram/webhook') {
+    if (!TELEGRAM_WEBHOOK_SECRET ||
+        req.headers['x-telegram-bot-api-secret-token'] !== TELEGRAM_WEBHOOK_SECRET) {
+      return send(res, 403, { error: 'Forbidden' });
+    }
+    const update = await readJsonBody(req, res);
+    if (!update) return;
+    try {
+      if (update.pre_checkout_query) {
+        await handlePreCheckoutQuery(update.pre_checkout_query);
+      } else if (update.message?.successful_payment) {
+        await handleSuccessfulPayment(update.message.from.id, update.message.successful_payment);
+      }
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('Telegram payment webhook failed:', error.message);
+      return send(res, 500, { error: 'Webhook processing failed' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/payments/invoice') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const invoice = await createStarsInvoice(user.id, body.productCode);
+      return send(res, 200, { ok: true, ...invoice });
+    } catch (error) {
+      console.error('Stars invoice creation failed:', error.message);
+      return send(res, 400, { error: 'Не удалось создать счёт. Попробуй ещё раз.' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/payments/status') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const payload = url.searchParams.get('payload') || '';
+      if (!payload || payload.length > 100) return send(res, 400, { error: 'Invalid payment payload' });
+      const payment = await getPaymentStatus(user.id, payload);
+      if (!payment) return send(res, 404, { error: 'Payment not found' });
+      return send(res, 200, { ok: true, payment, credits: await getCreditBalance(user.id) });
+    } catch (error) {
+      console.error('Stars payment status failed:', error.message);
+      return send(res, 503, { error: 'Payment status is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/credits') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      return send(res, 200, { ok: true, balance: await getCreditBalance(user.id) });
+    } catch (error) {
+      console.error('Credit balance load failed:', error.message);
+      return send(res, 503, { error: 'Credit balance is temporarily unavailable' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/health') {
     try {
       const database = await checkDatabase();

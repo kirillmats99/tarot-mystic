@@ -1,0 +1,131 @@
+import pg from 'pg';
+
+const { Pool } = pg;
+export const databaseConfigured = Boolean(process.env.DATABASE_URL);
+
+export const pool = databaseConfigured
+  ? new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.NODE_ENV === 'production'
+        ? { rejectUnauthorized: false }
+        : undefined,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    })
+  : null;
+
+export async function initializeDatabase() {
+  if (!pool) return false;
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      telegram_id BIGINT PRIMARY KEY,
+      first_name TEXT NOT NULL DEFAULT '',
+      last_name TEXT,
+      username TEXT,
+      language_code TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS readings (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      spread_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      question TEXT,
+      tier_stars INTEGER NOT NULL DEFAULT 0,
+      cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+      interpretation JSONB,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS readings_user_created_idx
+      ON readings (telegram_user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS referral_codes (
+      id BIGSERIAL PRIMARY KEY,
+      owner_telegram_id BIGINT NOT NULL UNIQUE REFERENCES users(telegram_id) ON DELETE CASCADE,
+      code TEXT NOT NULL UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS referral_attributions (
+      id BIGSERIAL PRIMARY KEY,
+      inviter_telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      invited_telegram_id BIGINT NOT NULL UNIQUE REFERENCES users(telegram_id) ON DELETE CASCADE,
+      first_paid_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (inviter_telegram_id <> invited_telegram_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS referral_rewards (
+      id BIGSERIAL PRIMARY KEY,
+      inviter_telegram_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      invited_telegram_id BIGINT NOT NULL UNIQUE REFERENCES users(telegram_id) ON DELETE CASCADE,
+      reward_type TEXT NOT NULL DEFAULT 'free_reading',
+      reward_status TEXT NOT NULL DEFAULT 'granted',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_transactions (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      invoice_payload TEXT NOT NULL,
+      telegram_payment_charge_id TEXT UNIQUE,
+      provider_payment_charge_id TEXT,
+      amount INTEGER NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'XTR',
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      paid_at TIMESTAMPTZ
+    );
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      plan_code TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      starts_at TIMESTAMPTZ,
+      expires_at TIMESTAMPTZ,
+      telegram_payment_charge_id TEXT UNIQUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS subscriptions_user_status_idx
+      ON subscriptions (telegram_user_id, status);
+  `);
+
+  return true;
+}
+
+export async function saveTelegramUser(user) {
+  if (!pool) return false;
+
+  await pool.query(
+    `INSERT INTO users (telegram_id, first_name, last_name, username, language_code)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (telegram_id) DO UPDATE SET
+       first_name = EXCLUDED.first_name,
+       last_name = EXCLUDED.last_name,
+       username = EXCLUDED.username,
+       language_code = EXCLUDED.language_code,
+       updated_at = NOW(),
+       last_seen_at = NOW()`,
+    [
+      String(user.id),
+      user.first_name || '',
+      user.last_name || null,
+      user.username || null,
+      user.language_code || null,
+    ],
+  );
+
+  return true;
+}
+
+export async function checkDatabase() {
+  if (!pool) return { configured: false, connected: false };
+  await pool.query('SELECT 1');
+  return { configured: true, connected: true };
+}

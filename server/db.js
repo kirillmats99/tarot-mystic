@@ -161,6 +161,15 @@ export async function initializeDatabase() {
       streak_started_on DATE,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS user_streak_days (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      claim_date DATE NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (telegram_user_id, claim_date)
+    );
+    CREATE INDEX IF NOT EXISTS user_streak_days_user_date_idx
+      ON user_streak_days (telegram_user_id, claim_date DESC);
     CREATE TABLE IF NOT EXISTS streak_rewards (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

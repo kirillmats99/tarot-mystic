@@ -9,7 +9,7 @@
 - Источник изображений и сведения о статусе Public Domain: https://github.com/mixvlad/TarotCards/blob/main/SOURCES.md
 - Исходная коллекция: https://steve-p.org/cards/RWSa.html
 
-Художник: Pamela Colman Smith; автор концепции колоды: Arthur Edward Waite; первое издание: Rider & Company, 1909. В проекте используются изображения старшей арканы с нумерацией 00–21.
+Художник: Pamela Colman Smith; автор концепции колоды: Arthur Edward Waite; первое издание: Rider & Company, 1909. В проекте используются все 78 изображений: 22 старших аркана (00–21) и 56 младших арканов четырёх мастей (Cups, Pentacles, Swords, Wands).
 
 ## Дополнительные мистические SVG-элементы
 

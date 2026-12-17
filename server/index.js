@@ -197,15 +197,19 @@ const server = createServer(async (req, res) => {
       try {
         await client.query('BEGIN');
         const sub = await client.query(
-          `SELECT id, credits_remaining FROM subscriptions
+          `SELECT id, last_daily_credit_date
+           FROM subscriptions
            WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
-             AND status = 'active' AND expires_at > NOW() AND credits_remaining > 0
+             AND status = 'active' AND expires_at > NOW()
+             AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
            ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
           [String(user.id)],
         );
         if (sub.rowCount) {
           await client.query(
-            'UPDATE subscriptions SET credits_remaining = credits_remaining - 1, updated_at = NOW() WHERE id = $1',
+            `UPDATE subscriptions
+             SET last_daily_credit_date = (NOW() AT TIME ZONE 'UTC')::date, updated_at = NOW()
+             WHERE id = $1`,
             [sub.rows[0].id],
           );
         } else {

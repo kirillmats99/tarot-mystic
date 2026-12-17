@@ -90,6 +90,23 @@ export async function initializeDatabase() {
       starts_at TIMESTAMPTZ,
       expires_at TIMESTAMPTZ,
       telegram_payment_charge_id TEXT UNIQUE,
+      credits_remaining INTEGER NOT NULL DEFAULT 0 CHECK (credits_remaining >= 0),
+      last_payment_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS credits_remaining INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_daily_credit_date DATE;
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_payment_at TIMESTAMPTZ;
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    CREATE TABLE IF NOT EXISTS subscription_payments (
+      id BIGSERIAL PRIMARY KEY,
+      subscription_id BIGINT NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      telegram_payment_charge_id TEXT NOT NULL UNIQUE,
+      amount INTEGER NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'XTR',
+      expires_at TIMESTAMPTZ NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS product_code TEXT;

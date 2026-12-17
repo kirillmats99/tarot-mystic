@@ -10,6 +10,7 @@ const PRODUCTS = {
   bundle_3: { title: 'Пакет из 3 раскладов', description: 'Три расклада LUNORA', amount: 135, credits: 3 },
   bundle_5: { title: 'Пакет из 5 раскладов', description: 'Пять раскладов LUNORA', amount: 200, credits: 5 },
   bundle_10: { title: 'Пакет из 10 раскладов', description: 'Десять раскладов LUNORA', amount: 350, credits: 10 },
+  mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · 5 раскладов в месяц', amount: 299, subscriptionPeriod: 2592000, subscription: true },
 };
 
 async function telegram(method, body) {
@@ -55,6 +56,7 @@ export async function createStarsInvoice(userId, productCode) {
       provider_token: '',
       currency: 'XTR',
       prices: [{ label: product.title, amount: product.amount }],
+      ...(product.subscriptionPeriod ? { subscription_period: product.subscriptionPeriod } : {}),
     });
     return { invoiceUrl, payload, amount: product.amount };
   } catch (error) {
@@ -86,6 +88,45 @@ export async function handleSuccessfulPayment(userId, payment) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+
+    // Telegram sends a new successful_payment for every automatic renewal.
+    if (payment.is_recurring && !payment.is_first_recurring) {
+      if (payment.currency !== 'XTR' || Number(payment.total_amount) !== 299 ||
+          !payment.telegram_payment_charge_id || !payment.subscription_expiration_date) {
+        throw new Error('Invalid MYSTIC PLUS renewal payment');
+      }
+      const subResult = await client.query(
+        `SELECT id FROM subscriptions
+         WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+         ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [String(userId)],
+      );
+      const subscription = subResult.rows[0];
+      if (!subscription) throw new Error('MYSTIC PLUS subscription not found for renewal');
+      const expiresAt = new Date(Number(payment.subscription_expiration_date) * 1000);
+      const inserted = await client.query(
+        `INSERT INTO subscription_payments
+          (subscription_id, telegram_user_id, telegram_payment_charge_id, amount, currency, expires_at)
+         VALUES ($1, $2, $3, 299, 'XTR', $4)
+         ON CONFLICT (telegram_payment_charge_id) DO NOTHING
+         RETURNING id`,
+        [subscription.id, String(userId), payment.telegram_payment_charge_id, expiresAt],
+      );
+      if (!inserted.rowCount) {
+        await client.query('COMMIT');
+        return { alreadyProcessed: true, subscription: true };
+      }
+      await client.query(
+        `UPDATE subscriptions
+         SET status = 'active', expires_at = $2, credits_remaining = 0, last_daily_credit_date = NULL,
+             last_payment_at = NOW(), updated_at = NOW()
+         WHERE id = $1`,
+        [subscription.id, expiresAt],
+      );
+      await client.query('COMMIT');
+      return { alreadyProcessed: false, subscription: true, renewed: true };
+    }
+
     const result = await client.query(
       `SELECT id, telegram_user_id, amount, currency, product_code, status
        FROM payment_transactions WHERE invoice_payload = $1 FOR UPDATE`,
@@ -111,6 +152,33 @@ export async function handleSuccessfulPayment(userId, payment) {
        WHERE id = $1`,
       [order.id, payment.telegram_payment_charge_id, payment.provider_payment_charge_id || null],
     );
+
+    if (product.subscription) {
+      if (!payment.is_recurring || !payment.subscription_expiration_date ||
+          !payment.telegram_payment_charge_id) {
+        throw new Error('Telegram did not confirm a recurring MYSTIC PLUS subscription');
+      }
+      const expiresAt = new Date(Number(payment.subscription_expiration_date) * 1000);
+      const sub = await client.query(
+        `INSERT INTO subscriptions
+          (telegram_user_id, plan_code, status, starts_at, expires_at,
+           telegram_payment_charge_id, credits_remaining, last_daily_credit_date, last_payment_at)
+         VALUES ($1, 'mystic_plus', 'active', NOW(), $2, $3, 0, NULL, NOW())
+         RETURNING id`,
+        [String(userId), expiresAt, payment.telegram_payment_charge_id],
+      );
+      await client.query(
+        `INSERT INTO subscription_payments
+          (subscription_id, telegram_user_id, telegram_payment_charge_id, amount, currency, expires_at)
+         VALUES ($1, $2, $3, 299, 'XTR', $4)
+         ON CONFLICT (telegram_payment_charge_id) DO NOTHING`,
+        [sub.rows[0].id, String(userId), payment.telegram_payment_charge_id, expiresAt],
+      );
+      const referralRewardGranted = await awardReferralReward(client, userId);
+      await client.query('COMMIT');
+      return { alreadyProcessed: false, subscription: true, creditsAdded: 5, referralRewardGranted };
+    }
+
     await client.query(
       `INSERT INTO user_credits (telegram_user_id, balance)
        VALUES ($1, $2)
@@ -130,16 +198,43 @@ export async function handleSuccessfulPayment(userId, payment) {
 }
 
 export async function getCreditBalance(userId) {
-  const result = await pool.query('SELECT balance FROM user_credits WHERE telegram_user_id = $1', [String(userId)]);
+  const result = await pool.query(
+    `SELECT
+       COALESCE((SELECT balance FROM user_credits WHERE telegram_user_id = $1), 0)
+       + CASE WHEN EXISTS (
+          SELECT 1 FROM subscriptions
+          WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+            AND status = 'active' AND expires_at > NOW()
+            AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
+        ) THEN 1 ELSE 0 END AS balance`,
+    [String(userId)],
+  );
   return Number(result.rows[0]?.balance || 0);
 }
 
-export async function getPaymentStatus(userId, payload) {
+export async function getSubscriptionStatus(userId) {
   const result = await pool.query(
-    'SELECT status, amount, product_code FROM payment_transactions WHERE telegram_user_id = $1 AND invoice_payload = $2',
-    [String(userId), payload],
+    `SELECT status, starts_at, expires_at, last_daily_credit_date, telegram_payment_charge_id
+     FROM subscriptions
+     WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+     ORDER BY created_at DESC LIMIT 1`,
+    [String(userId)],
   );
-  return result.rows[0] || null;
+  const row = result.rows[0];
+  const active = Boolean(row && row.status === 'active' && new Date(row.expires_at) > new Date());
+  const dailyAvailable = Boolean(active && (
+    !row.last_daily_credit_date ||
+    new Date(row.last_daily_credit_date).toISOString().slice(0, 10) <
+      new Date().toISOString().slice(0, 10)
+  ));
+  return row ? {
+    active,
+    status: active ? 'active' : 'expired',
+    expiresAt: row.expires_at,
+    dailyAvailable,
+    dailyAllowance: 1,
+    autoRenew: active,
+  } : { active: false, status: 'inactive', expiresAt: null, dailyAvailable: false, dailyAllowance: 1, autoRenew: false };
 }
 
 export async function configureTelegramWebhook() {

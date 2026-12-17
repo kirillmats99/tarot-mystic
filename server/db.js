@@ -124,6 +124,30 @@ export async function saveTelegramUser(user) {
   return true;
 }
 
+
+export async function saveReading(telegramUserId, reading) {
+  if (!pool) throw new Error('Database is not configured');
+  const result = await pool.query(
+    `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+     RETURNING id, spread_id, title, question, tier_stars, cards, created_at`,
+    [String(telegramUserId), reading.spreadId, reading.title, reading.question || null,
+      reading.tier, JSON.stringify(reading.cards), JSON.stringify(reading.interpretation || null)],
+  );
+  return result.rows[0];
+}
+
+export async function listReadings(telegramUserId, limit = 50, offset = 0) {
+  if (!pool) throw new Error('Database is not configured');
+  const result = await pool.query(
+    `SELECT id, spread_id, title, question, tier_stars, cards, created_at
+     FROM readings WHERE telegram_user_id = $1
+     ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+    [String(telegramUserId), limit, offset],
+  );
+  return result.rows;
+}
+
 export async function checkDatabase() {
   if (!pool) return { configured: false, connected: false };
   await pool.query('SELECT 1');

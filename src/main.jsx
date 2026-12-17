@@ -89,6 +89,7 @@ function App() {
   const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
 
   const [telegramUser, setTelegramUser] = useState(null);
+  const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
 
   useEffect(() => {
@@ -115,7 +116,25 @@ function App() {
         }
         if (!cancelled) {
           setTelegramUser(data.user);
+          setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
+            .then(async (response) => {
+              const history = await response.json().catch(() => ({}));
+              if (response.ok && history.ok && Array.isArray(history.readings)) {
+                const saved = history.readings.map((item) => ({
+                  ...item,
+                  id: item.id,
+                  date: item.date || new Date(item.createdAt).toLocaleString('ru-RU'),
+                  isFreeDaily: item.spread === 'daily',
+                }));
+                if (!cancelled) {
+                  setHistoryItems(saved);
+                  localStorage.setItem('tarot-history', JSON.stringify(saved));
+                }
+              }
+            })
+            .catch((error) => console.error('LUNORA reading history:', error));
         }
       })
       .catch((error) => {
@@ -149,6 +168,31 @@ function App() {
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
       localStorage.setItem('tarot-history', JSON.stringify(updated));
+      if (telegramInitData) {
+        fetch(`${API_BASE}/api/readings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: telegramInitData,
+            reading: {
+              spreadId: reading.spread,
+              title: reading.title,
+              question: reading.question,
+              tier: reading.tier,
+              cards: reading.cards,
+              interpretation: getReadingSummary(reading),
+            },
+          }),
+        })
+          .then(async (response) => {
+            const saved = await response.json().catch(() => ({}));
+            if (!response.ok || !saved.ok || !saved.reading) {
+              throw new Error(saved.error || 'Reading save failed');
+            }
+            setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
+          })
+          .catch((error) => console.error('LUNORA reading save:', error));
+      }
       setTimeout(() => setPage('result'), 650);
     }
   };

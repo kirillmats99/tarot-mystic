@@ -354,32 +354,34 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-      const result = await pool.query(
-        `SELECT
-           COUNT(*)::int AS total,
-           COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS last_seven_days,
-           COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS last_thirty_days,
-           COALESCE(jsonb_object_agg(spread_id, spread_count) FILTER (WHERE spread_id IS NOT NULL), '{}'::jsonb) AS spreads
-         FROM (SELECT spread_id, COUNT(*)::int AS spread_count
-               FROM readings WHERE telegram_user_id = $1 GROUP BY spread_id) grouped
-         RIGHT JOIN (SELECT COUNT(*) AS all_count FROM readings WHERE telegram_user_id = $1) totals ON TRUE
-         GROUP BY totals.all_count`,
-        [String(user.id)],
-      );
-      const cards = await pool.query(
-        `SELECT card->>'name' AS name, COUNT(*)::int AS count
-         FROM readings, jsonb_array_elements(readings.cards) AS card
-         WHERE telegram_user_id = $1
-         GROUP BY card->>'name' ORDER BY count DESC, name ASC LIMIT 5`,
-        [String(user.id)],
-      );
-      const stats = result.rows[0] || {};
+      const [summary, spreadRows, cardRows] = await Promise.all([
+        pool.query(
+          `SELECT COUNT(*)::int AS total,
+             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS last_seven_days,
+             COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS last_thirty_days
+           FROM readings WHERE telegram_user_id = $1`,
+          [String(user.id)],
+        ),
+        pool.query(
+          `SELECT spread_id, COUNT(*)::int AS count FROM readings
+           WHERE telegram_user_id = $1 GROUP BY spread_id ORDER BY count DESC`,
+          [String(user.id)],
+        ),
+        pool.query(
+          `SELECT card->>'name' AS name, COUNT(*)::int AS count
+           FROM readings, jsonb_array_elements(readings.cards) AS card
+           WHERE telegram_user_id = $1
+           GROUP BY card->>'name' ORDER BY count DESC, name ASC LIMIT 5`,
+          [String(user.id)],
+        ),
+      ]);
+      const stats = summary.rows[0] || {};
       return send(res, 200, { ok: true, insights: {
         total: Number(stats.total || 0),
         lastSevenDays: Number(stats.last_seven_days || 0),
         lastThirtyDays: Number(stats.last_thirty_days || 0),
-        spreads: stats.spreads || {},
-        recurringCards: cards.rows,
+        spreads: Object.fromEntries(spreadRows.rows.map((row) => [row.spread_id, Number(row.count)])),
+        recurringCards: cardRows.rows,
       }});
     } catch (error) {
       console.error('Reading insights load failed:', error.message);

@@ -17,6 +17,7 @@ import {
   handleSuccessfulPayment,
   getCreditBalance,
   getPaymentStatus,
+  getSubscriptionStatus,
   configureTelegramWebhook,
 } from './payments.js';
 
@@ -192,13 +193,40 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-      const result = await pool.query(
-        `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
-         WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
-        [String(user.id)],
-      );
-      if (!result.rowCount) return send(res, 409, { error: 'No reading credits available' });
-      return send(res, 200, { ok: true, balance: Number(result.rows[0].balance) });
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const sub = await client.query(
+          `SELECT id, credits_remaining FROM subscriptions
+           WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+             AND status = 'active' AND expires_at > NOW() AND credits_remaining > 0
+           ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+          [String(user.id)],
+        );
+        if (sub.rowCount) {
+          await client.query(
+            'UPDATE subscriptions SET credits_remaining = credits_remaining - 1, updated_at = NOW() WHERE id = $1',
+            [sub.rows[0].id],
+          );
+        } else {
+          const result = await client.query(
+            `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
+             WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
+            [String(user.id)],
+          );
+          if (!result.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'No reading credits available' });
+          }
+        }
+        await client.query('COMMIT');
+        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id) });
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     } catch (error) {
       console.error('Credit use failed:', error.message);
       return send(res, 503, { error: 'Could not use reading credit' });
@@ -213,6 +241,17 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Referral overview failed:', error.message);
       return send(res, 503, { error: 'Referral information is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/subscription') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      return send(res, 200, { ok: true, subscription: await getSubscriptionStatus(user.id) });
+    } catch (error) {
+      console.error('Subscription status load failed:', error.message);
+      return send(res, 503, { error: 'Subscription status is temporarily unavailable' });
     }
   }
 

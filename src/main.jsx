@@ -261,6 +261,10 @@ function App() {
 
   const startPaidReading = async () => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить расклад.'); return; }
+    if (adminAllowed) {
+      makeDeck();
+      return;
+    }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
@@ -461,9 +465,9 @@ function App() {
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
       <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
       {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>50 Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>99 Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>149 Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
-      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
-      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : paymentLoading ? 'Подготавливаем оплату…' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
-      {spread.id !== 'daily' && <p className="tiny-note">{creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
+      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
+      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : adminAllowed ? 'Открыть тестовый расклад бесплатно' : paymentLoading ? 'Подготавливаем оплату…' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
+      {spread.id !== 'daily' && <p className="tiny-note">{adminAllowed ? 'Тестовый режим администратора: все уровни раскладов бесплатны только для твоего аккаунта.' : creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">

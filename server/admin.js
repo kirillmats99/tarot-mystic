@@ -19,15 +19,15 @@ export async function getAdminAnalytics() {
         (SELECT COUNT(*)::int FROM referral_rewards WHERE reward_status = 'granted') AS referral_rewards
     `),
     pool.query(`
-      SELECT d.day::date AS day,
+      SELECT d.stat_date::date AS stat_date,
         COALESCE(u.new_users, 0)::int AS new_users,
         COALESCE(r.readings, 0)::int AS readings,
         COALESCE(p.stars, 0)::int AS stars
-      FROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') d(day)
-      LEFT JOIN (SELECT created_at::date day, COUNT(*) new_users FROM users WHERE created_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) u ON u.day = d.day::date
-      LEFT JOIN (SELECT created_at::date day, COUNT(*) readings FROM readings WHERE created_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) r ON r.day = d.day::date
-      LEFT JOIN (SELECT paid_at::date day, SUM(amount) stars FROM payment_transactions WHERE status = 'paid' AND paid_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) p ON p.day = d.day::date
-      ORDER BY day
+      FROM generate_series(CURRENT_DATE - INTERVAL '29 days', CURRENT_DATE, INTERVAL '1 day') d(stat_date)
+      LEFT JOIN (SELECT created_at::date AS stat_date, COUNT(*) new_users FROM users WHERE created_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) u ON u.stat_date = d.stat_date::date
+      LEFT JOIN (SELECT created_at::date AS stat_date, COUNT(*) readings FROM readings WHERE created_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) r ON r.stat_date = d.stat_date::date
+      LEFT JOIN (SELECT paid_at::date AS stat_date, SUM(amount) stars FROM payment_transactions WHERE status = 'paid' AND paid_at >= CURRENT_DATE - INTERVAL '29 days' GROUP BY 1) p ON p.stat_date = d.stat_date::date
+      ORDER BY stat_date
     `),
     pool.query(`SELECT COALESCE(product_code, 'unknown') AS product_code, COUNT(*)::int AS orders, COALESCE(SUM(amount),0)::int AS stars FROM payment_transactions WHERE status='paid' GROUP BY product_code ORDER BY stars DESC`),
     pool.query(`SELECT spread_id, title, COUNT(*)::int AS total FROM readings GROUP BY spread_id, title ORDER BY total DESC LIMIT 8`),
@@ -37,7 +37,7 @@ export async function getAdminAnalytics() {
   const o = overview.rows[0] || {};
   return {
     overview: Object.fromEntries(Object.entries(o).map(([k,v]) => [k, Number(v || 0)])),
-    trends: trends.rows.map(x => ({ day: x.day, users: Number(x.new_users), readings: Number(x.readings), stars: Number(x.stars) })),
+    trends: trends.rows.map(x => ({ day: x.stat_date, users: Number(x.new_users), readings: Number(x.readings), stars: Number(x.stars) })),
     products: products.rows.map(x => ({ productCode: x.product_code, orders: Number(x.orders), stars: Number(x.stars) })),
     spreads: spreads.rows.map(x => ({ spreadId: x.spread_id, title: x.title, total: Number(x.total) })),
     users: users.rows.map(x => ({ id: String(x.telegram_id), firstName: x.first_name, username: x.username, createdAt: x.created_at, lastSeenAt: x.last_seen_at, readings: Number(x.readings), orders: Number(x.orders), stars: Number(x.stars), credits: Number(x.credits) })),

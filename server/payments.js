@@ -38,6 +38,7 @@ export async function createStarsInvoice(userId, productCode) {
       title: product.title,
       description: product.description,
       payload,
+      provider_token: '',
       currency: 'XTR',
       prices: [{ label: product.title, amount: product.amount }],
     });
@@ -124,4 +125,16 @@ export async function getPaymentStatus(userId, payload) {
     [String(userId), payload],
   );
   return result.rows[0] || null;
+}
+
+export async function configureTelegramWebhook() {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret) return false;
+  await telegram('setWebhook', {
+    url: 'https://lunora-api.onrender.com/api/telegram/webhook',
+    secret_token: secret,
+    allowed_updates: ['message', 'pre_checkout_query'],
+    drop_pending_updates: false,
+  });
+  return true;
 }

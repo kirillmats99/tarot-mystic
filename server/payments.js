@@ -118,7 +118,7 @@ export async function handleSuccessfulPayment(userId, payment) {
       }
       await client.query(
         `UPDATE subscriptions
-         SET status = 'active', expires_at = $2, credits_remaining = 5,
+         SET status = 'active', expires_at = $2, credits_remaining = 0, last_daily_credit_date = NULL,
              last_payment_at = NOW(), updated_at = NOW()
          WHERE id = $1`,
         [subscription.id, expiresAt],
@@ -162,8 +162,8 @@ export async function handleSuccessfulPayment(userId, payment) {
       const sub = await client.query(
         `INSERT INTO subscriptions
           (telegram_user_id, plan_code, status, starts_at, expires_at,
-           telegram_payment_charge_id, credits_remaining, last_payment_at)
-         VALUES ($1, 'mystic_plus', 'active', NOW(), $2, $3, 5, NOW())
+           telegram_payment_charge_id, credits_remaining, last_daily_credit_date, last_payment_at)
+         VALUES ($1, 'mystic_plus', 'active', NOW(), $2, $3, 0, NULL, NOW())
          RETURNING id`,
         [String(userId), expiresAt, payment.telegram_payment_charge_id],
       );
@@ -201,10 +201,12 @@ export async function getCreditBalance(userId) {
   const result = await pool.query(
     `SELECT
        COALESCE((SELECT balance FROM user_credits WHERE telegram_user_id = $1), 0)
-       + COALESCE((SELECT credits_remaining FROM subscriptions
+       + CASE WHEN EXISTS (
+          SELECT 1 FROM subscriptions
           WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
             AND status = 'active' AND expires_at > NOW()
-          ORDER BY expires_at DESC LIMIT 1), 0) AS balance`,
+            AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
+        ) THEN 1 ELSE 0 END AS balance`,
     [String(userId)],
   );
   return Number(result.rows[0]?.balance || 0);
@@ -212,7 +214,7 @@ export async function getCreditBalance(userId) {
 
 export async function getSubscriptionStatus(userId) {
   const result = await pool.query(
-    `SELECT status, starts_at, expires_at, credits_remaining, telegram_payment_charge_id
+    `SELECT status, starts_at, expires_at, last_daily_credit_date, telegram_payment_charge_id
      FROM subscriptions
      WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
      ORDER BY created_at DESC LIMIT 1`,
@@ -220,21 +222,19 @@ export async function getSubscriptionStatus(userId) {
   );
   const row = result.rows[0];
   const active = Boolean(row && row.status === 'active' && new Date(row.expires_at) > new Date());
+  const dailyAvailable = Boolean(active && (
+    !row.last_daily_credit_date ||
+    new Date(row.last_daily_credit_date).toISOString().slice(0, 10) <
+      new Date().toISOString().slice(0, 10)
+  ));
   return row ? {
     active,
     status: active ? 'active' : 'expired',
     expiresAt: row.expires_at,
-    creditsRemaining: active ? Number(row.credits_remaining || 0) : 0,
+    dailyAvailable,
+    dailyAllowance: 1,
     autoRenew: active,
-  } : { active: false, status: 'inactive', expiresAt: null, creditsRemaining: 0, autoRenew: false };
-}
-
-export async function getPaymentStatus(userId, payload) {
-  const result = await pool.query(
-    'SELECT status, amount, product_code FROM payment_transactions WHERE telegram_user_id = $1 AND invoice_payload = $2',
-    [String(userId), payload],
-  );
-  return result.rows[0] || null;
+  } : { active: false, status: 'inactive', expiresAt: null, dailyAvailable: false, dailyAllowance: 1, autoRenew: false };
 }
 
 export async function configureTelegramWebhook() {

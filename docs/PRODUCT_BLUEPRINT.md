@@ -26,7 +26,7 @@ All prices are in Telegram Stars (XTR). These are the approved launch hypotheses
 - Proposed price: 299 Stars per month.
 - 5 reading credits per billing period.
 - Expanded interpretations, exclusive spreads, extended archive, and premium visual themes.
-- Confirm current Telegram Stars recurring-payment/subscription capabilities and rules before implementing recurring billing. If recurring billing is unavailable or unsuitable, use a clearly disclosed monthly manual renewal instead.
+- Telegram Bot API supports recurring bot subscriptions in Stars using an XTR invoice with `subscription_period=2592000` (30 days). Implement only after checking the current Bot API limit, cancellation flow, recurring terms URL, and renewal updates; provide a clear cancellation path and entitlement expiry handling.
 
 ## Referral rules (approved)
 - Each referred user can generate at most one reward for their inviter.
@@ -78,7 +78,8 @@ Recommended production stack:
 - POST /api/daily-card/claim — atomically enforce one claim per user per day.
 - POST /api/referrals/attribute — accept referral payload only during first valid user registration/start.
 - GET /api/referrals/me — referral link, invited count, first-purchase count, available credits.
-- POST /api/subscriptions/checkout — create subscription/renewal checkout only after recurring-payment rules are confirmed.
+- POST /api/subscriptions/checkout — create an XTR recurring invoice with a 30-day `subscription_period` and published recurring terms.
+- POST /api/subscriptions/cancel — stop future renewals while preserving access through the paid period.
 
 ## Payment and credit invariants
 1. The browser never decides whether a payment succeeded.
@@ -106,7 +107,7 @@ Recommended production stack:
 4. Implement Stars invoices, webhook verification, refunds, and credit ledger.
 5. Implement referral attribution and reward grants.
 6. Implement AI interpretation tiers and usage/cost limits.
-7. Implement subscription/renewal after confirming Telegram's current recurring-payment support.
+7. Implement Telegram Stars recurring subscription invoices (`subscription_period=2592000`), renewal-state reconciliation, terms disclosure, and cancellation.
 8. Add admin/support tools, analytics, privacy policy, terms, and production monitoring.
 9. Test payments, duplicate webhook delivery, refunds, referral abuse, daily limits, and mobile Telegram clients before public launch.
 

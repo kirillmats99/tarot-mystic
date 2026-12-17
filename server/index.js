@@ -97,6 +97,7 @@ function formatReading(row) {
     cards: row.cards,
     date: new Date(row.created_at).toLocaleString('ru-RU'),
     createdAt: row.created_at,
+    personalNote: row.personal_note || '',
   };
 }
 
@@ -346,6 +347,67 @@ const server = createServer(async (req, res) => {
           ? 'Database is temporarily unavailable'
           : 'Telegram authentication is not configured',
       });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/readings/insights') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::int AS last_seven_days,
+           COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::int AS last_thirty_days,
+           COALESCE(jsonb_object_agg(spread_id, spread_count) FILTER (WHERE spread_id IS NOT NULL), '{}'::jsonb) AS spreads
+         FROM (SELECT spread_id, COUNT(*)::int AS spread_count
+               FROM readings WHERE telegram_user_id = $1 GROUP BY spread_id) grouped
+         RIGHT JOIN (SELECT COUNT(*) AS all_count FROM readings WHERE telegram_user_id = $1) totals ON TRUE
+         GROUP BY totals.all_count`,
+        [String(user.id)],
+      );
+      const cards = await pool.query(
+        `SELECT card->>'name' AS name, COUNT(*)::int AS count
+         FROM readings, jsonb_array_elements(readings.cards) AS card
+         WHERE telegram_user_id = $1
+         GROUP BY card->>'name' ORDER BY count DESC, name ASC LIMIT 5`,
+        [String(user.id)],
+      );
+      const stats = result.rows[0] || {};
+      return send(res, 200, { ok: true, insights: {
+        total: Number(stats.total || 0),
+        lastSevenDays: Number(stats.last_seven_days || 0),
+        lastThirtyDays: Number(stats.last_thirty_days || 0),
+        spreads: stats.spreads || {},
+        recurringCards: cards.rows,
+      }});
+    } catch (error) {
+      console.error('Reading insights load failed:', error.message);
+      return send(res, 503, { error: 'Reading insights are temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'PATCH' && /^\\/api\\/readings\\/\\d+\\/note$/.test(url.pathname)) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (typeof body.note !== 'string' || body.note.length > 2000) {
+        return send(res, 400, { error: 'Note must be 2000 characters or fewer' });
+      }
+      const readingId = url.pathname.split('/')[3];
+      const saved = await pool.query(
+        `UPDATE readings SET personal_note = $1
+         WHERE id = $2 AND telegram_user_id = $3
+         RETURNING id, personal_note`,
+        [body.note.trim(), readingId, String(user.id)],
+      );
+      if (!saved.rowCount) return send(res, 404, { error: 'Reading not found' });
+      return send(res, 200, { ok: true, id: String(saved.rows[0].id), personalNote: saved.rows[0].personal_note });
+    } catch (error) {
+      console.error('Reading note save failed:', error.message);
+      return send(res, 503, { error: 'Reading note could not be saved' });
     }
   }
 

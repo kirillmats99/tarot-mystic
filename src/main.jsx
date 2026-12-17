@@ -1,15 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars } from 'lucide-react';
+import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star } from 'lucide-react';
 import './style.css';
 
+const SpreadIcon = ({ name, size = 22 }) => {
+  const icons = { moon: Moon, heart: Heart, sparkles: Sparkles, briefcase: BriefcaseBusiness, scale: Scale, cross: Cross };
+  const Icon = icons[name] || Sparkles;
+  return <Icon size={size} strokeWidth={1.5} aria-hidden="true" />;
+};
+
 const spreads = [
-  { id: 'daily', icon: '☾', title: 'Карта дня', subtitle: 'Подсказка и энергия сегодняшнего дня', count: 1, tag: 'БЫСТРЫЙ РАСКЛАД' },
-  { id: 'love', icon: '♡', title: 'Любовь и отношения', subtitle: 'Чувства, взаимность и развитие отношений', count: 3, tag: 'ОТНОШЕНИЯ' },
-  { id: 'past', icon: '✧', title: 'Прошлое · Настоящее · Будущее', subtitle: 'Три этапа одной истории', count: 3, tag: 'КЛАССИКА' },
-  { id: 'money', icon: '♜', title: 'Деньги и карьера', subtitle: 'Возможности, препятствия и решения', count: 3, tag: 'ПУТЬ И УСПЕХ' },
-  { id: 'choice', icon: '⚖', title: 'Выбор пути', subtitle: 'Две дороги и возможные последствия', count: 3, tag: 'РЕШЕНИЕ' },
-  { id: 'cross', icon: '✥', title: 'Кельтский крест', subtitle: 'Подробный анализ ситуации', count: 10, tag: 'ГЛУБОКИЙ РАСКЛАД' },
+  { id: 'daily', icon: 'moon', title: 'Карта дня', subtitle: 'Подсказка и энергия сегодняшнего дня', count: 1, tag: 'БЫСТРЫЙ РАСКЛАД' },
+  { id: 'love', icon: 'heart', title: 'Любовь и отношения', subtitle: 'Чувства, взаимность и развитие отношений', count: 3, tag: 'ОТНОШЕНИЯ' },
+  { id: 'past', icon: 'sparkles', title: 'Прошлое · Настоящее · Будущее', subtitle: 'Три этапа одной истории', count: 3, tag: 'КЛАССИКА' },
+  { id: 'money', icon: 'briefcase', title: 'Деньги и карьера', subtitle: 'Возможности, препятствия и решения', count: 3, tag: 'ПУТЬ И УСПЕХ' },
+  { id: 'choice', icon: 'scale', title: 'Выбор пути', subtitle: 'Две дороги и возможные последствия', count: 3, tag: 'РЕШЕНИЕ' },
+  { id: 'cross', icon: 'cross', title: 'Кельтский крест', subtitle: 'Подробный анализ ситуации', count: 10, tag: 'ГЛУБОКИЙ РАСКЛАД' },
 ];
 
 const deck = [
@@ -106,13 +112,13 @@ function App() {
   return <div className="app-shell">
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
-      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark">✧</span><span><b>TAROT</b><small>MYSTIC ORACLE</small></span></button>
+      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark"><Sparkles size={27} strokeWidth={1.4}/></span><span><b>TAROT</b><small>MYSTIC ORACLE</small></span></button>
       <button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 
     {page === 'home' && <main className="home-page">
       <div className="hero">
-        <div className="moon-art"><div className="moon-ring"></div><span>☾</span><i>✦</i><em>✧</em></div>
+        <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>
         <h1>Услышь, что<br/><span>говорят карты</span></h1>
         <p className="hero-copy">Остановись на мгновение. Сформулируй вопрос. Позволь древним символам подсветить то, что скрыто в глубине.</p>
@@ -122,8 +128,8 @@ function App() {
       <section className="home-bottom">
         <div className="section-heading"><span>ВАШЕ ПРОСТРАНСТВО</span><div className="heading-line"/></div>
         <div className="quick-grid">
-          <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon">✧</span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
-          <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon">☷</span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
+          <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
+          <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
         </div>
       </section>
     </main>}
@@ -132,14 +138,14 @@ function App() {
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
       <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>begin(s)}><span className="spread-symbol">{s.icon}</span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 ⭐</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 Stars</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'question' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
-      <div className="question-panel"><span className="panel-symbol">☾</span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
-      <div className="payment-panel"><div><b>Стоимость расклада</b><small>Одно полное толкование</small></div><strong>50 ⭐</strong></div>
+      <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
+      <div className="payment-panel"><div><b>Стоимость расклада</b><small>Одно полное толкование</small></div><strong>50 Stars</strong></div>
       <button className="primary-btn full" onClick={makeDeck}><LockKeyhole size={16}/> Продолжить <ChevronRight size={17}/></button>
       <p className="tiny-note">Демонстрационный режим: оплата Telegram Stars будет подключена на следующем этапе.</p>
     </main>}
@@ -147,7 +153,7 @@ function App() {
     {page === 'draw' && <main className="content-page draw-page">
       <p className="eyebrow">ТВОЙ РАСКЛАД НАЧИНАЕТСЯ</p><h2>Выбери свои<br/><span>карты</span></h2>
       <p className="muted intro">Коснись каждой карты, чтобы открыть её символ. Выбрано: {revealed.length} из {spread.count}</p>
-      <div className="draw-grid">{cards.map((c,i)=><button key={i} className={'tarot-card '+(revealed.includes(i)?'flipped':'')} onClick={()=>reveal(i)}><div className="card-inner"><div className="card-back"><span className="card-corner">✧</span><div className="card-back-orbit">☾</div><div className="card-back-center">✥</div><span className="card-corner bottom">✧</span></div><div className="card-front"><img className="tarot-art" src={c.image} alt={c.name} loading="lazy" /><b>{c.name}</b><small>{c.en}</small></div></div></button>)}</div>
+      <div className="draw-grid">{cards.map((c,i)=><button key={i} className={'tarot-card '+(revealed.includes(i)?'flipped':'')} onClick={()=>reveal(i)}><div className="card-inner"><div className="card-back"><span className="card-corner"><Sparkles size={12}/></span><div className="card-back-orbit"><Moon size={34} strokeWidth={1.1}/></div><div className="card-back-center"><Orbit size={26} strokeWidth={1.2}/></div><span className="card-corner bottom"><Sparkles size={12}/></span></div><div className="card-front"><img className="tarot-art" src={c.image} alt={c.name} loading="lazy" /><b>{c.name}</b><small>{c.en}</small></div></div></button>)}</div>
       {revealed.length===spread.count && <p className="muted center">Карты открыты. Собираем послание…</p>}
     </main>}
 
@@ -155,8 +161,8 @@ function App() {
       <p className="eyebrow">ТВОЁ ПОСЛАНИЕ</p><h2>Символы <span>раскрыты</span></h2>
       <p className="muted intro">{activeReading.title} · {activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><span>{c.symbol}</span><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p></div></div>)}</div>
-      <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b>✧ Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div><small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание.</small></div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p></div></div>)}</div>
+      <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div><small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание.</small></div>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
@@ -164,11 +170,11 @@ function App() {
     {page === 'history' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>История <span>раскладов</span></h2>
-      {historyItems.length===0 ? <div className="empty-state"><span>☾</span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span>✧</span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
+      {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
     </main>}
 
     <nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button></nav>
-    <footer>✧ TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>
+    <footer><Sparkles size={11}/> TAROT MYSTIC <span>·</span> СИМВОЛЫ ДЛЯ САМОПОЗНАНИЯ</footer>
   </div>;
 }
 

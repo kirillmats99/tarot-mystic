@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
+import { awardReferralReward } from './referrals.js';
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const PRODUCTS = {
@@ -117,8 +118,9 @@ export async function handleSuccessfulPayment(userId, payment) {
        SET balance = user_credits.balance + EXCLUDED.balance, updated_at = NOW()`,
       [String(userId), product.credits],
     );
+    const referralRewardGranted = await awardReferralReward(client, userId);
     await client.query('COMMIT');
-    return { alreadyProcessed: false, creditsAdded: product.credits };
+    return { alreadyProcessed: false, creditsAdded: product.credits, referralRewardGranted };
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

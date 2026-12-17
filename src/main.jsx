@@ -108,7 +108,7 @@ function App() {
     const next = [...revealed, index];
     setRevealed(next);
     if (next.length === spread.count) {
-      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id };
+      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily' };
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
@@ -150,7 +150,7 @@ function App() {
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
       <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 Stars</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · 50 Stars</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'offers' && <main className="content-page offers-page">
@@ -176,7 +176,7 @@ function App() {
       {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>50 Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>99 Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>149 Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
       <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
       <button className="primary-btn full" onClick={makeDeck}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : 'Продолжить'} <ChevronRight size={17}/></button>
-      <p className="tiny-note">Демонстрационный режим: сейчас карты открываются без списания Stars. Реальная оплата и выдача выбранного уровня будут включены после подключения backend.</p>
+      <p className="tiny-note">Демонстрационный режим: сейчас карты открываются без списания Stars. Все три уровня пока показывают базовое толкование. Реальная оплата и расширенные версии будут включены после подключения backend.</p>
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">

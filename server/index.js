@@ -124,7 +124,7 @@ const server = createServer(async (req, res) => {
       } else if (update.message?.successful_payment) {
         await handleSuccessfulPayment(update.message.from.id, update.message.successful_payment);
       } else if (update.message?.text?.startsWith('/start')) {
-        const startPayload = update.message.text.trim().split(/\\s+/, 2)[1] || '';
+        const startPayload = update.message.text.trim().split(/\s+/, 2)[1] || '';
         const referralMatch = startPayload.match(/^ref_([a-f0-9]{12})$/i);
         if (referralMatch) await handleReferralStart(update.message, referralMatch[1]);
       }

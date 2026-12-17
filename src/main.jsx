@@ -380,7 +380,7 @@ function App() {
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
-          {spread.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
+          {spread?.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
        <button className="quick-card wheel-quick-card" onClick={()=>{setWheelResult(null);refreshWheel();setPage('wheel')}}><span className="quick-icon"><RotateCcw size={23}/></span><b>Колесо удачи</b><small>Ежедневные призы и бонусные попытки</small></button>
         </div>
       </section>

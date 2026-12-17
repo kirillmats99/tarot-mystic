@@ -9,6 +9,7 @@ import {
   listReadings,
   pool,
 } from './db.js';
+import { getReferralOverview, handleReferralStart } from './referrals.js';
 import {
   createStarsInvoice,
   handlePreCheckoutQuery,
@@ -122,6 +123,10 @@ const server = createServer(async (req, res) => {
         await handlePreCheckoutQuery(update.pre_checkout_query);
       } else if (update.message?.successful_payment) {
         await handleSuccessfulPayment(update.message.from.id, update.message.successful_payment);
+      } else if (update.message?.text?.startsWith('/start')) {
+        const startPayload = update.message.text.trim().split(/\\s+/, 2)[1] || '';
+        const referralMatch = startPayload.match(/^ref_([a-f0-9]{12})$/i);
+        if (referralMatch) await handleReferralStart(update.message, referralMatch[1]);
       }
       return send(res, 200, { ok: true });
     } catch (error) {
@@ -175,6 +180,17 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Credit use failed:', error.message);
       return send(res, 503, { error: 'Could not use reading credit' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/referrals') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      return send(res, 200, { ok: true, referral: await getReferralOverview(user.id) });
+    } catch (error) {
+      console.error('Referral overview failed:', error.message);
+      return send(res, 503, { error: 'Referral information is temporarily unavailable' });
     }
   }
 

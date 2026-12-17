@@ -477,8 +477,11 @@ function App() {
       <p className="eyebrow">ТВОЁ ПОСЛАНИЕ</p><h2>Символы <span>раскрыты</span></h2>
       <p className="muted intro">{activeReading.title} · {activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p></div></div>)}</div>
-      <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div><small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание.</small></div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
+      <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div>
+        {activeReading.tier >= 99 && <section className="tier-insight-block"><span className="eyebrow">СВЯЗИ И ПОВТОРЯЮЩИЕСЯ ТЕМЫ</span>{getTierInsights(activeReading).patterns.map((item,index)=><p key={index}>{item}</p>)}{getTierInsights(activeReading).connections.length > 0 && <><b>Как карты взаимодействуют</b>{getTierInsights(activeReading).connections.map((item,index)=><p key={index}>{item}</p>)}</>}</section>}
+        {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
+        <small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание. Расклад не предсказывает гарантированный исход и не заменяет проверку фактов.</small></div>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
@@ -617,6 +620,69 @@ function getReadingSummary(reading) {
     majors > 0 ? 'Выдели один главный вывод и преврати его в небольшой, выполнимый шаг. Не нужно решать всё сразу.' :
     'Запиши, какая карта отозвалась сильнее всего, и подумай, какое конкретное действие зависит от тебя.';
   return { theme, spreadNote, advice };
+}
+
+function getCardFocus(name) {
+  const suit = Object.keys(suitMeaning).find((item) => name.endsWith(' ' + item));
+  if (suit) return 'Посмотри, как тема ' + suitMeaning[suit] + ' проявляется именно в этой позиции. Какой конкретный факт подтверждает такое прочтение?';
+  return 'Старший аркан предлагает рассмотреть более крупную жизненную тему. Где у тебя сейчас есть возможность выбрать осознанную реакцию?';
+}
+
+function getTierInsights(reading) {
+  const cards = reading.cards || [];
+  const suits = cards.map((card) => Object.keys(suitMeaning).find((suit) => card.name.endsWith(' ' + suit))).filter(Boolean);
+  const majorNames = new Set(['Шут','Маг','Верховная Жрица','Императрица','Император','Иерофант','Влюблённые','Колесница','Сила','Отшельник','Колесо Фортуны','Справедливость','Повешенный','Смерть','Умеренность','Дьявол','Башня','Звезда','Луна','Солнце','Суд','Мир']);
+  const majorCount = cards.filter((card) => majorNames.has(card.name)).length;
+  const counts = suits.reduce((result, suit) => ({ ...result, [suit]: (result[suit] || 0) + 1 }), {});
+  const dominant = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  const patterns = [];
+  if (majorCount >= Math.max(2, Math.ceil(cards.length / 2))) {
+    patterns.push('В раскладе много старших арканов. Символически это усиливает тему важных решений, личных принципов и перехода между этапами.');
+  } else if (majorCount > 0) {
+    patterns.push('Старшие арканы задают общий фон, а остальные карты помогают рассмотреть повседневные детали и доступные действия.');
+  }
+  if (dominant && dominant[1] >= 2) {
+    patterns.push('Повторяется масть ' + dominant[0] + ': тема «' + suitMeaning[dominant[0]] + '» проходит через несколько позиций и заслуживает особого внимания.');
+  }
+  if (!patterns.length) {
+    patterns.push('В раскладе нет одной доминирующей масти: полезно рассмотреть ситуацию целиком, не сводя её к одной теме.');
+  }
+
+  const connections = [];
+  for (let index = 0; index < cards.length - 1; index += 1) {
+    const firstSuit = Object.keys(suitMeaning).find((suit) => cards[index].name.endsWith(' ' + suit));
+    const nextSuit = Object.keys(suitMeaning).find((suit) => cards[index + 1].name.endsWith(' ' + suit));
+    if (firstSuit && nextSuit && firstSuit === nextSuit) {
+      connections.push(cards[index].name + ' → ' + cards[index + 1].name + ': одна масть связывает эти позиции общей темой «' + suitMeaning[firstSuit] + '». Проверь, как она меняется от первой позиции ко второй.');
+    } else if (firstSuit && nextSuit) {
+      connections.push(cards[index].name + ' → ' + cards[index + 1].name + ': переход от темы «' + suitMeaning[firstSuit] + '» к теме «' + suitMeaning[nextSuit] + '». Возможно, здесь важно соединить внутреннее понимание с практическим шагом.');
+    } else {
+      connections.push(cards[index].name + ' → ' + cards[index + 1].name + ': сочетание личной темы карты и следующей позиции показывает, что ситуацию стоит рассмотреть с двух сторон.');
+    }
+  }
+
+  const prompts = {
+    love: ['Что я знаю о чувствах другого человека наверняка, а что только предполагаю?', 'Какой разговор помог бы сделать ожидания яснее?', 'Где в отношениях мне важно сохранить уважение к собственным границам?'],
+    money: ['Какие факты подтверждают мои ожидания по работе или деньгам?', 'Какой небольшой шаг можно проверить без лишнего риска?', 'Какие ресурсы, сроки или условия я пока не учёл?'],
+    choice: ['Какую цену каждого варианта я готов принять?', 'Какой выбор ближе к моим долгосрочным ценностям?', 'Что я могу узнать до принятия окончательного решения?'],
+    past: ['Какой прошлый опыт всё ещё влияет на мою реакцию?', 'Что происходит сейчас, независимо от моих ожиданий?', 'Какое действие может изменить дальнейшее направление?'],
+    cross: ['Что в ситуации находится под моим контролем?', 'Какое препятствие требует не борьбы, а другого подхода?', 'Какой вывод я хочу вынести из этого опыта?'],
+    daily: ['На что сегодня стоит обратить внимание?', 'Как я могу применить эту подсказку на практике?', 'Что поможет мне сохранить спокойствие и ясность?'],
+  }[reading.spread] || ['Какая часть расклада откликается сильнее всего?', 'Какие факты поддерживают моё прочтение?', 'Какой следующий шаг зависит лично от меня?'];
+
+  const nextStep = dominant
+    ? suitAdvice[dominant[0]]
+    : 'Выбери один вывод из расклада и преврати его в небольшой, выполнимый шаг.';
+  return {
+    patterns,
+    connections: connections.slice(0, 5),
+    nextStep,
+    prompts,
+    scenarios: [
+      'Если ты продолжишь действовать привычным способом, понаблюдай, какие темы расклада проявятся в реальных обстоятельствах.',
+      'Если попробуешь новый подход, сравни результат с тем, чего ожидал. Карты не определяют исход — решения и факты остаются важнее символов.',
+    ],
+  };
 }
 
 createRoot(document.getElementById('root')).render(<App />);

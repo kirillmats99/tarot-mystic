@@ -6,3 +6,14 @@
 
 /* Readable card interpretations and spread summary */
 .result-card{align-items:flex-start}.result-card-copy{flex:1;min-width:0}.result-card-copy .card-meaning{margin:8px 0 7px;color:#eee1e4;font-size:13px;line-height:1.55}.result-card-copy .position-meaning{margin:0;color:#b9aab0;font-size:12px;line-height:1.55}.interpretation{margin-top:22px}.interpretation>p{color:#e4d8dc;font-size:13px;line-height:1.65}.interpretation .advice{margin-top:15px}.reading-disclaimer{display:block;margin-top:14px;color:#9e9298;font-size:10px;line-height:1.5}
+
+/* SVG asset icon system */
+.brand-mark,.quick-icon,.panel-symbol,.card-corner,.card-back-orbit,.card-back-center,.empty-state>span,.history-item>span,.spread-symbol,.advice b,footer{display:inline-flex;align-items:center;justify-content:center}
+.brand-mark svg,.quick-icon svg,.panel-symbol svg,.card-corner svg,.card-back-orbit svg,.card-back-center svg,.empty-state>span svg,.history-item>span svg,.spread-symbol svg,.advice b svg,footer svg{display:block;flex-shrink:0}
+.brand-mark{font-size:0}
+.moon-art>.moon-main-icon{color:#c9b9b7;filter:drop-shadow(0 0 18px #d4b8c866);transform:rotate(-18deg)}
+.moon-art i,.moon-art em{display:flex;align-items:center;justify-content:center}
+.quick-icon,.spread-symbol,.card-corner,.card-back-orbit,.card-back-center,.panel-symbol,.empty-state>span,.history-item>span{font-size:0}
+.advice b{gap:7px}
+footer{gap:6px}
+.payment-panel strong,.spread-info i{letter-spacing:.1px}

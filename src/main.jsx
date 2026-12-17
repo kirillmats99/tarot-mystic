@@ -97,6 +97,10 @@ function App() {
   const [referralData, setReferralData] = useState(null);
   const [adminAllowed, setAdminAllowed] = useState(false);
   const [subscription, setSubscription] = useState(null);
+  const [wheelData, setWheelData] = useState({ dailyAvailable: false, bonusSpins: 0, dailyTaskDone: false, rewards: [] });
+  const [wheelSpinning, setWheelSpinning] = useState(false);
+  const [wheelRotation, setWheelRotation] = useState(0);
+  const [wheelResult, setWheelResult] = useState(null);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -128,6 +132,7 @@ function App() {
           fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
+          fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
@@ -200,6 +205,7 @@ function App() {
               throw new Error(saved.error || 'Reading save failed');
             }
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
+            if (reading.spread === 'daily') refreshWheel();
           })
           .catch((error) => console.error('LUNORA reading save:', error));
       }
@@ -295,6 +301,58 @@ function App() {
       });
     } catch (error) { setPaymentLoading(false); alert(error.message || 'Не удалось начать оплату.'); }
   };
+  const refreshWheel = async () => {
+    if (!telegramInitData) return;
+    try {
+      const response = await fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData: telegramInitData })}`);
+      const data = await response.json();
+      if (response.ok && data.ok) setWheelData(data.wheel);
+    } catch (error) { console.error('LUNORA wheel refresh:', error); }
+  };
+  const spinFortuneWheel = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы крутить колесо.'); return; }
+    if (wheelSpinning || (!wheelData.dailyAvailable && wheelData.bonusSpins < 1)) return;
+    setWheelSpinning(true);
+    setWheelResult(null);
+    try {
+      const response = await fetch(`${API_BASE}/api/wheel/spin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось запустить колесо.');
+      const reward = data.result.reward;
+      const segments = [
+        { type: 'discount', value: 10, weight: 30 },
+        { type: 'discount', value: 15, weight: 20 },
+        { type: 'discount', value: 20, weight: 15 },
+        { type: 'discount', value: 30, weight: 10 },
+        { type: 'discount', value: 50, weight: 5 },
+        { type: 'free_reading', value: 50, weight: 10 },
+        { type: 'free_reading', value: 99, weight: 5 },
+        { type: 'free_reading', value: 149, weight: 5 },
+      ];
+      let cursor = 0;
+      const segment = segments.find((item) => {
+        const match = item.type === reward.type && item.value === reward.value;
+        const center = (cursor + item.weight / 2) * 3.6;
+        cursor += item.weight;
+        if (match) item.center = center;
+        return match;
+      });
+      const center = segment?.center ?? 18;
+      const correction = (360 - ((wheelRotation % 360 + center) % 360)) % 360;
+      setWheelRotation((value) => value + 360 * 7 + correction);
+      setWheelData(data.wheel);
+      setCreditBalance(data.credits ?? creditBalance);
+      setWheelResult({ ...reward, expiresAt: data.result.expiresAt, spinType: data.result.spinType });
+      setTimeout(() => setWheelSpinning(false), 5200);
+    } catch (error) {
+      setWheelSpinning(false);
+      alert(error.message || 'Ошибка колеса удачи.');
+    }
+  };
   const positions = spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1));
 
   return <div className="app-shell">
@@ -322,6 +380,8 @@ function App() {
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
+          {spread.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
+       <button className="quick-card wheel-quick-card" onClick={()=>{setWheelResult(null);refreshWheel();setPage('wheel')}}><span className="quick-icon"><RotateCcw size={23}/></span><b>Колесо удачи</b><small>Ежедневные призы и бонусные попытки</small></button>
         </div>
       </section>
     </main>}
@@ -355,6 +415,47 @@ function App() {
       <p className="tiny-note">MYSTIC PLUS включает один расклад в день в течение оплаченного периода. Неиспользованный дневной расклад не переносится.</p>
     </main>}
 
+    {page === 'wheel' && <main className="content-page wheel-page">
+      <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
+      <p className="eyebrow">ТВОЙ МОМЕНТ УДАЧИ</p><h2>Колесо <span>фортуны</span></h2>
+      <p className="muted intro">Каждый день — одна бесплатная попытка. Получай дополнительные вращения за активность в LUNORA.</p>
+      <div className="wheel-counts">
+        <div><strong>{wheelData.dailyAvailable ? '1' : '0'}</strong><small>Ежедневная</small></div>
+        <div><strong>{wheelData.bonusSpins}</strong><small>Бонусные</small></div>
+        <div><strong>{wheelData.rewards.filter((r)=>r.type==='discount').length}</strong><small>Скидки</small></div>
+      </div>
+      <div className="fortune-wheel-wrap">
+        <div className="wheel-pointer"></div>
+        <div className="fortune-wheel" style={{ transform: `rotate(${wheelRotation}deg)` }}>
+          <div className="wheel-center"><Sparkles size={27}/><small>LUNORA</small></div>
+          <span className="wheel-label label-1">10%</span><span className="wheel-label label-2">15%</span>
+          <span className="wheel-label label-3">20%</span><span className="wheel-label label-4">30%</span>
+          <span className="wheel-label label-5">50%</span><span className="wheel-label label-6">STANDARD</span>
+          <span className="wheel-label label-7">DEEP</span><span className="wheel-label label-8">PREMIUM</span>
+        </div>
+      </div>
+      <button className="primary-btn full wheel-spin-btn" onClick={spinFortuneWheel} disabled={wheelSpinning || (!wheelData.dailyAvailable && wheelData.bonusSpins < 1) || telegramAuthStatus !== 'authenticated'}>
+        <RotateCcw size={17}/>{wheelSpinning ? 'Колесо вращается…' : (wheelData.dailyAvailable || wheelData.bonusSpins > 0) ? 'Крутить колесо' : 'Попытки закончились'}
+      </button>
+      {wheelResult && !wheelSpinning && <div className="wheel-result">
+        <span className="eyebrow">ТВОЙ ВЫИГРЫШ</span>
+        <b>{wheelResult.type === 'discount' ? `Скидка ${wheelResult.value}%` : `Бесплатный ${wheelResult.value===50?'Standard':wheelResult.value===99?'Deep':'Premium'} расклад!`}</b>
+        <small>{wheelResult.type === 'discount' ? 'Скидка автоматически применится к следующему платному раскладу и действует 7 дней.' : 'Расклад добавлен к твоим бесплатным кредитам. Его можно использовать в любое время.'}</small>
+      </div>}
+      <section className="wheel-tasks">
+        <div className="offer-heading"><Gift size={18}/><b>Как получить попытки</b></div>
+        <div className="wheel-task-row"><div><b>Открой карту дня</b><small>Получишь +1 попытку за первый расклад дня</small></div><strong>{wheelData.dailyTaskDone ? 'Выполнено' : '+1'}</strong></div>
+        <div className="wheel-task-row"><div><b>Пригласи друга</b><small>+1 попытка за каждого друга после его первой покупки</small></div><button onClick={()=>setPage('referral')}>Пригласить</button></div>
+      </section>
+      <section className="wheel-rewards">
+        <div className="offer-heading"><Stars size={18}/><b>Мои награды</b></div>
+        {wheelData.rewards.length === 0 ? <p className="muted">Здесь появятся твои скидки и выигранные расклады.</p> : wheelData.rewards.map((reward)=><div className="wheel-reward-row" key={reward.id}>
+          <span>{reward.type==='discount' ? <BadgeCheck size={18}/> : <Gift size={18}/>}</span>
+          <div><b>{reward.type==='discount' ? `Скидка ${reward.value}%` : `Бесплатный расклад · ${reward.value===50?'Standard':reward.value===99?'Deep':'Premium'}`}</b><small>{reward.type==='discount' ? `До ${new Date(reward.expiresAt).toLocaleDateString('ru-RU')}` : 'Добавлен в баланс раскладов'}</small></div>
+        </div>)}
+      </section>
+      <p className="tiny-note">Вероятность скидки — 80%, бесплатного расклада — 20%. Скидки не суммируются и действуют 7 дней. Результат определяется сервером.</p>
+    </main>}
     {page === 'question' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>

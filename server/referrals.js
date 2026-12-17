@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { pool, saveTelegramUser } from './db.js';
+import { grantReferralSpin } from './wheel.js';
 
 const BOT_USERNAME = 'LunoraMysticBot';
 const MINI_APP_URL = 'https://lunora-xo8q.onrender.com';
@@ -71,6 +72,7 @@ export async function awardReferralReward(client, invitedUserId) {
     'INSERT INTO user_credits (telegram_user_id, balance) VALUES ($1, 1) ON CONFLICT (telegram_user_id) DO UPDATE SET balance = user_credits.balance + 1, updated_at = NOW()',
     [String(row.inviter_telegram_id)],
   );
+  await grantReferralSpin(client, row.inviter_telegram_id, invitedUserId);
   return true;
 }
 

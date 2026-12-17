@@ -20,6 +20,7 @@ import {
   getSubscriptionStatus,
   configureTelegramWebhook,
 } from './payments.js';
+import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -213,6 +214,15 @@ const server = createServer(async (req, res) => {
             [sub.rows[0].id],
           );
         } else {
+          const wheelCredit = await client.query(
+            `SELECT id FROM wheel_rewards
+             WHERE telegram_user_id = $1 AND reward_type = 'free_reading' AND used_at IS NULL
+             ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
+            [String(user.id)],
+          );
+          if (wheelCredit.rowCount) {
+            await client.query('UPDATE wheel_rewards SET used_at = NOW() WHERE id = $1', [wheelCredit.rows[0].id]);
+          }
           const result = await client.query(
             `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
              WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
@@ -256,6 +266,32 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Subscription status load failed:', error.message);
       return send(res, 503, { error: 'Subscription status is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/wheel') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      return send(res, 200, { ok: true, wheel: await getWheelStatus(user.id) });
+    } catch (error) {
+      console.error('Wheel status load failed:', error.message);
+      return send(res, 503, { error: 'Wheel information is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/wheel/spin') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await spinWheel(user.id);
+      if (result.error === 'NO_SPINS') return send(res, 409, { error: 'Нет доступных попыток' });
+      return send(res, 200, { ok: true, result, wheel: await getWheelStatus(user.id), credits: await getCreditBalance(user.id) });
+    } catch (error) {
+      console.error('Wheel spin failed:', error.message);
+      return send(res, 503, { error: 'Не удалось запустить колесо. Попробуй ещё раз.' });
     }
   }
 
@@ -357,7 +393,21 @@ const server = createServer(async (req, res) => {
         interpretation: reading.interpretation && typeof reading.interpretation === 'object'
           ? reading.interpretation : null,
       });
-      return send(res, 201, { ok: true, reading: formatReading(saved) });
+      let dailyWheelSpinGranted = false;
+      if (reading.spreadId === 'daily') {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          dailyWheelSpinGranted = await grantDailyReadingSpin(client, user.id);
+          await client.query('COMMIT');
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        } finally {
+          client.release();
+        }
+      }
+      return send(res, 201, { ok: true, reading: formatReading(saved), dailyWheelSpinGranted });
     } catch (error) {
       console.error('Reading save failed:', error.message);
       return send(res, 503, { error: 'Reading could not be saved right now' });

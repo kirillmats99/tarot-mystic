@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem } from 'lucide-react';
 import './style.css';
+import './journal.css';
 import AdminPanel from './AdminPanel.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
@@ -86,7 +87,12 @@ function App() {
     try { return JSON.parse(localStorage.getItem('tarot-history') || '[]'); } catch { return []; }
   });
   const [activeReading, setActiveReading] = useState(null);
+  const [journalInsights, setJournalInsights] = useState(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteSaving, setNoteSaving] = useState(false);
   const [readingTier, setReadingTier] = useState(50);
+
+  useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
   const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
 
   const [telegramUser, setTelegramUser] = useState(null);
@@ -133,6 +139,7 @@ function App() {
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
+          fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
@@ -205,6 +212,8 @@ function App() {
               throw new Error(saved.error || 'Reading save failed');
             }
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
+            setActiveReading(saved.reading);
+            fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
           .catch((error) => console.error('LUNORA reading save:', error));
@@ -305,6 +314,32 @@ function App() {
       });
     } catch (error) { setPaymentLoading(false); alert(error.message || 'Не удалось начать оплату.'); }
   };
+  const savePersonalNote = async () => {
+    if (!activeReading || !telegramInitData || !/^[0-9]+$/.test(String(activeReading.id)) || String(activeReading.id).length >= 13) {
+      alert('Сначала дождись сохранения расклада в личный архив.');
+      return;
+    }
+    setNoteSaving(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/readings/${encodeURIComponent(activeReading.id)}/note`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData, note: noteDraft }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось сохранить заметку.');
+      const updated = { ...activeReading, personalNote: data.personalNote };
+      setActiveReading(updated);
+      setHistoryItems((items) => items.map((item) => item.id === updated.id ? updated : item));
+      localStorage.setItem('tarot-history', JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
+      alert('Заметка сохранена в личном дневнике.');
+    } catch (error) {
+      alert(error.message || 'Не удалось сохранить заметку.');
+    } finally {
+      setNoteSaving(false);
+    }
+  };
+
   const refreshWheel = async () => {
     if (!telegramInitData) return;
     try {
@@ -487,6 +522,7 @@ function App() {
         {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
         <small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание. Расклад не предсказывает гарантированный исход и не заменяет проверку фактов.</small></div>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
+      <section className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p><textarea value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
 
@@ -516,8 +552,17 @@ function App() {
 
     {page === 'history' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
-      <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>История <span>раскладов</span></h2>
-      {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт</small></div><ChevronRight size={17}/></button>)}</div>}
+      <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>Дневник <span>Таро</span></h2>
+      <p className="muted intro">История твоих раскладов, повторяющиеся символы и личные наблюдения.</p>
+      <div className="journal-stats">
+        <div><strong>{journalInsights?.total ?? historyItems.length}</strong><small>Всего раскладов</small></div>
+        <div><strong>{journalInsights?.lastSevenDays ?? '—'}</strong><small>За 7 дней</small></div>
+        <div><strong>{journalInsights?.lastThirtyDays ?? '—'}</strong><small>За 30 дней</small></div>
+      </div>
+      {journalInsights?.recurringCards?.length > 0 && <section className="journal-insights"><span className="eyebrow">ЧАСТО ВСТРЕЧАЮЩИЕСЯ КАРТЫ</span><div className="journal-card-tags">{journalInsights.recurringCards.map((card)=><span key={card.name}>{card.name}<b>×{card.count}</b></span>)}</div></section>}
+      {journalInsights?.spreads && Object.keys(journalInsights.spreads).length > 0 && <section className="journal-insights"><span className="eyebrow">ТЕМЫ ТВОИХ ВОПРОСОВ</span>{Object.entries(journalInsights.spreads).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,count])=><div className="journal-theme-row" key={id}><span>{spreads.find((item)=>item.id===id)?.title || id}</span><b>{count}</b></div>)}</section>}
+      <section className="journal-insights"><span className="eyebrow">ПОСЛЕДНИЕ РАСКЛАДЫ</span>
+      {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт{item.personalNote ? ' · есть заметка' : ''}</small></div><ChevronRight size={17}/></button>)}</div>}</section>
     </main>}
 
     {page !== 'admin' && <><nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>

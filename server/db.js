@@ -41,6 +41,7 @@ export async function initializeDatabase() {
       interpretation JSONB,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE readings ADD COLUMN IF NOT EXISTS personal_note TEXT NOT NULL DEFAULT '';
     CREATE INDEX IF NOT EXISTS readings_user_created_idx
       ON readings (telegram_user_id, created_at DESC);
 
@@ -196,7 +197,7 @@ export async function saveReading(telegramUserId, reading) {
   const result = await pool.query(
     `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
-     RETURNING id, spread_id, title, question, tier_stars, cards, created_at`,
+     RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
     [String(telegramUserId), reading.spreadId, reading.title, reading.question || null,
       reading.tier, JSON.stringify(reading.cards), JSON.stringify(reading.interpretation || null)],
   );
@@ -206,7 +207,7 @@ export async function saveReading(telegramUserId, reading) {
 export async function listReadings(telegramUserId, limit = 50, offset = 0) {
   if (!pool) throw new Error('Database is not configured');
   const result = await pool.query(
-    `SELECT id, spread_id, title, question, tier_stars, cards, created_at
+    `SELECT id, spread_id, title, question, tier_stars, cards, created_at, personal_note
      FROM readings WHERE telegram_user_id = $1
      ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
     [String(telegramUserId), limit, offset],

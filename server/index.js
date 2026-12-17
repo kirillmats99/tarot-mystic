@@ -214,6 +214,15 @@ const server = createServer(async (req, res) => {
             [sub.rows[0].id],
           );
         } else {
+          const wheelCredit = await client.query(
+            `SELECT id FROM wheel_rewards
+             WHERE telegram_user_id = $1 AND reward_type = 'free_reading' AND used_at IS NULL
+             ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
+            [String(user.id)],
+          );
+          if (wheelCredit.rowCount) {
+            await client.query('UPDATE wheel_rewards SET used_at = NOW() WHERE id = $1', [wheelCredit.rows[0].id]);
+          }
           const result = await client.query(
             `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
              WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,

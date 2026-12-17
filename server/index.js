@@ -7,6 +7,7 @@ import {
   saveTelegramUser,
   saveReading,
   listReadings,
+  pool,
 } from './db.js';
 import {
   createStarsInvoice,

@@ -194,6 +194,10 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (adminId && String(user.id) === String(adminId)) {
+        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), adminFreeReading: true });
+      }
       const client = await pool.connect();
       try {
         await client.query('BEGIN');

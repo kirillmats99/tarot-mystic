@@ -153,6 +153,32 @@ export async function initializeDatabase() {
       ON wheel_rewards (telegram_user_id, expires_at)
       WHERE reward_type = 'discount' AND used_at IS NULL;
     ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS wheel_reward_id BIGINT;
+    CREATE TABLE IF NOT EXISTS user_streaks (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+      current_streak INTEGER NOT NULL DEFAULT 0 CHECK (current_streak >= 0),
+      longest_streak INTEGER NOT NULL DEFAULT 0 CHECK (longest_streak >= 0),
+      last_claim_date DATE,
+      streak_started_on DATE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS user_streak_days (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      claim_date DATE NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (telegram_user_id, claim_date)
+    );
+    CREATE INDEX IF NOT EXISTS user_streak_days_user_date_idx
+      ON user_streak_days (telegram_user_id, claim_date DESC);
+    CREATE TABLE IF NOT EXISTS streak_rewards (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      streak_started_on DATE NOT NULL,
+      milestone_days INTEGER NOT NULL CHECK (milestone_days IN (3, 7, 30)),
+      credits_awarded INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (telegram_user_id, streak_started_on, milestone_days)
+    );
     CREATE TABLE IF NOT EXISTS wheel_task_claims (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

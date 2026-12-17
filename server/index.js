@@ -21,6 +21,7 @@ import {
   configureTelegramWebhook,
 } from './payments.js';
 import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
+import { getStreakStatus, claimDailyStreak } from './streaks.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -271,6 +272,31 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Subscription status load failed:', error.message);
       return send(res, 503, { error: 'Subscription status is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/streak') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      return send(res, 200, { ok: true, streak: await getStreakStatus(user.id) });
+    } catch (error) {
+      console.error('Streak status load failed:', error.message);
+      return send(res, 503, { error: 'Streak information is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/streak/claim') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await claimDailyStreak(user.id);
+      return send(res, 200, { ok: true, ...result });
+    } catch (error) {
+      console.error('Daily streak claim failed:', error.message);
+      return send(res, 503, { error: 'Не удалось получить ежедневную награду.' });
     }
   }
 

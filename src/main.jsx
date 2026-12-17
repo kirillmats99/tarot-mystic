@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem } from 'lucide-react';
+import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem, Flame, Trophy } from 'lucide-react';
 import './style.css';
 import './journal.css';
 import AdminPanel from './AdminPanel.jsx';
@@ -14,6 +14,7 @@ const SpreadIcon = ({ name, size = 22 }) => {
 };
 
 const getLocalDateKey = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
+const getRecentUtcDays = () => Array.from({ length: 30 }, (_, index) => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - (29 - index)); return date.toISOString().slice(0, 10); });
 
 const spreads = [
   { id: 'daily', icon: 'moon', title: 'Карта дня', subtitle: 'Подсказка и энергия сегодняшнего дня', count: 1, tag: 'БЫСТРЫЙ РАСКЛАД' },
@@ -107,6 +108,8 @@ function App() {
   const [wheelSpinning, setWheelSpinning] = useState(false);
   const [wheelRotation, setWheelRotation] = useState(0);
   const [wheelResult, setWheelResult] = useState(null);
+  const [streakData, setStreakData] = useState({ currentStreak: 0, longestStreak: 0, claimedToday: false, nextMilestone: 3, calendar: [], rewards: [] });
+  const [streakLoading, setStreakLoading] = useState(false);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -139,6 +142,7 @@ function App() {
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
+          fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
           fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
             .then(async (response) => {
@@ -340,6 +344,29 @@ function App() {
     }
   };
 
+  const refreshStreak = async () => {
+    if (!telegramInitData) return;
+    try {
+      const response = await fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData: telegramInitData })}`);
+      const data = await response.json();
+      if (response.ok && data.ok) setStreakData(data.streak);
+    } catch (error) { console.error('LUNORA streak refresh:', error); }
+  };
+  const claimStreakReward = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated' || streakLoading || streakData.claimedToday) return;
+    setStreakLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/streak/claim`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось получить награду.');
+      setStreakData(data.status);
+      if (data.reward?.credits) { const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json()); if (credits.ok) setCreditBalance(credits.balance || 0); }
+      await refreshWheel();
+      if (data.reward?.type === 'milestone') alert(`Серия ${data.reward.days} дней! Начислено бесплатных раскладов: ${data.reward.credits}. И ещё +1 попытка колеса удачи.`);
+      else if (!data.alreadyClaimed) alert('Ежедневная награда получена: +1 попытка колеса удачи!');
+    } catch (error) { alert(error.message || 'Не удалось получить награду.'); }
+    finally { setStreakLoading(false); }
+  };
   const refreshWheel = async () => {
     if (!telegramInitData) return;
     try {
@@ -421,6 +448,7 @@ function App() {
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
           {spread?.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
        <button className="quick-card wheel-quick-card" onClick={()=>{setWheelResult(null);refreshWheel();setPage('wheel')}}><span className="quick-icon"><RotateCcw size={23}/></span><b>Колесо удачи</b><small>Ежедневные призы и бонусные попытки</small></button>
+          <button className="quick-card streak-quick-card" onClick={()=>{refreshStreak();setPage('streak')}}><span className="quick-icon"><Flame size={23}/></span><b>Серия посещений</b><small>{streakData.currentStreak} дней подряд · ежедневные награды</small></button>
         </div>
       </section>
     </main>}
@@ -494,6 +522,21 @@ function App() {
         </div>)}
       </section>
       <p className="tiny-note">Вероятность скидки — 80%, бесплатного расклада — 20%. Скидки не суммируются и действуют 7 дней. Результат определяется сервером.</p>
+    </main>}
+    {page === 'streak' && <main className="content-page streak-page">
+      <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
+      <p className="eyebrow">ВОЗВРАЩАЙСЯ К СЕБЕ КАЖДЫЙ ДЕНЬ</p><h2>Твоя <span>серия</span></h2>
+      <p className="muted intro">Отмечайся каждый день, собирай бонусы и открывай награды за постоянство.</p>
+      <div className="streak-score"><div className="streak-flame"><Flame size={34}/></div><strong>{streakData.currentStreak}</strong><span>дней подряд</span><small><Trophy size={13}/> Лучшая серия: {streakData.longestStreak} дней</small></div>
+      <button className="primary-btn full streak-claim-btn" onClick={claimStreakReward} disabled={streakLoading || streakData.claimedToday || telegramAuthStatus !== 'authenticated'}><Gift size={17}/>{streakLoading ? 'Получаем награду…' : streakData.claimedToday ? 'Сегодня уже получено' : 'Забрать награду за сегодня'}</button>
+      <p className="streak-reward-hint">{streakData.claimedToday ? 'Возвращайся завтра, чтобы продолжить серию.' : 'За ежедневный вход: +1 попытка колеса удачи.'}</p>
+      <section className="streak-calendar"><div className="offer-heading"><CalendarDays size={18}/><b>Календарь активности · 30 дней</b></div><div className="streak-calendar-grid">{getRecentUtcDays().map((day)=><div key={day} className={'streak-day ' + (streakData.calendar.includes(day) ? 'checked' : '')} title={day}><span>{new Date(day + 'T00:00:00Z').getUTCDate()}</span></div>)}</div><div className="streak-legend"><span><i className="checked-dot"/> День с наградой</span><span><i/> Нет отметки</span></div></section>
+      <section className="streak-milestones"><div className="offer-heading"><Trophy size={18}/><b>Награды за серию</b></div>
+        <div className={'streak-milestone ' + (streakData.currentStreak >= 3 ? 'reached' : '')}><b>3 дня</b><span>+1 бесплатный расклад</span><small>{streakData.currentStreak >= 3 ? 'Этап достигнут' : `Осталось ${Math.max(0, 3 - streakData.currentStreak)} дн.`}</small></div>
+        <div className={'streak-milestone ' + (streakData.currentStreak >= 7 ? 'reached' : '')}><b>7 дней</b><span>+2 бесплатных расклада</span><small>{streakData.currentStreak >= 7 ? 'Этап достигнут' : `Осталось ${Math.max(0, 7 - streakData.currentStreak)} дн.`}</small></div>
+        <div className={'streak-milestone ' + (streakData.currentStreak >= 30 ? 'reached' : '')}><b>30 дней</b><span>+5 бесплатных раскладов</span><small>{streakData.currentStreak >= 30 ? 'Этап достигнут' : `Осталось ${Math.max(0, 30 - streakData.currentStreak)} дн.`}</small></div></section>
+      <section className="streak-milestones"><div className="offer-heading"><Gift size={18}/><b>Последние награды</b></div>{streakData.rewards.length ? streakData.rewards.map((reward,index)=><div className="streak-reward-row" key={index}><b>{reward.days} дней</b><span>+{reward.credits} раскл.</span><small>{new Date(reward.createdAt).toLocaleDateString('ru-RU')}</small></div>) : <p className="muted">Награды за серии появятся здесь после достижения 3 дней.</p>}</section>
+      <p className="tiny-note">Серия рассчитывается по UTC. Если пропустить целый день, счётчик серии начнётся заново. Награды за этап начисляются один раз за каждую серию.</p>
     </main>}
     {page === 'question' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>

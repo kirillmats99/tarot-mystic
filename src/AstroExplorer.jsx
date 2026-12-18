@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Minus, Plus, Sparkles } from 'lucide-react';
 import './astro.css';
+import AstroNatalChart from './AstroNatalChart.jsx';
 
 const planets = [
  {id:'mercury',name:'Меркурий',en:'MERCURY',orbit:.16,angle:-78,size:9,color:'#aaa39a',type:'Каменистая планета',fact:'Ближайшая к Солнцу планета. У Меркурия почти нет атмосферы, способной удерживать тепло.',day:'58,6 земных суток',year:'88 земных суток'},
@@ -16,7 +17,9 @@ const planets = [
 export default function AstroExplorer({onBack}) {
  const [selectedId,setSelectedId]=useState('earth');
  const [zoom,setZoom]=useState(100);
+ const [showNatal,setShowNatal]=useState(false);
  const selected=planets.find(p=>p.id===selectedId)||planets[2];
+ if(showNatal) return <AstroNatalChart onBack={()=>setShowNatal(false)}/>;
  return <main className="content-page astro-page">
   <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> На главную</button>
   <div className="astro-heading"><span className="eyebrow">LUNORA · ASTRO</span><h2>Путешествие по <span>космосу</span></h2><p>Исследуй планеты, выбирай их на карте и открывай интересные факты.</p></div>
@@ -35,7 +38,7 @@ export default function AstroExplorer({onBack}) {
    <div className="astro-detail-visual">{selected.image?<img src={selected.image} alt={selected.name} loading="lazy"/>:<div className={'astro-detail-planet astro-'+selected.id}>{selected.id==='saturn'&&<i/>}</div>}<span>{selected.en}</span></div>
    <div className="astro-detail-copy"><span className="eyebrow">{selected.type}</span><h3>{selected.name}</h3><p>{selected.fact}</p><div className="astro-facts"><div><small>Сутки</small><b>{selected.day}</b></div><div><small>Год</small><b>{selected.year}</b></div></div>{selected.credit&&<small className="astro-credit">Изображение: {selected.credit} · NASA</small>}</div>
   </section>
-  <section className="astro-next-card"><Sparkles size={18}/><span><b>Следующий шаг — твоя натальная карта</b><small>Построим её по дате, времени и месту рождения. Планетные позиции будут рассчитаны отдельно, а не взяты с этой иллюстрации.</small></span><em>СКОРО</em></section>
+  <section className="astro-next-card"><Sparkles size={18}/><span><b>Следующий шаг — твоя натальная карта</b><small>Построим её по дате, времени и месту рождения. Планетные позиции будут рассчитаны отдельно, а не взяты с этой иллюстрации.</small></span><button type="button" className="astro-natal-open" onClick={()=>setShowNatal(true)}>Создать карту</button></section>
   <p className="astro-source">Факты и изображение Юпитера: NASA. Карта не показывает текущие астрономические координаты.</p>
  </main>;
 }

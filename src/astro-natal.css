@@ -1,0 +1,54 @@
+.astro-natal-page{padding-bottom:42px}
+.astro-natal-form{padding:16px;border:1px solid #59404c;background:linear-gradient(145deg,#241a26,#17131b)}
+.astro-natal-form label{display:block;margin-bottom:13px;color:#e0c9d1;font-size:11px}
+.astro-natal-form input[type=date],.astro-natal-form input[type=time],.astro-natal-form input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:12px;border:1px solid #59404c;border-radius:0;background:#120f16;color:#f0e5e8;font:inherit;color-scheme:dark;outline:none}
+.astro-natal-form input:focus{border-color:#c49b79}
+.astro-natal-form input:disabled,.astro-natal-form .is-muted{opacity:.55}
+.astro-unknown-time{display:flex!important;align-items:center;gap:8px;margin:2px 0 17px!important;color:#bbaab1!important}
+.astro-unknown-time input{accent-color:#c49b79;width:16px;height:16px}
+.astro-place-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.astro-place-search label{min-width:0;margin-bottom:0}
+.astro-place-search button,.astro-calculate-button,.astro-recalculate-button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:0 12px;border:1px solid #9a765e;background:#34232e;color:#f0d2a4;font-size:10px;white-space:nowrap}
+.astro-place-search button:disabled,.astro-calculate-button:disabled{opacity:.5}
+.astro-location-results{display:grid;gap:6px;margin-top:10px}
+.astro-location-results button{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid #51404a;background:#1a151d;color:#d9cbd1;text-align:left;font-size:10px;line-height:1.45}
+.astro-location-results svg,.astro-location-selected svg{flex-shrink:0;color:#d9b48c}
+.astro-location-selected{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px;border:1px solid #6b5260;background:#211821;color:#e0c9d1;font-size:10px;line-height:1.45}
+.astro-calculate-button{width:100%;margin-top:16px;min-height:46px;background:linear-gradient(100deg,#6e4a4b,#8d674f);color:#fff1df;font-size:11px;font-weight:600}
+.astro-form-error{margin:12px 0 0;color:#f0a6a6;font-size:10px;line-height:1.5}
+.astro-privacy-note{display:flex;gap:7px;align-items:flex-start;margin:12px 0 0;color:#96858d;font-size:9px;line-height:1.5}
+.astro-privacy-note svg{flex-shrink:0;margin-top:1px}
+.astro-chart-summary{padding:16px;border:1px solid #6b5260;background:linear-gradient(135deg,#332437,#1b151f)}
+.astro-chart-summary>b,.astro-chart-summary>small{display:block}
+.astro-chart-summary>b{margin-top:8px;color:#f0d2a4;font:600 19px var(--font-display)}
+.astro-chart-summary>small{margin-top:5px;color:#b7a5ad;font-size:9px;line-height:1.5}
+.astro-big-three{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.astro-big-three>div{padding:10px;border:1px solid #ffffff18;background:#ffffff08}
+.astro-big-three small,.astro-big-three b,.astro-big-three em{display:block}
+.astro-big-three small{color:#aa99a1;font-size:8px}
+.astro-big-three b{margin-top:5px;color:#f0e5e8;font:600 15px var(--font-display)}
+.astro-big-three em{margin-top:3px;color:#d9b48c;font-size:9px;font-style:normal}
+.astro-result-warning{margin-top:12px;padding:11px;border:1px solid #806346;background:#2c211a;color:#e8c49b;font-size:9px;line-height:1.55}
+.astro-result-section{margin-top:16px;padding:14px;border:1px solid #59404c;background:#1b151e}
+.astro-result-section h3{margin:0 0 11px;color:#f0d2a4;font:600 17px var(--font-display)}
+.astro-planet-positions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.astro-planet-positions>div{min-width:0;padding:9px;border:1px solid #ffffff12;background:#ffffff05}
+.astro-planet-positions span,.astro-planet-positions b,.astro-planet-positions small{display:block}
+.astro-planet-positions span{color:#b6a5ad;font-size:9px}
+.astro-planet-positions b{margin-top:4px;color:#f0e5e8;font:600 13px var(--font-display)}
+.astro-planet-positions small{margin-top:3px;color:#d9b48c;font-size:8px}
+.astro-house-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.astro-house-grid>div{padding:9px 6px;border:1px solid #ffffff12;background:#ffffff05;text-align:center}
+.astro-house-grid small,.astro-house-grid b,.astro-house-grid em{display:block}
+.astro-house-grid small{color:#9e8d94;font-size:8px}
+.astro-house-grid b{margin-top:4px;color:#e9d8df;font-size:10px}
+.astro-house-grid em{margin-top:3px;color:#d9b48c;font-size:8px;font-style:normal}
+.astro-aspect-list{display:grid;gap:6px}
+.astro-aspect-list>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #ffffff12}
+.astro-aspect-list span{color:#c6b5bd;font-size:9px}
+.astro-aspect-list b{color:#e0c29b;font-size:9px;font-weight:500}
+.astro-aspect-list small{color:#9d8b93;font-size:8px}
+.astro-recalculate-button{width:100%;margin-top:14px}
+.astro-source a{color:#d9b48c;text-decoration:underline}
+.astro-natal-open{display:block;margin-top:10px;padding:8px 11px;border:1px solid #9a765e;background:#34232e;color:#f0d2a4;font-size:9px}
+@media(max-width:360px){.astro-place-search{grid-template-columns:1fr}.astro-place-search button{width:100%}.astro-planet-positions{grid-template-columns:1fr 1fr}}

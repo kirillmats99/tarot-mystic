@@ -23,6 +23,7 @@ import {
 } from './payments.js';
 import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
 import { getStreakStatus, claimDailyStreak } from './streaks.js';
+import { searchBirthPlaces } from './astro.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -343,6 +344,23 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Credit balance load failed:', error.message);
       return send(res, 503, { error: 'Credit balance is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/astro/geocode') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const locations = await searchBirthPlaces(body.query);
+      return send(res, 200, { ok: true, locations });
+    } catch (error) {
+      const invalidQuery = String(error.message || '').startsWith('Введите');
+      if (!invalidQuery) console.error('Birth place geocoding failed:', error.message);
+      return send(res, invalidQuery ? 400 : 503, {
+        error: invalidQuery ? error.message : 'Поиск города временно недоступен. Попробуй позже.',
+      });
     }
   }
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
-import astrologyLibrary from 'circular-natal-horoscope-js';
+import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
 const { Origin, Horoscope } = astrologyLibrary;
 

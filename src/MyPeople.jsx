@@ -60,7 +60,7 @@ export default function MyPeople({ onBack, initData = '' }) {
     } catch (e) { setError(e.message || 'Не удалось найти город.'); }
     finally { setSearching(false); }
   };
-  const openNew = () => { setForm(emptyForm()); setError(''); setShowForm(true); };
+  const openNew = () => { if (people.length >= 30) { setError('Можно сохранить не более 30 профилей. Удали один из существующих, чтобы добавить новый.'); return; } setForm(emptyForm()); setError(''); setShowForm(true); };
   const edit = (person) => {
     setForm({ ...person, cityQuery: person.location?.displayName || person.location?.name || '', locations: [] });
     setError(''); setShowForm(true);
@@ -108,12 +108,12 @@ export default function MyPeople({ onBack, initData = '' }) {
     <div className="my-people-heading">
       <span className="eyebrow">LUNORA · MY PEOPLE</span>
       <h2>Твой круг <span>людей</span></h2>
-      <p>Сохраняй важные профили, чтобы не вводить данные рождения заново перед будущими сравнениями натальных карт.</p>
+      <p>Собери профили близких в одном месте: дата, время и город рождения всегда будут под рукой.</p>
     </div>
     {!showForm ? <>
       <section className="my-people-toolbar">
         <div><Users size={20}/><span><b>{people.length} из 30</b><small>сохранённых профилей</small></span></div>
-        <button type="button" onClick={openNew}><Plus size={16}/> Добавить</button>
+        <button type="button" onClick={openNew} disabled={people.length >= 30}><Plus size={16}/> Добавить</button>
       </section>
       {people.length ? <div className="my-people-list">{people.map(person => <article className="my-person-card" key={person.id}>
         <div className="my-person-avatar">{person.name.trim().charAt(0).toUpperCase()}</div>

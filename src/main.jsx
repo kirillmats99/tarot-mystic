@@ -258,6 +258,7 @@ function App() {
   const [streakLoading, setStreakLoading] = useState(false);
   const [reminderSettings, setReminderSettings] = useState({ enabled: false, time: '09:00', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
   const [reminderSaving, setReminderSaving] = useState(false);
+  const [reminderTestSending, setReminderTestSending] = useState(false);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -365,6 +366,17 @@ function App() {
     } finally { setReminderSaving(false); }
   };
 
+  const sendReminderTest = async () => {
+    if (!telegramInitData || reminderTestSending) return;
+    setReminderTestSending(true);
+    try {
+      const response = await fetch(API_BASE + '/api/reminders/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось отправить тестовое сообщение.');
+      alert('Тест отправлен! Проверь чат с @LunoraMysticBot в Telegram.');
+    } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
+    finally { setReminderTestSending(false); }
+  };
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
@@ -694,7 +706,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
+      <LunoraToday onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>

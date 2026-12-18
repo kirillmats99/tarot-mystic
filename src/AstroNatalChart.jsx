@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
@@ -180,7 +180,7 @@ function buildNatalReport(chart) {
  return {bigThree,planetReadings,houseReadings,aspects,deepSections,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
 }
 
-export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false }) {
+export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false, initData = '' }) {
   const [birthDate, setBirthDate] = useState('');
   const [birthTime, setBirthTime] = useState('');
   const [timeUnknown, setTimeUnknown] = useState(false);
@@ -191,10 +191,37 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
   const [chart, setChart] = useState(null);
-  const [reportUnlocked, setReportUnlocked] = useState(false);
+  const [reportUnlocked, setReportUnlocked] = useState(Boolean(adminAllowed));
+  const [reportAccessLoading, setReportAccessLoading] = useState(true);
   const [transits, setTransits] = useState(null);
   const [transitsLoading, setTransitsLoading] = useState(false);
   const [transitsError, setTransitsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (adminAllowed) {
+      setReportUnlocked(true);
+      setReportAccessLoading(false);
+      return () => { active = false; };
+    }
+    if (!initData) {
+      setReportAccessLoading(false);
+      return () => { active = false; };
+    }
+    setReportAccessLoading(true);
+    fetch(API_BASE + '/api/astro/report/access?' + new URLSearchParams({ initData }))
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Report access check failed');
+        if (active) setReportUnlocked(Boolean(data.unlocked));
+      })
+      .catch((accessError) => {
+        console.warn('LUNORA natal report access check:', accessError.message);
+        if (active) setReportUnlocked(false);
+      })
+      .finally(() => { if (active) setReportAccessLoading(false); });
+    return () => { active = false; };
+  }, [initData, adminAllowed]);
 
   const searchPlace = async () => {
     if (placeQuery.trim().length < 2) {
@@ -443,8 +470,8 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         <span className="eyebrow">LUNORA · ПЕРСОНАЛЬНЫЙ РАЗБОР</span><h3>Хочешь понять, что всё это значит?</h3>
         <p>Подробная расшифровка простыми словами: характер, эмоции, отношения, таланты, работа, планеты и взаимосвязи в твоей карте.</p>
         <div className="astro-report-price"><b>{adminAllowed ? 'ТЕСТ' : '99 ⭐'}</b><span>{adminAllowed ? 'бесплатный доступ администратора' : 'Telegram Stars · разовая покупка'}</span></div>
-        <button type="button" className="astro-report-buy" disabled={paymentLoading} onClick={() => onPurchase?.('astro_report_99', () => setReportUnlocked(true))}><Sparkles size={16}/>{paymentLoading ? 'Обрабатываем оплату…' : adminAllowed ? 'Открыть расшифровку бесплатно' : 'Купить полную расшифровку · 99 ⭐'}</button>
-        <small>Расшифровка откроется после подтверждения платежа Telegram.</small>
+        <button type="button" className="astro-report-buy" disabled={paymentLoading || reportAccessLoading} onClick={() => onPurchase?.('astro_report_99', () => setReportUnlocked(true))}><Sparkles size={16}/>{reportAccessLoading ? 'Проверяем доступ…' : paymentLoading ? 'Обрабатываем оплату…' : adminAllowed ? 'Открыть расшифровку бесплатно' : 'Купить полную расшифровку · 99 ⭐'}</button>
+        <small>Оплаченный доступ сохраняется в аккаунте и восстанавливается при следующем запуске.</small>
       </section> : <section className="astro-full-report">
         <span className="eyebrow">ТВОЯ ПЕРСОНАЛЬНАЯ РАСШИФРОВКА</span><h3>Натальная карта простыми словами</h3>
         {(() => { const report=buildNatalReport(chart); return <>

@@ -44,7 +44,7 @@ The frontend prototype now includes:
 - A free daily-card entry point with a local-device once-per-day guard.
 - Existing spread selection, card reveal, interpretations, local history, and referral explanation.
 - All purchase actions remain demo-only until the backend and Telegram bot are connected. The three reading tiers currently display the same prototype interpretation; do not charge users for tier differences until the corresponding service is implemented.
-- Daily-card limits in localStorage are prototype-only and must be replaced with server-side limits.
+- Daily-card limits are enforced server-side per user's local calendar date; localStorage is only a client-side convenience cache.
 
 ## Backend architecture
 Recommended production stack:

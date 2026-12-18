@@ -11,7 +11,7 @@ const RETENTION_DAYS = 90;
 
 function isValidDateKey(value) {
   if (typeof value !== 'string') return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  const match = new RegExp('^([0-9]{4})-([0-9]{2})-([0-9]{2})$').exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
@@ -28,7 +28,7 @@ export function normalizeMoodEntries(entries) {
   if (!Array.isArray(entries)) return [];
   const byDate = new Map();
   for (const entry of entries) {
-    if (!entry || typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !VALID_MOODS.has(entry.mood)) continue;
+    if (!entry || !isValidDateKey(entry.date) || !VALID_MOODS.has(entry.mood)) continue;
     byDate.set(entry.date, { date: entry.date, mood: entry.mood });
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RETENTION_DAYS);
@@ -36,7 +36,7 @@ export function normalizeMoodEntries(entries) {
 
 export function upsertMoodEntry(entries, mood, date = getLocalDateKey()) {
   if (!VALID_MOODS.has(mood)) throw new TypeError('Unknown mood');
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError('Invalid date');
+  if (!isValidDateKey(date)) throw new TypeError('Invalid date');
   return normalizeMoodEntries([{ date, mood }, ...normalizeMoodEntries(entries).filter((entry) => entry.date !== date)]);
 }
 

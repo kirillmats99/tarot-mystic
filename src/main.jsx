@@ -126,7 +126,22 @@ function SplashScreen() {
 }
 
 function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
+  const [birthDateText, setBirthDateText] = useState(() => birthDate ? birthDate.split('-').reverse().join('.') : '');
   const zodiac = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
+  const handleBirthDateChange = (value) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    const formatted = digits.length > 4
+      ? digits.slice(0, 2) + '.' + digits.slice(2, 4) + '.' + digits.slice(4)
+      : digits.length > 2 ? digits.slice(0, 2) + '.' + digits.slice(2) : digits;
+    setBirthDateText(formatted);
+    if (digits.length !== 8) { setBirthDate(''); return; }
+    const day = Number(digits.slice(0, 2));
+    const month = Number(digits.slice(2, 4));
+    const year = Number(digits.slice(4, 8));
+    const date = new Date(Date.UTC(year, month - 1, day));
+    const valid = year >= 1900 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day && date < new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+    setBirthDate(valid ? year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0') : '');
+  };
   return <main className="lunora-onboarding">
     <div className="onboarding-top"><LunoraMark/><span>LUNORA</span><small>ТВОЙ ЛИЧНЫЙ КОСМОС</small></div>
     <div className="onboarding-orbit" aria-hidden="true"><div className="onboarding-moon"/><i/><b/></div>
@@ -137,7 +152,8 @@ function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, s
       <label htmlFor="lunora-profile-name">Как тебя называть?</label>
       <input id="lunora-profile-name" type="text" autoComplete="given-name" maxLength="40" placeholder="Твоё имя" value={name} onChange={(event) => setName(event.target.value)} />
       <label htmlFor="lunora-profile-birth">Дата рождения</label>
-      <input id="lunora-profile-birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+      <input id="lunora-profile-birth" type="text" inputMode="numeric" autoComplete="bday" maxLength={10} placeholder="ДД.ММ.ГГГГ" value={birthDateText} onChange={(event) => handleBirthDateChange(event.target.value)} aria-describedby="lunora-birth-hint" />
+      <small id="lunora-birth-hint" className="onboarding-privacy">Введи дату цифрами, например 24.08.1995</small>
       {zodiac && <div className="zodiac-preview"><span>ТВОЙ ЗНАК ЗОДИАКА</span><b>{zodiac}</b></div>}
       {error && <p className="onboarding-error" role="alert">{error}</p>}
       <button className="onboarding-submit" onClick={onSubmit} disabled={saving || !name.trim() || !birthDate}>{saving ? 'СОХРАНЯЕМ…' : 'ОТКРЫТЬ МОЙ МИР'} <span>✦</span></button>

@@ -218,6 +218,28 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/reminders/test') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (!BOT_TOKEN) return send(res, 503, { error: 'Telegram bot is not configured' });
+      const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: String(user.id), text: 'Это тестовое напоминание от LUNORA ✨. Всё готово: ежедневный ритуал сможет возвращать тебя в личный космос.', reply_markup: { inline_keyboard: [[{ text: 'Открыть мой космос', web_app: { url: 'https://lunora-xo8q.onrender.com' } }]] } })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        console.warn('Telegram test reminder failed:', result.description || response.status);
+        return send(res, 502, { error: 'Telegram не смог доставить тестовое сообщение. Открой бота и нажми Start, затем повтори.' });
+      }
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('Test reminder failed:', error.message);
+      return send(res, 503, { error: 'Не удалось отправить тестовое напоминание.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/reminders') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Moon, Sparkles, Orbit, ChevronRight } from 'lucide-react';
 import './lunora-today.css';
-import { getLocalDateKey, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
+import { getLocalDateKey, getMoodInsights, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
 const SYNODIC_MONTH = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 function getMoonData(now) {
@@ -62,6 +62,7 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
  const [moodEntries,setMoodEntries]=useState(()=>loadMoodEntries());
  const todayMood=moodEntries.find((entry)=>entry.date===todayKey)?.mood||null;
  const moodWeek=useMemo(()=>getMoodWeek(moodEntries,now),[moodEntries,horoscopeDateKey]);
+ const moodInsights=useMemo(()=>getMoodInsights(moodEntries,now),[moodEntries,horoscopeDateKey]);
  useEffect(()=>{saveMoodEntries(moodEntries);},[moodEntries]);
  const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
  const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
@@ -93,6 +94,19 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
    <div className="today-mood-week" aria-label="Настроение за последние семь дней">
     {moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}
    </div>
+   <section className="today-mood-insights" aria-label="Сводка отметок настроения за 30 дней">
+    <div className="today-mood-insights-heading"><b>ТВОИ НАБЛЮДЕНИЯ</b><span>{moodInsights.recordedDays} из 30 дней</span></div>
+    {moodInsights.recordedDays ? <>
+      <p className="today-mood-insights-summary">{moodInsights.dominantMood ? `Чаще всего ты отмечал(а): ${moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()}.` : 'Отметки появятся здесь по мере заполнения дневника.'}</p>
+      <div className="today-mood-distribution">
+       {moodInsights.counts.map((item)=> <div className="today-mood-distribution-row" key={item.id}>
+        <span><i aria-hidden="true">{item.emoji}</i>{item.label}</span>
+        <div className="today-mood-bar" role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={moodInsights.recordedDays} aria-valuenow={item.count}><i style={{width:(item.count/moodInsights.recordedDays*100)+'%'}}/></div>
+        <b>{item.count}</b>
+       </div>)}
+      </div>
+    </> : <p className="today-mood-insights-empty">Здесь появится спокойная сводка твоих отметок за последние 30 дней. Заполняй дневник в своём темпе.</p>}
+   </section>
    <div className="today-mood-footer"><small>История хранится только на этом устройстве. Можно изменить отметку за сегодня.</small>{onJournal && <button type="button" onClick={onJournal}>Открыть дневник →</button>}</div>
   </article>
   <article className="today-card today-reminder-card">

@@ -35,10 +35,12 @@ export async function initializeDatabase() {
       reminder_time TIME NOT NULL DEFAULT '09:00',
       reminder_timezone TEXT NOT NULL DEFAULT 'UTC',
       next_reminder_at TIMESTAMPTZ,
-      daily_card_date DATE
+      daily_card_date DATE,
+      daily_card_timezone TEXT NOT NULL DEFAULT 'UTC'
     );
 
     ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_card_date DATE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_card_timezone TEXT NOT NULL DEFAULT 'UTC';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS zodiac_sign TEXT;

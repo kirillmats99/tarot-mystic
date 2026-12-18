@@ -838,6 +838,7 @@ const server = createServer(async (req, res) => {
       const expectedCardCounts = { daily: 1, love: 3, past: 3, money: 3, choice: 3, cross: 10 };
       const { reading } = body;
       const isDaily = reading?.spreadId === 'daily';
+      const isAdmin = Boolean(process.env.ADMIN_TELEGRAM_ID && String(user.id) === String(process.env.ADMIN_TELEGRAM_ID));
       const validTier = isDaily ? reading?.tier === 0 : [50, 99, 149].includes(reading?.tier);
       if (!reading || !Object.hasOwn(expectedCardCounts, reading.spreadId) ||
           typeof reading.title !== 'string' || !reading.title.trim() || reading.title.length > 120 ||
@@ -901,8 +902,45 @@ const server = createServer(async (req, res) => {
         } finally {
           client.release();
         }
-      } else {
+      } else if (isAdmin) {
         saved = await saveReading(user.id, normalizedReading);
+      } else {
+        if (typeof body.claimToken !== 'string' || body.claimToken.length > 64) {
+          return send(res, 403, { error: 'Сначала активируй расклад через подтверждённый кредит или платёж.' });
+        }
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          const claim = await client.query(
+            `SELECT claim_token FROM reading_claims
+             WHERE claim_token = $1 AND telegram_user_id = $2
+               AND spread_id = $3 AND tier_stars = $4 AND status = 'reserved'
+             FOR UPDATE`,
+            [body.claimToken, String(user.id), normalizedReading.spreadId, normalizedReading.tier],
+          );
+          if (!claim.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 403, { error: 'Расклад не активирован или этот доступ уже использован. Проверь баланс и попробуй снова.' });
+          }
+          const inserted = await client.query(
+            `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
+             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+            [String(user.id), normalizedReading.spreadId, normalizedReading.title, question,
+              normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
+          );
+          await client.query(
+            "UPDATE reading_claims SET status = 'used', used_at = NOW() WHERE claim_token = $1",
+            [body.claimToken],
+          );
+          await client.query('COMMIT');
+          saved = inserted.rows[0];
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        } finally {
+          client.release();
+        }
       }
       return send(res, 201, { ok: true, reading: formatReading(saved), dailyWheelSpinGranted });
     } catch (error) {

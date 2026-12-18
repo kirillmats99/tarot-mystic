@@ -89,7 +89,27 @@ const formatDegree = (longitude) => {
   return minutes === 60 ? (degrees + 1) + '° 00′' : degrees + '° ' + String(minutes).padStart(2, '0') + '′';
 };
 
-export default function AstroNatalChart({ onBack }) {
+
+const SIGN_PLAIN = {
+  'Овен':'инициатива, смелость и прямота','Телец':'устойчивость, чувственность и практичность','Близнецы':'любознательность, гибкость и общение','Рак':'эмпатия, память и потребность в эмоциональной безопасности','Лев':'творчество, щедрость и желание проявляться','Дева':'наблюдательность, точность и стремление приносить пользу','Весы':'партнёрство, дипломатичность и чувство гармонии','Скорпион':'глубина, проницательность и способность к переменам','Стрелец':'свобода, поиск смысла и расширение горизонтов','Козерог':'ответственность, выдержка и долгосрочные цели','Водолей':'независимость, оригинальность и интерес к будущему','Рыбы':'воображение, сострадание и тонкая восприимчивость'
+};
+const PLANET_PLAIN = {'Солнце':'самовыражение, воля и ощущение своего пути','Луна':'эмоциональные потребности, привычки и чувство безопасности','Меркурий':'мышление, обучение и стиль общения','Венера':'симпатии, близость, ценности и отношение к удовольствию','Марс':'энергия, инициатива, желания и способ отстаивать себя','Юпитер':'рост, вера, обучение и расширение возможностей','Сатурн':'ответственность, границы, дисциплина и зрелость','Уран':'свобода, перемены и нестандартные решения','Нептун':'воображение, идеалы, вдохновение и чувствительность','Плутон':'глубинные перемены, интенсивность и личная сила','Хирон':'уязвимые темы, принятие опыта и способность поддерживать других'};
+const HOUSE_PLAIN = {1:'личность, первое впечатление и способ начинать новое',2:'личные ресурсы, деньги, ценности и чувство опоры',3:'общение, обучение, близкое окружение и повседневные поездки',4:'дом, семья, корни и внутреннее чувство безопасности',5:'творчество, романтика, игра и самовыражение',6:'работа, привычки, повседневные обязанности и забота о себе',7:'партнёрство, близкие союзы и умение договариваться',8:'общие ресурсы, доверие, близость и глубокие перемены',9:'путешествия, образование, мировоззрение и поиск смысла',10:'карьера, общественная роль и долгосрочные достижения',11:'друзья, сообщества, планы и коллективные проекты',12:'уединение, восстановление, внутренний мир и завершение циклов'};
+const ASPECT_PLAIN = {'Соединение':'две функции действуют вместе и усиливают общую тему','Секстиль':'возможность, которая раскрывается через инициативу и практику','Квадрат':'напряжение, требующее осознанного баланса и навыка','Трин':'естественная согласованность, талант или привычный ресурс','Оппозиция':'полярность, которую важно научиться соединять, а не выбирать одну сторону'};
+function buildNatalReport(chart) {
+ const byName=Object.fromEntries(chart.planets.map(p=>[p.name,p])), sun=byName['Солнце'], moon=byName['Луна'];
+ const bigThree=[
+  sun&&{title:'Солнце — ядро личности',text:'Солнце в '+sun.sign+' связывают с '+SIGN_PLAIN[sun.sign]+'. Это символический ориентир для понимания того, как тебе важно проявлять себя, выбирать цели и чувствовать собственную значимость.'},
+  moon&&{title:'Луна — эмоциональный мир',text:'Луна в '+moon.sign+' описывает эмоциональные потребности через '+SIGN_PLAIN[moon.sign]+'. Обрати внимание, какие условия помогают тебе восстанавливаться, чувствовать поддержку и спокойно проживать чувства.'},
+  chart.ascendant&&{title:'Асцендент — первое впечатление',text:'Асцендент в '+chart.ascendant.sign+' символически описывает стиль, с которым ты входишь в новые ситуации: '+SIGN_PLAIN[chart.ascendant.sign]+'. Это один из способов посмотреть на свою внешнюю манеру действовать.'}
+ ].filter(Boolean);
+ const planetReadings=chart.planets.filter(p=>PLANET_PLAIN[p.name]).map(p=>({title:p.name+' в знаке '+p.sign,text:'В астрологической символике '+p.name.toLowerCase()+' отвечает за '+PLANET_PLAIN[p.name]+'. Положение в '+p.sign+' окрашивает эту сферу качествами: '+(SIGN_PLAIN[p.sign]||'индивидуальным способом проявления')+'. Это может быть заметно в твоих решениях и привычках; используй описание как повод проверить, что действительно откликается.',house:p.house}));
+ const houseReadings=chart.houses.map(h=>({title:h.number+' дом в знаке '+h.sign,text:'Эта область связана с темой «'+HOUSE_PLAIN[h.number]+'». Знак '+h.sign+' добавляет к ней качества: '+SIGN_PLAIN[h.sign]+'. Посмотри, как это проявляется в реальных обстоятельствах.'}));
+ const aspects=chart.aspects.slice(0,12).map(a=>({title:a.first+' — '+a.second+': '+a.name,text:'Связь между этими планетами описывается как '+(ASPECT_PLAIN[a.name]||'взаимодействие двух жизненных функций')+'. Орбис '+a.orb+'°. В повседневности это может ощущаться как сочетание двух мотивов; важно не воспринимать аспект как неизбежное событие.'}));
+ return {bigThree,planetReadings,houseReadings,aspects,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
+}
+
+export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false }) {
   const [birthDate, setBirthDate] = useState('');
   const [birthTime, setBirthTime] = useState('');
   const [timeUnknown, setTimeUnknown] = useState(false);
@@ -100,6 +120,7 @@ export default function AstroNatalChart({ onBack }) {
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
   const [chart, setChart] = useState(null);
+  const [reportUnlocked, setReportUnlocked] = useState(false);
 
   const searchPlace = async () => {
     if (placeQuery.trim().length < 2) {
@@ -222,6 +243,7 @@ export default function AstroNatalChart({ onBack }) {
         birthDate, birthTime: timeUnknown ? null : birthTime,
         timeUnknown, highLatitude,
       });
+      setReportUnlocked(false);
     } catch (calculationError) {
       console.error('LUNORA natal chart:', calculationError);
       setError(calculationError.message || 'Не удалось рассчитать натальную карту.');
@@ -290,6 +312,25 @@ export default function AstroNatalChart({ onBack }) {
         <div className="astro-aspect-list">{chart.aspects.slice(0, 24).map((aspect, index) => <div key={aspect.first + aspect.second + aspect.name + index}>
           <span>{aspect.first} — {aspect.second}</span><b>{aspect.name}</b><small>{aspect.orb}°</small>
         </div>)}</div>
+      </section>}
+      {!reportUnlocked ? <section className="astro-report-offer">
+        <span className="eyebrow">LUNORA · ПЕРСОНАЛЬНЫЙ РАЗБОР</span><h3>Хочешь понять, что всё это значит?</h3>
+        <p>Подробная расшифровка простыми словами: характер, эмоции, отношения, таланты, работа, планеты и взаимосвязи в твоей карте.</p>
+        <div className="astro-report-price"><b>{adminAllowed ? 'ТЕСТ' : '99 ⭐'}</b><span>{adminAllowed ? 'бесплатный доступ администратора' : 'Telegram Stars · разовая покупка'}</span></div>
+        <button type="button" className="astro-report-buy" disabled={paymentLoading} onClick={() => onPurchase?.('astro_report_99', () => setReportUnlocked(true))}><Sparkles size={16}/>{paymentLoading ? 'Обрабатываем оплату…' : adminAllowed ? 'Открыть расшифровку бесплатно' : 'Купить полную расшифровку · 99 ⭐'}</button>
+        <small>Расшифровка откроется после подтверждения платежа Telegram.</small>
+      </section> : <section className="astro-full-report">
+        <span className="eyebrow">ТВОЯ ПЕРСОНАЛЬНАЯ РАСШИФРОВКА</span><h3>Натальная карта простыми словами</h3>
+        {(() => { const report=buildNatalReport(chart); return <>
+          <p className="astro-report-intro">Это символическое прочтение рассчитанных положений, а не научный диагноз и не предсказание судьбы. Оставь то, что помогает лучше понять себя.</p>
+          <h4>Твоя основа</h4>{report.bigThree.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}
+          <h4>Планеты и твои жизненные темы</h4>{report.planetReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p>{x.house&&<small>Планета находится в {x.house} доме — тема: {HOUSE_PLAIN[x.house]}.</small>}</article>)}
+          {report.houseReadings.length>0&&<><h4>Дома натальной карты</h4>{report.houseReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
+          {report.aspects.length>0&&<><h4>Связи между планетами</h4>{report.aspects.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
+          <h4>Как применить это в жизни</h4><ul>{report.practical.map(x=><li key={x}>{x}</li>)}</ul>
+          {chart.timeUnknown&&<p className="astro-report-caveat">Поскольку время рождения неизвестно, Асцендент и дома не включены. Положение Луны и планет рядом с границей знака может быть приблизительным.</p>}
+          {chart.highLatitude&&<p className="astro-report-caveat">Для этой широты дома не показываются, поскольку система Плацидуса может быть нестабильной.</p>}
+        </>; })()}
       </section>}
       <p className="astro-source">Астрологическая интерпретация — символическая практика, не научный прогноз. Расчёт: circular-natal-horoscope-js · Moshier ephemeris.</p>
       <button type="button" className="astro-recalculate-button" onClick={() => setChart(null)}><RotateCcw size={15}/> Рассчитать другую карту</button>

@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Moon, Sparkles, Orbit, ChevronRight } from 'lucide-react';
 import './lunora-today.css';
+import { getLocalDateKey, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
 const SYNODIC_MONTH = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 function getMoonData(now) {
@@ -57,12 +58,19 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
  const horoscopeDateKey=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
  const horoscope=useMemo(()=>getPersonalHoroscope(profile?.zodiacSign,now),[profile?.zodiacSign,horoscopeDateKey]);
+ const todayKey=getLocalDateKey(now);
+ const [moodEntries,setMoodEntries]=useState(()=>loadMoodEntries());
+ const todayMood=moodEntries.find((entry)=>entry.date===todayKey)?.mood||null;
+ const moodWeek=useMemo(()=>getMoodWeek(moodEntries,now),[moodEntries,horoscopeDateKey]);
+ useEffect(()=>{saveMoodEntries(moodEntries);},[moodEntries]);
+ const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
+ const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
  return <section className="today-dashboard">
   <div className="today-heading"><div><span className="eyebrow">ТВОЙ ЛИЧНЫЙ КОСМОС</span><h2>Сегодня в <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
   <div className="today-grid">
    <article className="today-card today-card-feature"><div className="today-card-kicker"><Moon size={15}/> ЛУННЫЙ РИТМ</div><div className="today-moon-row"><div className="today-moon-visual"><span style={{'--moon-phase':moon.phase}}/></div><div><h3>{moon.name}</h3><p>{moon.illumination}% освещённости</p></div></div><p className="today-card-copy">{moon.note}</p><div className="today-progress"><span style={{width:(moon.phase*100)+'%'}}/></div><small className="today-disclaimer">Фаза рассчитана приближённо по среднему синодическому месяцу.</small><button className="today-action" onClick={onMoonCalendar}><span>Открыть лунный календарь</span><ChevronRight size={16}/></button></article>
    <article className="today-card"><div className="today-card-kicker"><Sparkles size={15}/> КАРТА ДНЯ</div><h3>{dailyUsed?'Твоя подсказка уже открыта':'Открой символ дня'}</h3><p className="today-card-copy">{dailyUsed?'Вернись к сегодняшнему раскладу в истории или продолжи исследовать свой путь.':'Одна бесплатная карта, чтобы настроиться на день и взглянуть на ситуацию под новым углом.'}</p><button className="today-action" onClick={onDaily}><span>{dailyUsed?'Открыть историю':'Получить карту бесплатно'}</span><ChevronRight size={16}/></button></article>
-   <article className="today-card"><div className="today-card-kicker"><Sparkles size={15}/> НАСТРОЙ ДНЯ</div><h3>Меньше спешки. Больше ясности.</h3><p className="today-card-copy">Выбери одно важное дело и удели ему внимание без необходимости решить всё сразу.</p></article>
+   <article className="today-card"><div className="today-card-kicker"><Sparkles size={15}/> МАЛЕНЬКИЙ ШАГ</div><h3>{horoscope?.title || "Меньше спешки. Больше ясности."}</h3><p className="today-card-copy">{horoscope?.prompt || "Выбери одно важное дело и удели ему внимание без необходимости решить всё сразу."}</p><small className="today-disclaimer">Небольшая идея для размышления — не обязательное предписание.</small></article>
    <article className="today-card today-horoscope-card"><div className="today-card-kicker"><Sparkles size={15}/> ПЕРСОНАЛЬНЫЙ ГОРОСКОП</div>
     {horoscope ? <>
       <div className="personal-horoscope-sign"><span className="personal-horoscope-symbol">{horoscope.symbol}</span><span><b>{profile?.name ? 'Для '+profile.name : 'Твой знак'} · {profile.zodiacSign}</b><small>{horoscope.element} · СОЛНЕЧНЫЙ ЗНАК</small></span></div>
@@ -75,6 +83,18 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
     <small className="today-disclaimer">Символический прогноз по солнечному знаку, рассчитанному по дате рождения. Это не персональный транзитный расчёт и не предсказание неизбежных событий.</small>
    </article>
   </div>
+  <article className="today-card today-mood-card">
+   <div className="today-card-kicker"><Sparkles size={15}/> МОЁ СОСТОЯНИЕ</div>
+   <h3>{todayMood ? "Ты отметил(а) своё состояние" : "Как ты себя чувствуешь сегодня?"}</h3>
+   <p className="today-card-copy">Один короткий чек-ин поможет замечать собственные изменения со временем. Выбери то, что ближе именно сейчас.</p>
+   <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
+    {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
+   </div>
+   <div className="today-mood-week" aria-label="Настроение за последние семь дней">
+    {moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}
+   </div>
+   <div className="today-mood-footer"><small>История хранится только на этом устройстве. Можно изменить отметку за сегодня.</small>{onJournal && <button type="button" onClick={onJournal}>Открыть дневник →</button>}</div>
+  </article>
   <article className="today-card today-reminder-card">
    <div className="today-card-kicker"><Sparkles size={15}/> РИТУАЛ КАЖДОГО ДНЯ</div>
    <h3>{reminder.enabled ? 'Твоё напоминание включено' : 'Не пропускай свой момент'}</h3>

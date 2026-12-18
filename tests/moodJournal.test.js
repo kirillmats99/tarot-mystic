@@ -9,6 +9,7 @@ test('one mood per day; a new choice replaces the previous one', () => {
 test('rejects unknown moods and malformed dates', () => {
   assert.throws(() => upsertMoodEntry([], 'unknown', '2026-12-19'), TypeError);
   assert.throws(() => upsertMoodEntry([], 'calm', '19.12.2026'), TypeError);
+  assert.throws(() => upsertMoodEntry([], 'calm', '2026-02-30'), TypeError);
 });
 test('normalization removes invalid records, deduplicates dates and retains newest 90 entries', () => {
   const entries = Array.from({ length: 100 }, (_, index) => ({ date: new Date(2026, 0, 1 + index).toISOString().slice(0, 10), mood: 'calm' }));

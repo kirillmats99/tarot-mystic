@@ -13,6 +13,7 @@ import { getReferralOverview, handleReferralStart } from './referrals.js';
 import { getAdminAnalytics } from './admin.js';
 import {
   createStarsInvoice,
+  getPaymentCatalog,
   handlePreCheckoutQuery,
   handleSuccessfulPayment,
   getCreditBalance,
@@ -159,6 +160,14 @@ const server = createServer(async (req, res) => {
       console.error('Telegram payment webhook failed:', error.message);
       return send(res, 500, { error: 'Webhook processing failed' });
     }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/payments/catalog') {
+    return send(res, 200, {
+      ok: true,
+      paymentMethods: ['telegram_stars'],
+      products: getPaymentCatalog(),
+    });
   }
 
   if (req.method === 'POST' && url.pathname === '/api/payments/invoice') {

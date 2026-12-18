@@ -27,7 +27,7 @@ const ASPECTS = [
 ];
 
 async function shareLunoraContent(title, text) {
-  const fullText = title + '\\n\\n' + text + '\\n\\nLUNORA · Your Personal Cosmos';
+  const fullText = title + '\n\n' + text + '\n\nLUNORA · Your Personal Cosmos';
   const shareUrl = 'https://t.me/share/url?' + new URLSearchParams({ url: window.location.href, text: fullText });
   if (navigator.share) {
     try { await navigator.share({ title, text: fullText, url: window.location.href }); return; }
@@ -275,9 +275,9 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         <div className="lunora-share-orbit"><Heart size={24}/><i/></div>
         <small>ВАША АСТРОЛОГИЧЕСКАЯ СОВМЕСТИМОСТЬ</small>
         <h3>Две карты. Один диалог.</h3>
-        <p>${summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ") }</p>
+        <p>{summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ")}</p>
         <div className="lunora-share-footer">Символический астрологический разбор · Не прогноз отношений</div>
-        <button className="lunora-share-button" type="button" onClick={()=>shareLunoraContent('Совместимость в LUNORA',summary.slice(0,3).map(item=>item.title+': '+item.text).join('\\n\\n')+'\\n\\nМежкартных аспектов найдено: '+pair.aspects.length)}>
+        <button className="lunora-share-button" type="button" onClick={()=>shareLunoraContent('Совместимость в LUNORA',summary.slice(0,3).map(item=>item.title+': '+item.text).join('\n\n')+'\n\nМежкартных аспектов найдено: '+pair.aspects.length)}>
           <Share2 size={16}/> Поделиться совместимостью
         </button>
       </section>

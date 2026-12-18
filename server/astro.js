@@ -3,7 +3,7 @@ let geocodeQueue = Promise.resolve();
 let lastGeocodeAt = 0;
 
 export function searchBirthPlaces(query) {
-  const normalized = String(query || '').trim().replace(/\\s+/g, ' ');
+  const normalized = String(query || '').trim().replace(/\s+/g, ' ');
   if (normalized.length < 2 || normalized.length > 120) {
     return Promise.reject(new Error('Введите название города длиной от 2 до 120 символов.'));
   }

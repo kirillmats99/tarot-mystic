@@ -28,5 +28,7 @@ jobs:
           node --check server/streaks.js
           node --check server/admin.js
           node --check server/astro.js
+      - name: Run unit tests
+        run: npm test
       - name: Build production bundle
         run: npm run build

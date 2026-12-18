@@ -122,6 +122,7 @@ function SplashScreen() {
       <div className="splash-loading"><span/></div>
     </div>
     <small className="splash-caption">ПРИСЛУШАЙСЯ К СВОЕЙ ВСЕЛЕННОЙ</small>
+    <small className="splash-credit">By VIKRILL 2026</small>
   </main>;
 }
 

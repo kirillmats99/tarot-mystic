@@ -201,7 +201,7 @@ export default function AstroNatalChart({ onBack }) {
           <div><small>Середина неба</small><b>{chart.midheaven.sign}</b><em>{chart.midheaven.degree}</em></div>
         </div>}
       </section>
-      {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты показаны для условного местного полудня; Луна может находиться в соседнем знаке. Асцендент и дома не отображаются.</div>}
+      {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты рассчитаны для условного местного полудня; Луна и планеты рядом с границей знака могут иметь другое положение. Асцендент и дома не отображаются.</div>}
       {chart.highLatitude && <div className="astro-result-warning">Широта места рождения выше 60°. Система Плацидуса в таких широтах может давать нестабильные дома, поэтому дома не показываются.</div>}
       <section className="astro-result-section">
         <h3>Положения планет</h3>

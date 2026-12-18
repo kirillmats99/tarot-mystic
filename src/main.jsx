@@ -10,7 +10,7 @@ import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
-import { downloadLunoraStory, shareLunoraStory } from './shareCard.js';
+import { shareLunoraStory } from './shareCard.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -838,7 +838,7 @@ function App() {
         <p>{getReadingSummary(activeReading).theme}</p>
         <div className="lunora-share-footer">Символическая подсказка для самоанализа</div>
         <div className="lunora-share-actions">
-          <button className="lunora-share-button" type="button" onClick={()=>downloadLunoraStory({
+          <button className="lunora-share-button" type="button" onClick={()=>shareLunoraStory({
           type: 'tarot',
           eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
           title: 'Послание карт',
@@ -847,18 +847,7 @@ function App() {
           message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
           footer: 'Символическая интерпретация · Не гарантированное предсказание'
         })}>
-            <Share2 size={16}/> Скачать сторис-карточку 9:16
-          </button>
-          <button className="lunora-share-button secondary" type="button" onClick={()=>shareLunoraStory({
-          type: 'tarot',
-          eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
-          title: 'Послание карт',
-          subtitle: activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
-          points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: positions[index] || ('Карта ' + (index + 1)), value: card.name })),
-          message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
-          footer: 'Символическая интерпретация · Не гарантированное предсказание'
-        })}>
-            <Share2 size={16}/> Отправить изображение
+            <Share2 size={16}/> Поделиться
           </button>
         </div>
       </section>

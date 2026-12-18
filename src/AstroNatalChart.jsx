@@ -19,6 +19,69 @@ const ASPECT_NAMES = {
   conjunction: 'Соединение', sextile: 'Секстиль', square: 'Квадрат',
   trine: 'Трин', opposition: 'Оппозиция',
 };
+async function searchPlacesDirectly(query) {
+  const providers = [
+    async () => {
+      const url = new URL('https://photon.komoot.io/api/');
+      url.searchParams.set('q', query);
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('lang', 'ru');
+      const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
+      if (!response.ok) throw new Error('Photon HTTP ' + response.status);
+      const data = await response.json();
+      return (data.features || []).map((feature) => {
+        const p = feature.properties || {};
+        const coordinates = feature.geometry?.coordinates || [];
+        const name = p.name || p.city || p.town || p.village || p.state || '';
+        const context = [p.city, p.state, p.country]
+          .filter((part, index, values) => part && values.indexOf(part) === index && part !== name);
+        return {
+          name,
+          displayName: [name, ...context].filter(Boolean).join(', '),
+          latitude: Number(coordinates[1]),
+          longitude: Number(coordinates[0]),
+        };
+      });
+    },
+    async () => {
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('q', query);
+      const response = await fetch(url, {
+        headers: { 'Accept-Language': 'ru,en' },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!response.ok) throw new Error('Nominatim HTTP ' + response.status);
+      const data = await response.json();
+      return data.map((item) => ({
+        name: String(item.name || item.display_name || ''),
+        displayName: String(item.display_name || item.name || ''),
+        latitude: Number(item.lat),
+        longitude: Number(item.lon),
+      }));
+    },
+  ];
+
+  let lastError;
+  for (const provider of providers) {
+    try {
+      const results = await provider();
+      const valid = results.filter((item) => item.name
+        && Number.isFinite(item.latitude) && Number.isFinite(item.longitude)
+        && item.latitude >= -90 && item.latitude <= 90
+        && item.longitude >= -180 && item.longitude <= 180);
+      if (valid.length) return valid;
+    } catch (error) {
+      lastError = error;
+      console.warn('Direct city search provider failed:', error.message);
+    }
+  }
+  throw new Error(lastError
+    ? 'Не удалось связаться с сервисами поиска городов. Проверь интернет и попробуй ещё раз.'
+    : 'Город не найден. Попробуй добавить страну.');
+}
+
 const formatDegree = (longitude) => {
   const withinSign = ((Number(longitude) % 30) + 30) % 30;
   const degrees = Math.floor(withinSign);
@@ -63,7 +126,14 @@ export default function AstroNatalChart({ onBack }) {
       setLocations(data.locations || []);
       if (!data.locations?.length) setError('Город не найден. Попробуй добавить страну.');
     } catch (requestError) {
-      setError(requestError.message || 'Ошибка поиска города.');
+      console.warn('LUNORA API city search failed; trying browser providers:', requestError.message);
+      try {
+        const directLocations = await searchPlacesDirectly(placeQuery.trim());
+        setLocations(directLocations);
+        if (!directLocations.length) setError('Город не найден. Попробуй добавить страну.');
+      } catch (directError) {
+        setError(directError.message || requestError.message || 'Ошибка поиска города.');
+      }
     } finally {
       setSearching(false);
     }

@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import {
   checkDatabase,
@@ -28,6 +28,11 @@ import { searchBirthPlaces } from './astro.js';
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
+const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
+const STORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const STORY_IMAGE_TTL_MS = 15 * 60 * 1000;
+const STORY_IMAGE_MAX_ENTRIES = 200;
+const storyImages = new Map();
 const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60;
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 
@@ -92,6 +97,20 @@ function send(res, status, payload) {
 }
 
 
+async function readRawBody(req, res, maxBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) {
+      send(res, 413, { error: 'Image is too large' });
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
 async function readJsonBody(req, res) {
   let raw = '';
   for await (const chunk of req) {
@@ -126,7 +145,7 @@ const server = createServer(async (req, res) => {
   if (origin === FRONTEND_ORIGIN) {
     res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Telegram-Init-Data');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   }
   if (req.method === 'OPTIONS') {
@@ -135,6 +154,53 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', 'http://localhost');
+  if (req.method === 'POST' && url.pathname === '/api/share/story') {
+    try {
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || '');
+      if (!user) return send(res, 401, { error: 'Telegram session expired. Restart LUNORA and try again.' });
+      if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('image/png')) {
+        return send(res, 415, { error: 'Only PNG images are accepted' });
+      }
+      const image = await readRawBody(req, res, STORY_IMAGE_MAX_BYTES);
+      if (!image) return;
+      if (image.length < 8 || image.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+        return send(res, 400, { error: 'Invalid PNG image' });
+      }
+      const now = Date.now();
+      for (const [key, item] of storyImages) {
+        if (item.expiresAt <= now) storyImages.delete(key);
+      }
+      while (storyImages.size >= STORY_IMAGE_MAX_ENTRIES) {
+        const oldestKey = storyImages.keys().next().value;
+        if (!oldestKey) break;
+        storyImages.delete(oldestKey);
+      }
+      const id = randomUUID();
+      storyImages.set(id, { image, expiresAt: now + STORY_IMAGE_TTL_MS, ownerId: String(user.id) });
+      return send(res, 201, { ok: true, mediaUrl: API_PUBLIC_ORIGIN + '/api/share/story/' + id });
+    } catch (error) {
+      console.error('Story image upload failed:', error.message);
+      return send(res, 503, { error: 'Не удалось подготовить изображение для истории.' });
+    }
+  }
+
+  if (req.method === 'GET' && /^\/api\/share\/story\/[a-f0-9-]{36}$/i.test(url.pathname)) {
+    const id = url.pathname.split('/').pop();
+    const item = storyImages.get(id);
+    if (!item || item.expiresAt <= Date.now()) {
+      storyImages.delete(id);
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('Story image expired');
+    }
+    res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Content-Length': item.image.length,
+      'Cache-Control': 'public, max-age=900',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    return res.end(item.image);
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/access') {
     const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
     if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });

@@ -847,7 +847,7 @@ function App() {
           message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
           footer: 'Символическая интерпретация · Не гарантированное предсказание'
         })}>
-            <Share2 size={16}/> Поделиться
+            <Share2 size={16}/> В историю Telegram
           </button>
         </div>
       </section>

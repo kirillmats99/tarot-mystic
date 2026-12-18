@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js';
-const { Origin, Horoscope } = astrologyLibrary;
 import './astro-natal.css';
+const { Origin, Horoscope } = astrologyLibrary;
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 const SIGN_NAMES = {

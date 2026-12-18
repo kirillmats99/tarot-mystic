@@ -60,3 +60,48 @@
 @keyframes star-twinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.4)}}
 @media(max-height:700px){.onboarding-panel{margin:90px auto 20px;padding:25px 20px}.onboarding-orbit{top:55px;opacity:.45}}
 @media(prefers-reduced-motion:reduce){.splash-center,.splash-moon,.splash-moon span,.splash-services,.splash-loading span,.splash-stars i,.onboarding-orbit i,.lunora-mark.large{animation:none!important}}
+
+
+/* Immersive transition after profile creation */
+.lunora-world-entry{
+  position:fixed;inset:0;z-index:1100;min-height:100vh;min-height:100dvh;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));
+  color:#f2eee3;background:radial-gradient(ellipse at 50% 48%,#1b3435 0%,#101d23 42%,#080e14 100%);
+  font-family:var(--font-ui,'DM Sans',system-ui,sans-serif);isolation:isolate;
+}
+.world-entry-nebula{position:absolute;width:85vw;height:85vw;max-width:560px;max-height:560px;border-radius:50%;filter:blur(35px);opacity:.2;pointer-events:none}
+.world-entry-nebula-one{background:#668d7b;top:-35%;left:-30%;animation:world-nebula-drift 7s ease-in-out infinite alternate}
+.world-entry-nebula-two{background:#8c6b9b;right:-35%;bottom:-38%;animation:world-nebula-drift 8s ease-in-out infinite alternate-reverse}
+.world-entry-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#f4dfb2;box-shadow:0 0 8px #f4dfb2;animation:world-twinkle 2.4s ease-in-out infinite}
+.world-entry-stars i:nth-child(3n){width:3px;height:3px;animation-delay:.7s}
+.world-entry-stars i:nth-child(4n){animation-delay:1.3s}
+.world-entry-stars i:nth-child(1){top:12%;left:18%}.world-entry-stars i:nth-child(2){top:18%;right:15%}.world-entry-stars i:nth-child(3){top:31%;left:8%}.world-entry-stars i:nth-child(4){top:38%;right:9%}.world-entry-stars i:nth-child(5){top:65%;left:13%}.world-entry-stars i:nth-child(6){top:72%;right:18%}.world-entry-stars i:nth-child(7){top:84%;left:31%}.world-entry-stars i:nth-child(8){top:88%;right:29%}.world-entry-stars i:nth-child(9){top:9%;left:52%}.world-entry-stars i:nth-child(10){top:54%;left:5%}.world-entry-stars i:nth-child(11){top:48%;right:5%}.world-entry-stars i:nth-child(12){top:24%;left:76%}.world-entry-stars i:nth-child(n+13){top:calc(10% + (var(--n,1) * 3%));left:calc(7% + (var(--n,1) * 7%))}
+.world-entry-scene{position:absolute;top:50%;left:50%;width:min(78vw,330px);height:min(78vw,330px);transform:translate(-50%,-68%);display:grid;place-items:center;pointer-events:none}
+.world-entry-planet{position:relative;width:105px;height:105px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff0c8 0%,#d4b37b 28%,#927b66 58%,#344b4c 100%);box-shadow:0 0 34px rgba(226,198,146,.34),0 0 95px rgba(141,174,162,.2);animation:world-planet-breathe 3.4s ease-in-out infinite}
+.world-entry-planet:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(130deg,transparent 45%,rgba(5,15,20,.62) 80%)}
+.world-entry-planet span{position:absolute;inset:12px;border:1px solid rgba(255,244,218,.2);border-radius:50%;filter:blur(1px)}
+.world-entry-orbit{position:absolute;border:1px solid rgba(222,194,145,.32);border-radius:50%;transform:rotate(-28deg)}
+.world-entry-orbit-one{width:270px;height:105px;animation:world-orbit 8s linear infinite}
+.world-entry-orbit-two{width:215px;height:290px;transform:rotate(54deg);border-color:rgba(151,187,172,.24);animation:world-orbit 13s linear infinite reverse}
+.world-entry-orbit span{position:absolute;top:50%;left:-4px;width:8px;height:8px;border-radius:50%;background:#f0d7a3;box-shadow:0 0 14px #f0d7a3}
+.world-entry-card{position:absolute;display:grid;place-items:center;width:47px;height:69px;border:1px solid rgba(232,207,162,.7);border-radius:7px;background:linear-gradient(145deg,rgba(41,63,61,.96),rgba(12,24,29,.96));color:#e9d09e;font:24px Georgia,serif;box-shadow:0 8px 22px #0007}
+.world-entry-card-left{left:16px;top:65px;transform:rotate(-18deg);animation:world-card-float 3s ease-in-out infinite}
+.world-entry-card-right{right:12px;bottom:57px;transform:rotate(16deg);animation:world-card-float 3.4s .3s ease-in-out infinite}
+.world-entry-sigil{position:absolute;top:8px;right:47px;color:#e9d09e;font-size:20px;text-shadow:0 0 16px #e9d09e;animation:world-twinkle 1.8s infinite}
+.world-entry-copy{position:relative;z-index:2;width:100%;max-width:380px;margin-top:220px;text-align:center;display:flex;align-items:center;flex-direction:column;animation:world-copy-in .8s ease both}
+.world-entry-copy .lunora-mark{margin-bottom:13px}
+.world-entry-eyebrow{font-size:8px;letter-spacing:2.2px;color:#c5ac7c;margin:0 0 14px}
+.world-entry-copy h1{font:500 clamp(24px,6.5vw,31px)/1.2 var(--font-display,Georgia,serif);color:#f4eddd;margin:0 0 12px;min-height:38px}
+.world-entry-copy>p:not(.world-entry-eyebrow){font-size:11px;line-height:1.7;color:#aebdb5;margin:0}
+.world-entry-progress{width:142px;height:2px;margin-top:25px;background:rgba(216,183,124,.16);overflow:hidden}
+.world-entry-progress span{display:block;width:100%;height:100%;transform-origin:left;background:linear-gradient(90deg,#8eaa99,#f0d7a3);box-shadow:0 0 12px #e5c78e;animation:world-progress 1.1s ease-out both}
+.world-entry-foot{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));font-size:8px;letter-spacing:2px;color:#71857d}
+@keyframes world-orbit{to{transform:rotate(332deg)}}
+@keyframes world-planet-breathe{0%,100%{transform:scale(.94);box-shadow:0 0 28px rgba(226,198,146,.25),0 0 75px rgba(141,174,162,.14)}50%{transform:scale(1.06);box-shadow:0 0 48px rgba(226,198,146,.45),0 0 115px rgba(141,174,162,.28)}}
+@keyframes world-card-float{0%,100%{margin-top:0}50%{margin-top:-13px}}
+@keyframes world-twinkle{0%,100%{opacity:.25;transform:scale(.75)}50%{opacity:1;transform:scale(1.5)}}
+@keyframes world-nebula-drift{from{transform:translate3d(-4%,0,0) scale(.9)}to{transform:translate3d(8%,7%,0) scale(1.12)}}
+@keyframes world-copy-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes world-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-height:680px){.world-entry-scene{transform:translate(-50%,-75%) scale(.78)}.world-entry-copy{margin-top:170px}}
+@media(prefers-reduced-motion:reduce){.world-entry-nebula,.world-entry-stars i,.world-entry-planet,.world-entry-orbit,.world-entry-card,.world-entry-copy,.world-entry-progress span{animation:none!important}}

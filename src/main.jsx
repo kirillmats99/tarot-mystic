@@ -125,6 +125,39 @@ function SplashScreen() {
   </main>;
 }
 
+function WorldEntryScreen() {
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    const timers = [
+      window.setTimeout(() => setPhase(1), 1050),
+      window.setTimeout(() => setPhase(2), 2150),
+    ];
+    return () => timers.forEach(window.clearTimeout);
+  }, []);
+  const messages = ['Пробуждаем звёзды…', 'Соединяем нити твоей судьбы…', 'Твой личный космос готов'];
+  return <main className="lunora-world-entry" role="status" aria-live="polite">
+    <div className="world-entry-nebula world-entry-nebula-one"/>
+    <div className="world-entry-nebula world-entry-nebula-two"/>
+    <div className="world-entry-stars" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{top: `${(i * 37 + 11) % 88 + 5}%`, left: `${(i * 53 + 7) % 90 + 5}%`, animationDelay: `${(i % 7) * .23}s`}}/>)}</div>
+    <div className="world-entry-scene" aria-hidden="true">
+      <div className="world-entry-orbit world-entry-orbit-one"><span/></div>
+      <div className="world-entry-orbit world-entry-orbit-two"><span/></div>
+      <div className="world-entry-planet"><span/></div>
+      <div className="world-entry-card world-entry-card-left">✧</div>
+      <div className="world-entry-card world-entry-card-right">☾</div>
+      <div className="world-entry-sigil">✦</div>
+    </div>
+    <div className="world-entry-copy">
+      <LunoraMark large/>
+      <p className="world-entry-eyebrow">LUNORA · ТВОЙ ЛИЧНЫЙ КОСМОС</p>
+      <h1>{messages[phase]}</h1>
+      <p>Таро, астрология и тайны звёзд<br/>собираются в твою вселенную</p>
+      <div className="world-entry-progress"><span key={phase}/></div>
+    </div>
+    <small className="world-entry-foot">СЛЕДУЙ ЗА СВОЕЙ ЗВЕЗДОЙ</small>
+  </main>;
+}
+
 function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
   const [birthDateText, setBirthDateText] = useState(() => birthDate ? birthDate.split('-').reverse().join('.') : '');
   const zodiac = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
@@ -165,6 +198,7 @@ function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, s
 function App() {
   const [page, setPage] = useState('home');
   const [splashFinished, setSplashFinished] = useState(false);
+  const [enteringWorld, setEnteringWorld] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [userProfile, setUserProfile] = useState(null);
   const [profileName, setProfileName] = useState('');
@@ -185,6 +219,12 @@ function App() {
   const [readingTier, setReadingTier] = useState(50);
 
   useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
+
+  useEffect(() => {
+    if (!enteringWorld) return;
+    const timer = window.setTimeout(() => setEnteringWorld(false), 3400);
+    return () => window.clearTimeout(timer);
+  }, [enteringWorld]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSplashFinished(true), 3000);
@@ -606,7 +646,7 @@ function App() {
       const response = await fetch(`${API_BASE}/api/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, name: cleanName, birthDate: profileBirthDate }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || !data.profile?.completed) throw new Error(data.error || 'Не удалось сохранить профиль.');
-      setUserProfile(data.profile); setPage('home');
+      setUserProfile(data.profile); setPage('home'); setEnteringWorld(true);
     } catch (error) { setProfileError(error.message || 'Не удалось сохранить профиль. Попробуй ещё раз.'); }
     finally { setProfileSaving(false); }
   };

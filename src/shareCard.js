@@ -157,32 +157,53 @@ function drawStory(data) {
   return canvas;
 }
 
-function makeFile(data) {
-  const canvas = drawStory(data);
-  const dataUrl = canvas.toDataURL('image/png');
-  const base64 = dataUrl.split(',')[1];
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return new File([bytes], 'lunora-' + (data.type === 'compatibility' ? 'compatibility' : 'tarot') + '-story.png', { type: 'image/png' });
+const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
+
+function makeBlob(data) {
+  return new Promise((resolve, reject) => {
+    try {
+      drawStory(data).toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Не удалось подготовить изображение.'));
+      }, 'image/png');
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
 
-export function shareLunoraStory(data) {
+export async function shareLunoraStory(data) {
+  const webApp = window.Telegram?.WebApp;
+  if (!webApp?.shareToStory) {
+    window.alert('Публикация историй недоступна в этой версии Telegram. Обнови Telegram и попробуй снова.');
+    return;
+  }
+  if (typeof webApp.isVersionAtLeast === 'function' && !webApp.isVersionAtLeast('7.8')) {
+    window.alert('Для публикации истории обнови Telegram до последней версии.');
+    return;
+  }
+
   try {
-    // Build the image synchronously so navigator.share is invoked directly
-    // inside the original tap gesture and Android can open its native chooser.
-    const file = makeFile(data);
-    if (!navigator.share || !navigator.canShare?.({ files: [file] })) {
-      window.alert('Системное меню отправки изображений недоступно в этом окне. Открой LUNORA в Chrome и нажми «Поделиться» ещё раз.');
-      return;
+    const initData = webApp.initData;
+    if (!initData) throw new Error('Не удалось подтвердить сессию Telegram. Перезапусти LUNORA.');
+    const blob = await makeBlob(data);
+    const response = await fetch(API_BASE + '/api/share/story', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'image/png',
+        'X-Telegram-Init-Data': initData
+      },
+      body: blob
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.mediaUrl) {
+      throw new Error(result.error || 'Не удалось подготовить историю. Попробуй ещё раз.');
     }
-    const sharing = navigator.share({ files: [file], title: 'LUNORA · Сторис-карточка' });
-    sharing.catch(error => {
-      if (error?.name !== 'AbortError') {
-        window.alert('Не удалось открыть меню отправки. Попробуй ещё раз или открой LUNORA в Chrome.');
-      }
+
+    webApp.shareToStory(result.mediaUrl, {
+      text: 'Мой момент LUNORA ✨'
     });
   } catch (error) {
-    window.alert(error?.message || 'Не удалось создать сторис-карточку.');
+    window.alert(error?.message || 'Не удалось открыть редактор истории Telegram.');
   }
 }

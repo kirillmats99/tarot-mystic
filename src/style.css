@@ -125,6 +125,8 @@ body,button,textarea{font-family:var(--font-ui)}
 
 /* Daily visit streaks and rewards */
 .streak-quick-card{border-color:#9b765b;background:linear-gradient(145deg,#392832,#171219)}
+.streak-daily-claim-card{border-color:#9a8060;background:linear-gradient(145deg,#302a20,#19171a)}
+.streak-daily-claim-card:disabled{opacity:.62;cursor:default}
 .streak-page{padding-bottom:32px}
 .streak-score{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:20px 0;padding:24px 16px 19px;border:1px solid #795565;background:radial-gradient(ellipse at 50% 0%,#4a2d3b,#1b151d 72%);text-align:center}
 .streak-flame{display:grid;place-items:center;width:66px;height:66px;border:1px solid #9a6d63;border-radius:50%;color:#e3b58a;background:#34212b;box-shadow:0 0 25px #bd80652b}

@@ -230,7 +230,7 @@ function App() {
   };
   const purchaseCatalogProduct = async (productCode, onPaid) => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить услугу.'); return; }
-    if (productCode === 'astro_report_99' && adminAllowed) { onPaid?.(); return; }
+    if ((productCode === 'astro_report_99' || productCode === 'astro_compat_99') && adminAllowed) { onPaid?.(); return; }
     const product = paymentCatalog.find((item) => item.code === productCode);
     if (!product) { alert('Услуга пока недоступна. Обнови приложение и попробуй ещё раз.'); return; }
     if (!product.paymentMethods?.includes('telegram_stars')) { alert('Для этой услуги пока нет доступного способа оплаты.'); return; }
@@ -264,7 +264,7 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят, но подтверждение ещё обрабатывается. Обнови баланс через несколько секунд.');
-          if (productCode === 'astro_report_99') onPaid?.();
+          if (productCode === 'astro_report_99' || productCode === 'astro_compat_99') onPaid?.();
           else alert(`Оплата прошла! Начислено раскладов: ${product.code.startsWith('bundle_') ? product.code.split('_')[1] : '1'}.`);
         } catch (error) {
           alert(error.message || 'Не удалось подтвердить оплату.');
@@ -507,7 +507,7 @@ function App() {
       </section>
     </main>}
 
-    {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed}/>}
+    {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 
     {page === 'spreads' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>

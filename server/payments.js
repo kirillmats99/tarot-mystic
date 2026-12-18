@@ -12,6 +12,7 @@ const PRODUCTS = {
   bundle_10: { title: 'Пакет из 10 раскладов', description: 'Десять раскладов LUNORA', amount: 350, credits: 10 },
   mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · один расклад каждый день', amount: 299, subscriptionPeriod: 2592000, subscription: true },
   astro_report_99: { title: 'Полная расшифровка натальной карты', description: 'Персональная подробная расшифровка натальной карты LUNORA ASTRO', amount: 99, entitlement: true },
+  astro_compat_99: { title: 'Полная совместимость LUNORA ASTRO', description: 'Подробный разбор совместимости двух натальных карт', amount: 99, entitlement: true },
 };
 
 export function getPaymentCatalog() {

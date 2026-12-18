@@ -347,6 +347,24 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/astro/compatibility/access') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM payment_transactions
+           WHERE telegram_user_id = $1 AND product_code = 'astro_compat_99' AND status = 'paid'
+         ) AS unlocked`,
+        [String(user.id)],
+      );
+      return send(res, 200, { ok: true, unlocked: Boolean(result.rows[0]?.unlocked) });
+    } catch (error) {
+      console.error('Astro compatibility access check failed:', error.message);
+      return send(res, 503, { error: 'Compatibility access is temporarily unavailable' });
+    }
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/astro/geocode') {
     const body = await readJsonBody(req, res);
     if (!body) return;

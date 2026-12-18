@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getMoodWeek, loadMoodEntries, normalizeMoodEntries, saveMoodEntries, upsertMoodEntry, MOOD_STORAGE_KEY } from '../src/moodJournal.js';
+import { getMoodInsights, getMoodWeek, loadMoodEntries, normalizeMoodEntries, saveMoodEntries, upsertMoodEntry, MOOD_STORAGE_KEY } from '../src/moodJournal.js';
 
 test('one mood per day; a new choice replaces the previous one', () => {
   const first = upsertMoodEntry([], 'bright', '2026-12-19');
@@ -34,4 +34,23 @@ test('storage helpers tolerate malformed and unavailable storage', () => {
   memory.value = '{broken';
   assert.deepEqual(loadMoodEntries(memory), []);
   assert.equal(saveMoodEntries([], null), false);
+});
+test('30-day insights count only valid entries in the local date window', () => {
+  const entries = [
+    { date: '2026-12-19', mood: 'calm' },
+    { date: '2026-12-18', mood: 'calm' },
+    { date: '2026-12-10', mood: 'bright' },
+    { date: '2026-11-19', mood: 'tense' },
+    { date: '2026-12-20', mood: 'tense' },
+  ];
+  const result = getMoodInsights(entries, new Date(2026, 11, 19, 12));
+  assert.equal(result.recordedDays, 3);
+  assert.equal(result.dominantMood, 'calm');
+  assert.deepEqual(result.counts.map((item) => item.count), [1, 2, 0, 0, 0]);
+});
+test('30-day insights handle an empty journal without inventing a dominant mood', () => {
+  const result = getMoodInsights([], new Date(2026, 11, 19, 12));
+  assert.equal(result.recordedDays, 0);
+  assert.equal(result.dominantMood, null);
+  assert.deepEqual(result.counts.map((item) => item.count), [0, 0, 0, 0, 0]);
 });

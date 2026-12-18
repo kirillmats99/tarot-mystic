@@ -37,3 +37,18 @@
 .today-mood-footer button{border:0;background:transparent;color:var(--gold,#d8b77c);font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:7px 0}
 .today-mood-option:focus-visible,.today-mood-footer button:focus-visible{outline:2px solid var(--gold,#d8b77c);outline-offset:3px}
 @media(max-width:370px){.today-mood-options{gap:4px}.today-mood-option{min-height:70px;padding:7px 2px}.today-mood-option small{font-size:8px}.today-mood-week{gap:3px}.today-mood-day b{width:28px;height:28px}}
+
+/* Thirty-day mood journal summary */
+.today-mood-insights{margin-top:16px;padding:13px 14px;border:1px solid rgba(166,190,181,.13);border-radius:13px;background:rgba(5,13,16,.22)}
+.today-mood-insights-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.today-mood-insights-heading b{font-size:9px;letter-spacing:1.2px;color:var(--gold,#d8b77c)}
+.today-mood-insights-heading span{font-size:10px;color:var(--muted,#aaa39a);font-variant-numeric:tabular-nums}
+.today-mood-insights-summary,.today-mood-insights-empty{margin:9px 0 11px;color:var(--muted,#c0bbb2);font-size:11px;line-height:1.5}
+.today-mood-distribution{display:grid;gap:9px}
+.today-mood-distribution-row{display:grid;grid-template-columns:minmax(104px,1fr) minmax(60px,1.3fr) 18px;align-items:center;gap:9px}
+.today-mood-distribution-row>span{display:flex;align-items:center;gap:6px;min-width:0;color:var(--muted,#c0bbb2);font-size:10px}
+.today-mood-distribution-row>span i{font-style:normal;font-size:13px}
+.today-mood-bar{height:6px;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.07)}
+.today-mood-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9b815b,#e5ce9e)}
+.today-mood-distribution-row>b{color:var(--text,#f3eee5);font-size:10px;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:370px){.today-mood-insights{padding:11px}.today-mood-distribution-row{grid-template-columns:minmax(94px,1fr) minmax(44px,1.1fr) 16px;gap:6px}.today-mood-distribution-row>span{font-size:9px}}

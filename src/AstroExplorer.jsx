@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Minus, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, Minus, Plus, Sparkles, Heart } from 'lucide-react';
 import './astro.css';
 import AstroNatalChart from './AstroNatalChart.jsx';
 import AstroCompatibility from './AstroCompatibility.jsx';

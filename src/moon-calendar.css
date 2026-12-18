@@ -1,1 +1,31 @@
 .moon-calendar-page{max-width:760px;margin:0 auto;padding:10px 0 34px}.moon-calendar-heading{margin:18px 0 20px}.moon-calendar-heading h2{font-family:var(--display-font,Georgia,serif);font-size:clamp(30px,7vw,42px);line-height:1.08;margin:8px 0;color:var(--text,#f3eee5)}.moon-calendar-heading h2 span{color:var(--gold,#d8b77c)}.moon-calendar-heading p{font-size:13px;line-height:1.5;color:var(--muted,#aaa39a)}.moon-current-card,.moon-month-panel{border:1px solid rgba(216,183,124,.17);border-radius:20px;background:linear-gradient(145deg,rgba(27,41,40,.94),rgba(14,22,25,.97));padding:18px;margin-bottom:14px}.moon-current-card{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:12px}.moon-current-art{width:82px;height:82px;display:grid;place-items:center;position:relative}.moon-current-art span{font-size:54px;filter:drop-shadow(0 0 16px rgba(235,213,167,.34));z-index:1}.moon-current-art div{position:absolute;inset:8px;border-radius:50%;background:rgba(221,196,145,.13);filter:blur(12px)}.moon-current-copy small{font-size:11px;color:var(--gold,#d8b77c);text-transform:capitalize}.moon-current-copy h3{font:22px var(--display-font,Georgia,serif);margin:5px 0;color:var(--text,#f3eee5)}.moon-current-copy p{font-size:11px;color:var(--muted,#aaa39a);margin:0}.moon-current-note{grid-column:1/-1;color:var(--muted,#c0bbb2);font-size:13px;line-height:1.55;margin:0}.moon-advice{grid-column:1/-1;display:flex;gap:10px;padding:12px;border:1px solid rgba(216,183,124,.15);border-radius:13px;background:rgba(216,183,124,.06);color:var(--gold,#d8b77c)}.moon-advice span{font-size:12px;line-height:1.5;color:var(--muted,#d1c8b8)}.moon-advice b{display:block;color:var(--gold,#d8b77c);margin-bottom:3px}.moon-month-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.moon-month-toolbar h3{font:20px var(--display-font,Georgia,serif);text-transform:capitalize;color:var(--text,#f3eee5);margin:0}.moon-month-toolbar button{width:36px;height:36px;border-radius:50%;border:1px solid rgba(216,183,124,.2);background:rgba(216,183,124,.06);color:var(--gold,#d8b77c);display:grid;place-items:center}.moon-weekdays,.moon-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.moon-weekdays span{text-align:center;color:var(--muted,#aaa39a);font-size:9px;padding:5px 0}.moon-day{min-width:0;min-height:57px;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.025);color:var(--text,#f3eee5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px}.moon-day span{font-size:11px}.moon-day i{font-style:normal;font-size:15px;line-height:1}.moon-day.outside{opacity:.28}.moon-day.selected{border-color:rgba(216,183,124,.75);background:rgba(216,183,124,.12)}.moon-day.today span{color:var(--gold,#e5ce9e);font-weight:800}.moon-legend{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:16px;color:var(--muted,#aaa39a);font-size:10px}.moon-calendar-disclaimer{font-size:10px;line-height:1.5;color:rgba(192,187,178,.65);padding:0 3px}@media(max-width:420px){.moon-current-card,.moon-month-panel{padding:14px}.moon-day{min-height:49px}.moon-day i{font-size:13px}.moon-month-grid,.moon-weekdays{gap:3px}}
+
+/* LUNORA screen polish: lunar calendar */
+.moon-current-card,.moon-month-panel {
+  border-color:rgba(166,190,181,.17);border-radius:22px;
+  background:linear-gradient(145deg,rgba(25,41,43,.96),rgba(15,26,30,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.13);
+}
+.moon-current-copy h3,.moon-month-toolbar h3 { color:#edf2ed; }
+.moon-current-copy small,.moon-month-heading,.moon-day.today span { color:#e4c990; }
+.moon-advice { border-color:rgba(216,183,124,.2);border-radius:13px;background:rgba(216,183,124,.07); }
+.moon-month-toolbar button {
+  width:40px;height:40px;border-color:rgba(166,190,181,.2);
+  border-radius:12px;background:#142126;color:#e4c990;
+}
+.moon-day {
+  min-height:55px;border:1px solid rgba(166,190,181,.09);border-radius:11px;
+  background:rgba(255,255,255,.025);transition:background .16s,border-color .16s;
+}
+.moon-day.selected { border-color:rgba(216,183,124,.75);background:rgba(216,183,124,.12); }
+.moon-day.today { box-shadow:inset 0 0 0 1px rgba(216,183,124,.28); }
+.moon-day:focus-visible { outline:2px solid #d8b77c;outline-offset:2px; }
+.moon-weekdays span { color:#a7b6af;font-weight:700;letter-spacing:.5px; }
+.moon-legend { padding-top:12px;border-top:1px solid rgba(166,190,181,.12); }
+@media(max-width:380px) {
+  .moon-current-card { grid-template-columns:66px minmax(0,1fr);gap:9px;padding:12px; }
+  .moon-current-art { width:64px;height:64px; }
+  .moon-current-art span { font-size:43px; }
+  .moon-month-panel { padding:12px; }
+  .moon-day { min-height:46px; }
+}

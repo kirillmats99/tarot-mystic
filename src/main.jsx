@@ -291,6 +291,16 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ initData, timezone: localTimezone })}`)
+            .then((response) => response.json())
+            .then((dailyStatus) => {
+              if (cancelled || !dailyStatus.ok) return;
+              setDailyUsed(Boolean(dailyStatus.used));
+              if (dailyStatus.used) localStorage.setItem('tarot-daily-date', getLocalDateKey());
+              else if (localStorage.getItem('tarot-daily-date') === getLocalDateKey()) localStorage.removeItem('tarot-daily-date');
+            })
+            .catch((error) => console.error('LUNORA daily card status:', error));
           fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
             .then(async (response) => {
               const profileData = await response.json().catch(() => ({}));
@@ -380,7 +390,7 @@ function App() {
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
-    if (localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
   };
   const makeDeck = () => {
@@ -406,6 +416,7 @@ function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             initData: telegramInitData,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
             reading: {
               spreadId: reading.spread,
               title: reading.title,
@@ -419,6 +430,11 @@ function App() {
           .then(async (response) => {
             const saved = await response.json().catch(() => ({}));
             if (!response.ok || !saved.ok || !saved.reading) {
+              if (response.status === 409 && reading.spread === 'daily') {
+                setDailyUsed(true);
+                localStorage.setItem('tarot-daily-date', getLocalDateKey());
+                alert(saved.error || 'Карта дня на сегодня уже открыта.');
+              }
               throw new Error(saved.error || 'Reading save failed');
             }
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
@@ -543,7 +559,7 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      if (creditBalance > 0) {
+      if (creditBalance > 0 && readingTier === 50) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -570,7 +586,7 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят Telegram, но подтверждение ещё обрабатывается. Открой приложение чуть позже — кредит появится автоматически.');
-          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData }) });
+          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, preferPaidCredit: true }) });
           const used = await useResponse.json().catch(() => ({}));
           if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
           setCreditBalance(used.balance || 0); makeDeck();

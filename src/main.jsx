@@ -126,7 +126,7 @@ function SplashScreen() {
 }
 
 function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
-  const zodiac = birthDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
+  const zodiac = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
   return <main className="lunora-onboarding">
     <div className="onboarding-top"><LunoraMark/><span>LUNORA</span><small>ТВОЙ ЛИЧНЫЙ КОСМОС</small></div>
     <div className="onboarding-orbit" aria-hidden="true"><div className="onboarding-moon"/><i/><b/></div>
@@ -570,7 +570,7 @@ function App() {
   const saveUserProfile = async () => {
     const cleanName = profileName.trim();
     if (!cleanName || cleanName.length > 40) { setProfileError('Укажи имя длиной от 1 до 40 символов.'); return; }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(profileBirthDate) || new Date(`${profileBirthDate}T00:00:00`).toString() === 'Invalid Date' || profileBirthDate >= new Date().toISOString().slice(0, 10)) { setProfileError('Укажи корректную дату рождения в прошлом.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(profileBirthDate) || new Date(`${profileBirthDate}T00:00:00`).toString() === 'Invalid Date' || profileBirthDate >= new Date().toISOString().slice(0, 10)) { setProfileError('Укажи корректную дату рождения в прошлом.'); return; }
     if (!telegramInitData) { setProfileError('Открой LUNORA через Telegram, чтобы сохранить профиль.'); return; }
     setProfileSaving(true); setProfileError('');
     try {

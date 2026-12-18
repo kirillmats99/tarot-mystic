@@ -190,11 +190,14 @@ export async function initializeDatabase() {
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
       streak_started_on DATE NOT NULL,
-      milestone_days INTEGER NOT NULL CHECK (milestone_days IN (3, 7, 30)),
+      milestone_days INTEGER NOT NULL CHECK (milestone_days IN (3, 7, 14, 30)),
       credits_awarded INTEGER NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (telegram_user_id, streak_started_on, milestone_days)
     );
+    ALTER TABLE streak_rewards DROP CONSTRAINT IF EXISTS streak_rewards_milestone_days_check;
+    ALTER TABLE streak_rewards ADD CONSTRAINT streak_rewards_milestone_days_check
+      CHECK (milestone_days IN (3, 7, 14, 30));
     CREATE TABLE IF NOT EXISTS wheel_task_claims (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

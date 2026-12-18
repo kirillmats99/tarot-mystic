@@ -96,6 +96,30 @@ const SIGN_PLAIN = {
 const PLANET_PLAIN = {'Солнце':'самовыражение, воля и ощущение своего пути','Луна':'эмоциональные потребности, привычки и чувство безопасности','Меркурий':'мышление, обучение и стиль общения','Венера':'симпатии, близость, ценности и отношение к удовольствию','Марс':'энергия, инициатива, желания и способ отстаивать себя','Юпитер':'рост, вера, обучение и расширение возможностей','Сатурн':'ответственность, границы, дисциплина и зрелость','Уран':'свобода, перемены и нестандартные решения','Нептун':'воображение, идеалы, вдохновение и чувствительность','Плутон':'глубинные перемены, интенсивность и личная сила','Хирон':'уязвимые темы, принятие опыта и способность поддерживать других'};
 const HOUSE_PLAIN = {1:'личность, первое впечатление и способ начинать новое',2:'личные ресурсы, деньги, ценности и чувство опоры',3:'общение, обучение, близкое окружение и повседневные поездки',4:'дом, семья, корни и внутреннее чувство безопасности',5:'творчество, романтика, игра и самовыражение',6:'работа, привычки, повседневные обязанности и забота о себе',7:'партнёрство, близкие союзы и умение договариваться',8:'общие ресурсы, доверие, близость и глубокие перемены',9:'путешествия, образование, мировоззрение и поиск смысла',10:'карьера, общественная роль и долгосрочные достижения',11:'друзья, сообщества, планы и коллективные проекты',12:'уединение, восстановление, внутренний мир и завершение циклов'};
 const ASPECT_PLAIN = {'Соединение':'две функции действуют вместе и усиливают общую тему','Секстиль':'возможность, которая раскрывается через инициативу и практику','Квадрат':'напряжение, требующее осознанного баланса и навыка','Трин':'естественная согласованность, талант или привычный ресурс','Оппозиция':'полярность, которую важно научиться соединять, а не выбирать одну сторону'};
+
+const TRANSIT_ASPECTS = [
+  { name: 'Соединение', angle: 0, orb: 3.5 },
+  { name: 'Секстиль', angle: 60, orb: 3 },
+  { name: 'Квадрат', angle: 90, orb: 3.5 },
+  { name: 'Трин', angle: 120, orb: 3.5 },
+  { name: 'Оппозиция', angle: 180, orb: 3.5 },
+];
+function getLocalClock(timeZone) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return { year: Number(values.year), month: Number(values.month), date: Number(values.day), hour: Number(values.hour), minute: Number(values.minute) };
+}
+function getTransitInterpretation(transit, natal, aspect) {
+  const transitTheme = PLANET_PLAIN[transit.name] || 'текущие процессы и изменения';
+  const natalTheme = PLANET_PLAIN[natal.name] || 'личные особенности';
+  const aspectMeaning = ASPECT_PLAIN[aspect.name] || 'взаимодействие двух жизненных тем';
+  const tone = ['Квадрат', 'Оппозиция'].includes(aspect.name)
+    ? 'Это может ощущаться как необходимость пересмотреть привычный подход и найти более устойчивый баланс.'
+    : ['Трин', 'Секстиль'].includes(aspect.name)
+      ? 'Это можно использовать как возможность осознанно поддержать уже знакомый ресурс или начать небольшой полезный шаг.'
+      : 'Попробуй заметить, как эти две темы проявляются одновременно, и не торопись с окончательными выводами.';
+  return 'Текущая планета ' + transit.name + ' затрагивает ' + transitTheme + ' и образует аспект «' + aspect.name + '» с твоей натальной планетой ' + natal.name + ', связанной с темой «' + natalTheme + '». В астрологической символике ' + aspectMeaning + '. ' + tone;
+}
 function buildNatalReport(chart) {
  const byName=Object.fromEntries(chart.planets.map(p=>[p.name,p])), sun=byName['Солнце'], moon=byName['Луна'];
  const bigThree=[
@@ -168,6 +192,9 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
   const [error, setError] = useState('');
   const [chart, setChart] = useState(null);
   const [reportUnlocked, setReportUnlocked] = useState(false);
+  const [transits, setTransits] = useState(null);
+  const [transitsLoading, setTransitsLoading] = useState(false);
+  const [transitsError, setTransitsError] = useState('');
 
   const searchPlace = async () => {
     if (placeQuery.trim().length < 2) {
@@ -259,6 +286,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         name: PLANET_NAMES[planet.key] || planet.label || planet.key,
         sign: SIGN_NAMES[planet.Sign?.key] || planet.Sign?.label || '—',
         degree: formatDegree(planet.ChartPosition?.Ecliptic?.DecimalDegrees || 0),
+        longitude: Number(planet.ChartPosition?.Ecliptic?.DecimalDegrees || 0),
         house: !timeUnknown && !highLatitude ? (planet.House?.id || null) : null,
         retrograde: Boolean(planet.isRetrograde),
       }));
@@ -288,15 +316,53 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         city: location.displayName || location.name,
         timezone: origin.timezone?.name || 'часовой пояс определён по координатам',
         birthDate, birthTime: timeUnknown ? null : birthTime,
-        timeUnknown, highLatitude,
+        timeUnknown, highLatitude, latitude: location.latitude, longitude: location.longitude,
       });
       setReportUnlocked(false);
+      setTransits(null);
+      setTransitsError('');
     } catch (calculationError) {
       console.error('LUNORA natal chart:', calculationError);
       setError(calculationError.message || 'Не удалось рассчитать натальную карту.');
     } finally {
       setCalculating(false);
     }
+  };
+
+  const calculateCurrentTransits = () => {
+    if (!Number.isFinite(chart?.latitude) || !Number.isFinite(chart.longitude)) {
+      setTransitsError('Не хватает координат места рождения. Пересчитай натальную карту.');
+      return;
+    }
+    setTransitsLoading(true);
+    setTransitsError('');
+    try {
+      const clock = getLocalClock(chart.timezone);
+      const origin = new Origin({ year: clock.year, month: clock.month - 1, date: clock.date, hour: clock.hour, minute: clock.minute, latitude: chart.latitude, longitude: chart.longitude });
+      const horoscope = new Horoscope({ origin, houseSystem: 'whole-sign', zodiac: 'tropical', aspectTypes: ['major'], aspectPoints: ['bodies'], aspectWithPoints: ['bodies'], language: 'en' });
+      const currentPlanets = (horoscope.CelestialBodies?.all || []).map((planet) => ({
+        key: planet.key, name: PLANET_NAMES[planet.key] || planet.label || planet.key,
+        sign: SIGN_NAMES[planet.Sign?.key] || planet.Sign?.label || '—',
+        longitude: Number(planet.ChartPosition?.Ecliptic?.DecimalDegrees), retrograde: Boolean(planet.isRetrograde),
+      })).filter((planet) => Number.isFinite(planet.longitude) && PLANET_PLAIN[planet.name]);
+      if (!currentPlanets.length) throw new Error('Не удалось получить текущие положения планет. Попробуй ещё раз.');
+      const natalPlanets = chart.planets.filter((planet) => Number.isFinite(planet.longitude) && PLANET_PLAIN[planet.name] && !(chart.timeUnknown && planet.name === 'Луна'));
+      const found = [];
+      currentPlanets.forEach((transit) => natalPlanets.forEach((natal) => {
+        let distance = Math.abs(transit.longitude - natal.longitude) % 360;
+        if (distance > 180) distance = 360 - distance;
+        TRANSIT_ASPECTS.forEach((aspect) => {
+          const orb = Math.abs(distance - aspect.angle);
+          if (orb <= aspect.orb) found.push({ id: transit.key + '-' + natal.key + '-' + aspect.name, transit, natal, name: aspect.name, orb: Number(orb.toFixed(2)) });
+        });
+      }));
+      found.sort((first, second) => first.orb - second.orb);
+      const localDate = new Intl.DateTimeFormat('ru-RU', { timeZone: chart.timezone, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      setTransits({ date: localDate, currentPlanets, aspects: found.slice(0, 12), total: found.length });
+    } catch (calculationError) {
+      console.error('LUNORA transits:', calculationError);
+      setTransitsError(calculationError.message || 'Не удалось рассчитать транзиты.');
+    } finally { setTransitsLoading(false); }
   };
 
   return <main className="content-page astro-page astro-natal-page">
@@ -342,6 +408,19 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       </section>
       {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты рассчитаны для условного местного полудня; Луна и планеты рядом с границей знака могут иметь другое положение. Асцендент и дома не отображаются.</div>}
       {chart.highLatitude && <div className="astro-result-warning">Широта места рождения выше 60°. Система Плацидуса в таких широтах может давать нестабильные дома, поэтому дома не показываются.</div>}
+      <section className="astro-transits-card">
+        <div className="astro-transits-heading"><span className="eyebrow">LUNORA · ASTRO TRANSITS</span><h3>Небо сегодня и твоя карта</h3><p>Сравним текущие положения планет с натальными позициями и покажем активные мажорные аспекты.</p></div>
+        <button type="button" className="astro-transits-button" onClick={calculateCurrentTransits} disabled={transitsLoading}><Sparkles size={16}/>{transitsLoading ? 'Рассчитываем транзиты…' : transits ? 'Обновить транзиты' : 'Рассчитать мои транзиты'}</button>
+        {transitsError && <p className="astro-form-error" role="alert">{transitsError}</p>}
+        {transits && <div className="astro-transits-results">
+          <div className="astro-transits-date">РАСЧЁТ НА {transits.date.toLocaleUpperCase()} · {transits.currentPlanets.length} ПЛАНЕТ</div>
+          {transits.aspects.length ? <><p className="astro-transits-summary">Найдено активных аспектов: {transits.total}. Показаны самые точные.</p>
+            {transits.aspects.map((item) => <article className="astro-transit-item" key={item.id}><div className="astro-transit-meta"><b>{item.transit.name}</b><span>{item.transit.sign}{item.transit.retrograde ? ' · ℞' : ''}</span><i>{item.name}</i><b>{item.natal.name}</b><small>орбис {item.orb.toFixed(2)}°</small></div><p>{getTransitInterpretation(item.transit, item.natal, item)}</p></article>)}
+          </> : <p className="astro-transits-empty">На момент расчёта не найдено точных мажорных аспектов в выбранных орбисах. Обнови транзиты позже — положения планет меняются.</p>}
+          {chart.timeUnknown && <p className="astro-report-caveat">Время рождения неизвестно: аспектов к натальной Луне нет в расчёте, поскольку её положение может быть неточным.</p>}
+          <small className="astro-transits-disclaimer">Транзиты — символический астрологический инструмент для саморефлексии, а не научный прогноз или основание для финансовых, медицинских и других важных решений.</small>
+        </div>}
+      </section>
       <section className="astro-result-section">
         <h3>Положения планет</h3>
         <div className="astro-planet-positions">

@@ -447,6 +447,14 @@ const server = createServer(async (req, res) => {
             return send(res, 409, { error: 'Платёж за этот уровень ещё не подтверждён или уже использован.' });
           }
           paymentTransactionId = payment.rows[0].id;
+          const previousClaim = await client.query(
+            'SELECT claim_token FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1',
+            [paymentTransactionId],
+          );
+          if (previousClaim.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Этот платёж уже использован для расклада.' });
+          }
           const paidCredit = await client.query(
             `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
              WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
@@ -932,7 +940,7 @@ const server = createServer(async (req, res) => {
       } else if (isAdmin) {
         saved = await saveReading(user.id, normalizedReading);
       } else {
-        if (typeof body.claimToken !== 'string' || body.claimToken.length > 64) {
+        if (typeof body.claimToken !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.claimToken)) {
           return send(res, 403, { error: 'Сначала активируй расклад через подтверждённый кредит или платёж.' });
         }
         const client = await pool.connect();

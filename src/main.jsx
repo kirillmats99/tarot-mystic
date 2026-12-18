@@ -14,7 +14,7 @@ import MyPeople from './MyPeople.jsx';
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
 async function shareLunoraContent(title, text) {
-  const fullText = title + '\\n\\n' + text + '\\n\\nLUNORA · Your Personal Cosmos';
+  const fullText = title + '\n\n' + text + '\n\nLUNORA · Your Personal Cosmos';
   const shareUrl = 'https://t.me/share/url?' + new URLSearchParams({ url: window.location.href, text: fullText });
   if (navigator.share) {
     try { await navigator.share({ title, text: fullText, url: window.location.href }); return; }
@@ -847,7 +847,7 @@ function App() {
         <h3>{activeReading.cards.slice(0,3).map(card=>card.name).join(' · ')}</h3>
         <p>{getReadingSummary(activeReading).theme}</p>
         <div className="lunora-share-footer">Символическая подсказка для самоанализа</div>
-        <button className="lunora-share-button" onClick={()=>shareLunoraContent('Мой расклад в LUNORA',activeReading.title+'\\n'+activeReading.cards.map((card,index)=>(positions[index]||('Карта '+(index+1)))+': '+card.name).join('\\n')+'\\n\\n'+getReadingSummary(activeReading).theme+'\\nСовет: '+getReadingSummary(activeReading).advice)}>
+        <button className="lunora-share-button" onClick={()=>shareLunoraContent('Мой расклад в LUNORA',activeReading.title+'\n'+activeReading.cards.map((card,index)=>(positions[index]||('Карта '+(index+1)))+': '+card.name).join('\n')+'\n\n'+getReadingSummary(activeReading).theme+'\nСовет: '+getReadingSummary(activeReading).advice)}>
           <Share2 size={16}/> Поделиться результатом
         </button>
       </section>

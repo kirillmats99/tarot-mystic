@@ -175,7 +175,7 @@ export default function AstroNatalChart({ onBack }) {
         <label className={timeUnknown ? 'is-muted' : ''}>Время рождения<input type="time" value={birthTime} disabled={timeUnknown} onChange={(event) => setBirthTime(event.target.value)}/></label>
         <label className="astro-unknown-time"><input type="checkbox" checked={timeUnknown} onChange={(event) => { setTimeUnknown(event.target.checked); if (event.target.checked) setBirthTime(''); }}/> Точное время неизвестно</label>
         <div className="astro-place-search">
-          <label>Город и страна рождения<input type="text" value={placeQuery} onChange={(event) => { setPlaceQuery(event.target.value); setLocation(null); }} placeholder="Например, Amsterdam, Netherlands" maxLength={120}/></label>
+          <label>Город и страна рождения<input type="text" value={placeQuery} onChange={(event) => { setPlaceQuery(event.target.value); setLocation(null); setLocations([]); }} placeholder="Например, Amsterdam, Netherlands" maxLength={120}/></label>
           <button type="button" onClick={searchPlace} disabled={searching}><Search size={16}/>{searching ? 'Ищем…' : 'Найти город'}</button>
         </div>
         {locations.length > 0 && <div className="astro-location-results">

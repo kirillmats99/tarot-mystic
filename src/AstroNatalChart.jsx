@@ -330,7 +330,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
   };
 
   const calculateCurrentTransits = () => {
-    if (!chart?.latitude || !Number.isFinite(chart.longitude)) {
+    if (!Number.isFinite(chart?.latitude) || !Number.isFinite(chart.longitude)) {
       setTransitsError('Не хватает координат места рождения. Пересчитай натальную карту.');
       return;
     }

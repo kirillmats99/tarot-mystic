@@ -58,3 +58,17 @@ export function saveMoodEntries(entries, storage = globalThis.localStorage) {
   try { if (!storage) return false; storage.setItem(MOOD_STORAGE_KEY, JSON.stringify(normalizeMoodEntries(entries))); return true; }
   catch { return false; }
 }
+/** Summarize the last 30 local calendar days without assigning clinical meaning. */
+export function getMoodInsights(entries, today = new Date()) {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 29, 12);
+  const startKey = getLocalDateKey(start);
+  const endKey = getLocalDateKey(end);
+  const recent = normalizeMoodEntries(entries).filter((entry) => entry.date >= startKey && entry.date <= endKey);
+  const counts = MOOD_OPTIONS.map((mood) => ({
+    ...mood,
+    count: recent.filter((entry) => entry.mood === mood.id).length,
+  }));
+  const dominant = counts.reduce((best, item) => item.count > (best?.count || 0) ? item : best, null);
+  return { recordedDays: recent.length, dominantMood: dominant?.count ? dominant.id : null, counts };
+}

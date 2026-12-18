@@ -224,6 +224,7 @@ function App() {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [readingTier, setReadingTier] = useState(50);
+  const [readingClaimToken, setReadingClaimToken] = useState('');
 
   useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
 
@@ -417,6 +418,7 @@ function App() {
           body: JSON.stringify({
             initData: telegramInitData,
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+            claimToken: reading.spread === 'daily' ? undefined : readingClaimToken,
             reading: {
               spreadId: reading.spread,
               title: reading.title,
@@ -439,6 +441,7 @@ function App() {
             }
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
             setActiveReading(saved.reading);
+            setReadingClaimToken('');
             fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
@@ -563,11 +566,12 @@ function App() {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: telegramInitData }),
+          body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier }),
         });
         const used = await useResponse.json().catch(() => ({}));
-        if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
+        if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
         setCreditBalance(used.balance || 0);
+        setReadingClaimToken(used.claimToken);
         makeDeck();
         setPaymentLoading(false);
         return;
@@ -586,10 +590,12 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят Telegram, но подтверждение ещё обрабатывается. Открой приложение чуть позже — кредит появится автоматически.');
-          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, preferPaidCredit: true }) });
+          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, preferPaidCredit: true, paymentPayload: invoice.payload }) });
           const used = await useResponse.json().catch(() => ({}));
-          if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
-          setCreditBalance(used.balance || 0); makeDeck();
+          if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
+          setCreditBalance(used.balance || 0);
+          setReadingClaimToken(used.claimToken);
+          makeDeck();
         } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
         finally { setPaymentLoading(false); }
       });

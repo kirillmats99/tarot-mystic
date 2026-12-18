@@ -106,7 +106,54 @@ function buildNatalReport(chart) {
  const planetReadings=chart.planets.filter(p=>PLANET_PLAIN[p.name]).map(p=>({title:p.name+' в знаке '+p.sign,text:'В астрологической символике '+p.name.toLowerCase()+' отвечает за '+PLANET_PLAIN[p.name]+'. Положение в '+p.sign+' окрашивает эту сферу качествами: '+(SIGN_PLAIN[p.sign]||'индивидуальным способом проявления')+'. Это может быть заметно в твоих решениях и привычках; используй описание как повод проверить, что действительно откликается.',house:p.house}));
  const houseReadings=chart.houses.map(h=>({title:h.number+' дом в знаке '+h.sign,text:'Эта область связана с темой «'+HOUSE_PLAIN[h.number]+'». Знак '+h.sign+' добавляет к ней качества: '+SIGN_PLAIN[h.sign]+'. Посмотри, как это проявляется в реальных обстоятельствах.'}));
  const aspects=chart.aspects.slice(0,12).map(a=>({title:a.first+' — '+a.second+': '+a.name,text:'Связь между этими планетами описывается как '+(ASPECT_PLAIN[a.name]||'взаимодействие двух жизненных функций')+'. Орбис '+a.orb+'°. В повседневности это может ощущаться как сочетание двух мотивов; важно не воспринимать аспект как неизбежное событие.'}));
- return {bigThree,planetReadings,houseReadings,aspects,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
+ const planet=(name)=>byName[name]||null;
+ const house=(number)=>chart.houses.find(item=>item.number===number)||null;
+ const aspect=(first,second)=>chart.aspects.find(item=>(item.first===first&&item.second===second)||(item.first===second&&item.second===first));
+ const aspectLine=(first,second)=>{
+  const found=aspect(first,second);
+  return found ? first+' и '+second+' образуют аспект '+found.name.toLowerCase()+'. В символическом прочтении это '+(ASPECT_PLAIN[found.name]||'связь двух жизненных тем')+'.' : '';
+ };
+ const placement=(name,area)=>{const p=planet(name);return p?name+' в '+p.sign+' связывает тему «'+area+'» с качествами '+(SIGN_PLAIN[p.sign]||'этого знака')+'.': ''};
+ const loveParts=[
+  placement('Венера','симпатии, близость и ценности'),
+  placement('Марс','инициатива, желание и способ проявлять интерес'),
+  placement('Луна','эмоциональная безопасность и потребность в заботе'),
+  house(5)?'5 дом в '+house(5).sign+' описывает романтику и самовыражение через '+SIGN_PLAIN[house(5).sign]+'.':'',
+  house(7)?'7 дом в '+house(7).sign+' показывает символический стиль партнёрства: '+SIGN_PLAIN[house(7).sign]+'.':'',
+  aspectLine('Венера','Марс'),aspectLine('Венера','Луна')
+ ].filter(Boolean);
+ const moneyParts=[
+  placement('Юпитер','рост, возможности и расширение'),
+  placement('Сатурн','структура, дисциплина и долгосрочная устойчивость'),
+  house(2)?'2 дом в '+house(2).sign+' связывает личные ресурсы и ценности с качествами '+SIGN_PLAIN[house(2).sign]+'.':'',
+  house(6)?'6 дом в '+house(6).sign+' описывает повседневную работу и навыки через '+SIGN_PLAIN[house(6).sign]+'.':'',
+  house(10)?'10 дом в '+house(10).sign+' добавляет к теме карьеры качества '+SIGN_PLAIN[house(10).sign]+'.':'',
+  chart.midheaven?'Средина неба в '+chart.midheaven.sign+' — символический акцент на том, как ты хочешь проявляться в профессии: '+SIGN_PLAIN[chart.midheaven.sign]+'.':'',
+  aspectLine('Юпитер','Сатурн')
+ ].filter(Boolean);
+ const purposeParts=[
+  sun?'Солнце в '+sun.sign+' связывает ощущение своего пути с темами '+SIGN_PLAIN[sun.sign]+'.':'',
+  chart.midheaven?'Средина неба в '+chart.midheaven.sign+' добавляет профессиональному направлению оттенок '+SIGN_PLAIN[chart.midheaven.sign]+'.':'',
+  placement('Юпитер','обучение, мировоззрение и рост'),
+  placement('Сатурн','ответственность и то, что строится постепенно'),
+  house(9)?'9 дом в '+house(9).sign+' описывает поиск смысла и обучение через '+SIGN_PLAIN[house(9).sign]+'.':'',
+  house(10)?'10 дом в '+house(10).sign+' добавляет к общественной роли качества '+SIGN_PLAIN[house(10).sign]+'.':''
+ ].filter(Boolean);
+ const strengthParts=[
+  sun?'Солнце в '+sun.sign+' может подсвечивать ресурс '+SIGN_PLAIN[sun.sign]+'.':'',
+  moon?'Луна в '+moon.sign+' может быть эмоциональным ресурсом через '+SIGN_PLAIN[moon.sign]+'.':'',
+  planet('Меркурий')?'Меркурий в '+planet('Меркурий').sign+' поддерживает стиль мышления и общения, связанный с '+SIGN_PLAIN[planet('Меркурий').sign]+'.':'',
+  planet('Марс')?'Марс в '+planet('Марс').sign+' описывает способ мобилизовать энергию: '+SIGN_PLAIN[planet('Марс').sign]+'.':'',
+  chart.aspects.filter(x=>['Трин','Секстиль'].includes(x.name)).slice(0,3).map(x=>x.first+' и '+x.second+': '+ASPECT_PLAIN[x.name]+'.'),
+  planet('Юпитер')?'Юпитер в '+planet('Юпитер').sign+' может указывать на способы расширять возможности через '+SIGN_PLAIN[planet('Юпитер').sign]+'.':''
+ ].flat().filter(Boolean);
+ const deepSections=[
+  {id:'love',title:'Любовь и отношения',intro:'Этот раздел описывает символические предпочтения в близости и партнёрстве. Он не определяет совместимость с конкретным человеком и не предсказывает поведение партнёра.',items:loveParts,questions:['Какие проявления заботы помогают тебе чувствовать взаимность?','Где важно прямо говорить о желаниях и личных границах?']},
+  {id:'career',title:'Деньги и карьера',intro:'Астрологические показатели здесь — темы для самоанализа, а не финансовый прогноз или обещание дохода. Решения о работе и деньгах лучше проверять фактами.',items:moneyParts,questions:['Какие навыки можно превратить в измеримый результат?','Какой небольшой профессиональный шаг можно проверить на практике?']},
+  {id:'purpose',title:'Предназначение и направление',intro:'Вместо одной заранее заданной миссии карта помогает рассмотреть темы, в которых может быть больше смысла, интереса и желания развиваться.',items:purposeParts,questions:['Какая деятельность одновременно даёт интерес и ощущение пользы?','Что ты хотел(а) бы постепенно построить своими решениями?']},
+  {id:'strengths',title:'Сильные стороны и таланты',intro:'Это возможные ресурсы, которые можно развивать опытом и практикой. Ни один показатель не гарантирует талант без обучения и действий.',items:strengthParts,questions:['Какой из этих ресурсов уже проявляется в реальной жизни?','В какой ситуации ты можешь применить его на этой неделе?']}
+ ];
+ return {bigThree,planetReadings,houseReadings,aspects,deepSections,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
 }
 
 export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false }) {
@@ -324,6 +371,12 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         {(() => { const report=buildNatalReport(chart); return <>
           <p className="astro-report-intro">Это символическое прочтение рассчитанных положений, а не научный диагноз и не предсказание судьбы. Оставь то, что помогает лучше понять себя.</p>
           <h4>Твоя основа</h4>{report.bigThree.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}
+          <h4>Глубокие разделы твоей карты</h4>
+          <div className="astro-deep-sections">{report.deepSections.map(section=><article className="astro-deep-card" key={section.id}>
+            <h5>{section.title}</h5><p className="astro-deep-intro">{section.intro}</p>
+            {section.items.length ? section.items.map((item,index)=><p className="astro-deep-item" key={index}>{item}</p>) : <p className="astro-deep-item">Для этого раздела в карте недостаточно рассчитанных показателей.</p>}
+            <div className="astro-deep-questions"><b>Вопросы для себя</b><ul>{section.questions.map(q=><li key={q}>{q}</li>)}</ul></div>
+          </article>)}</div>
           <h4>Планеты и твои жизненные темы</h4>{report.planetReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p>{x.house&&<small>Планета находится в {x.house} доме — тема: {HOUSE_PLAIN[x.house]}.</small>}</article>)}
           {report.houseReadings.length>0&&<><h4>Дома натальной карты</h4>{report.houseReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
           {report.aspects.length>0&&<><h4>Связи между планетами</h4>{report.aspects.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}

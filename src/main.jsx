@@ -388,7 +388,7 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
-  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
+  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
     if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
@@ -562,15 +562,18 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      if (creditBalance > 0 && readingTier === 50) {
+      const useStandardCredit = creditBalance > 0 && readingTier === 50;
+      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
+      if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier }),
+          body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, ...(useSubscriptionDeep ? { useSubscriptionDaily: true } : {}) }),
         });
         const used = await useResponse.json().catch(() => ({}));
         if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
         setCreditBalance(used.balance || 0);
+        if (useSubscriptionDeep) setSubscription((current) => current ? { ...current, dailyAvailable: false } : current);
         setReadingClaimToken(used.claimToken);
         makeDeck();
         setPaymentLoading(false);

@@ -1,0 +1,124 @@
+/* LUNORA unified interface layer — intentionally loaded after feature styles. */
+:root {
+  --lunora-bg: #0b1115;
+  --lunora-surface: #111d22;
+  --lunora-surface-raised: #17272b;
+  --lunora-border: rgba(166, 190, 181, .17);
+  --lunora-text: #edf2ed;
+  --lunora-muted: #a7b6af;
+  --lunora-gold: #d8b77c;
+  --lunora-gold-soft: rgba(216, 183, 124, .12);
+  --lunora-radius-sm: 12px;
+  --lunora-radius-md: 17px;
+  --lunora-radius-lg: 23px;
+  --lunora-shadow: 0 14px 36px rgba(0, 0, 0, .18);
+  color-scheme: dark;
+  accent-color: var(--lunora-gold);
+}
+html { min-height: 100%; background: var(--lunora-bg); scroll-padding-top: 20px; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--lunora-bg);
+  color: var(--lunora-text);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#root { min-height: 100vh; }
+button, input, textarea, select { font: inherit; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--lunora-gold);
+  outline-offset: 3px;
+}
+::selection { color: #101714; background: #d8b77c; }
+.app-shell {
+  width: 100%;
+  max-width: 620px;
+  min-height: 100vh;
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(83,126,112,.22), transparent 47%),
+    radial-gradient(ellipse at 110% 42%, rgba(121,94,63,.08), transparent 35%),
+    linear-gradient(180deg, #0d171b 0%, #0b1115 48%, #0b1115 100%);
+}
+.topbar { min-height: 70px; }
+.content-page { padding-top: clamp(18px, 4vw, 28px); }
+.content-page h2, .astro-heading h2, .today-heading h2 {
+  text-wrap: balance;
+}
+.intro, .hero-copy, .content-page p, .today-card p {
+  text-wrap: pretty;
+}
+.hero, .question-panel, .payment-panel, .interpretation, .journal-note-panel,
+.journal-insights, .astro-natal-form, .astro-map-card, .astro-chart-summary,
+.astro-result-section, .astro-report-offer, .astro-full-report,
+.astro-compat-summary, .wheel-tasks, .wheel-rewards, .streak-calendar,
+.streak-milestones, .referral-link-panel, .today-card, .moon-current-card,
+.moon-month-panel, .my-people-form {
+  border-radius: var(--lunora-radius-lg);
+}
+.spread-card, .history-item, .quick-card, .result-card, .offer-card,
+.bundle-card, .plus-card, .astro-detail, .astro-deep-card, .my-person-card {
+  border-radius: var(--lunora-radius-md);
+}
+.primary-btn, .secondary-btn, .daily-free-btn, .back-link,
+.astro-calculate-button, .astro-report-buy, .my-people-toolbar button,
+.my-people-empty button {
+  min-height: 44px;
+  border-radius: var(--lunora-radius-sm);
+  transition: transform .18s ease, filter .18s ease, border-color .18s ease, background .18s ease;
+}
+.primary-btn:active, .secondary-btn:active, .daily-free-btn:active,
+.astro-calculate-button:active, .astro-report-buy:active {
+  transform: translateY(1px) scale(.99);
+}
+button:disabled { cursor: not-allowed; }
+input, textarea, select {
+  max-width: 100%;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+textarea, select {
+  border-radius: var(--lunora-radius-sm);
+}
+input::placeholder, textarea::placeholder { color: #81938b; opacity: 1; }
+textarea { resize: vertical; }
+.bottom-nav {
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.bottom-nav button { min-height: 48px; }
+.today-mood-option, .moon-day { touch-action: manipulation; }
+.today-mood-option { min-height: 72px; }
+.moon-day { min-height: 52px; }
+.moon-day:focus-visible, .today-mood-option:focus-visible {
+  outline: 2px solid var(--lunora-gold);
+  outline-offset: 2px;
+}
+.journal-note-panel textarea { min-height: 116px; }
+.astro-location-results button, .my-people-location-results button {
+  min-height: 42px;
+  border-radius: 11px;
+}
+@media (max-width: 380px) {
+  .app-shell { padding-left: 14px; padding-right: 14px; }
+  .hero { padding-left: 13px; padding-right: 13px; }
+  .content-page h2 { font-size: clamp(30px, 9vw, 36px); }
+  .bottom-nav button { min-width: 0; }
+  .bottom-nav button span { font-size: 8px; }
+}
+@media (min-width: 700px) {
+  .app-shell { box-shadow: 0 0 80px rgba(0,0,0,.24); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -11,6 +11,7 @@ import LunoraToday from './LunoraToday.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
 import { shareLunoraStory } from './shareCard.js';
+import './design-system.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 

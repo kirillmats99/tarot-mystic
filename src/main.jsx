@@ -4,6 +4,7 @@ import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, Rotat
 import './style.css';
 import './journal.css';
 import AdminPanel from './AdminPanel.jsx';
+import AstroExplorer from './AstroExplorer.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -493,6 +494,7 @@ function App() {
         <div className="section-heading"><span>ВАШЕ ПРОСТРАНСТВО</span><div className="heading-line"/></div>
         <div className="quick-grid">
           <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
+          <button className="quick-card astro-quick-card" onClick={()=>setPage('astro')}><span className="quick-icon"><Orbit size={23}/></span><b>LUNORA ASTRO</b><small>Исследуй планеты и космос</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
@@ -502,6 +504,8 @@ function App() {
         </div>
       </section>
     </main>}
+
+    {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')}/>}
 
     {page === 'spreads' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>

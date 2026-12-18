@@ -1,0 +1,29 @@
+.cosmic-timeline-page { padding-bottom: 34px; }
+.cosmic-timeline-heading { text-align: center; padding: 18px 4px 20px; }
+.cosmic-timeline-emblem { width: 76px; height: 76px; margin: 20px auto 15px; display: grid; place-items: center; border: 1px solid rgba(211,181,125,.36); border-radius: 50%; color: #d7bd8a; background: radial-gradient(circle, rgba(201,169,112,.14), rgba(20,16,24,.12) 68%); box-shadow: 0 0 38px rgba(201,169,112,.09); }
+.cosmic-timeline-heading h2 { margin: 0; font-family: var(--font-display, Georgia, serif); font-size: clamp(29px, 8vw, 39px); line-height: 1.12; }
+.cosmic-timeline-heading h2 span { color: #d4b77f; }
+.cosmic-timeline-heading > p { max-width: 330px; margin: 12px auto 0; color: var(--text-muted, #aaa1a9); font-size: 13px; line-height: 1.65; }
+.cosmic-timeline-total { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; color: #d7bd8a; font-size: 11px; letter-spacing: .04em; }
+.cosmic-timeline-filters { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 15px; scrollbar-width: none; }
+.cosmic-timeline-filters::-webkit-scrollbar { display: none; }
+.cosmic-timeline-filters button { flex: 0 0 auto; border: 1px solid rgba(211,181,125,.2); border-radius: 99px; padding: 8px 13px; background: rgba(255,255,255,.025); color: var(--text-muted, #aaa1a9); font: inherit; font-size: 11px; }
+.cosmic-timeline-filters button.active { border-color: rgba(211,181,125,.65); background: rgba(211,181,125,.12); color: #ead7ad; }
+.cosmic-timeline-list { position: relative; padding: 5px 0 5px 17px; }
+.cosmic-timeline-list::before { content: ''; position: absolute; top: 17px; bottom: 20px; left: 31px; width: 1px; background: linear-gradient(to bottom, rgba(211,181,125,.65), rgba(211,181,125,.08)); }
+.cosmic-timeline-event { position: relative; display: flex; gap: 15px; padding: 13px 0 19px; }
+.cosmic-timeline-marker { z-index: 1; flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(211,181,125,.35); border-radius: 50%; background: #17131b; color: #d9bf8d; }
+.timeline-mood .cosmic-timeline-marker { color: #b8c8ae; border-color: rgba(184,200,174,.4); }
+.timeline-reading .cosmic-timeline-marker { color: #d8b8a8; }
+.timeline-ritual .cosmic-timeline-marker { color: #b9b8dc; border-color: rgba(185,184,220,.4); }
+.cosmic-timeline-event-body { min-width: 0; flex: 1; padding: 1px 14px 13px; border-bottom: 1px solid rgba(255,255,255,.065); }
+.cosmic-timeline-event-body time { color: #bda77e; font-size: 10px; letter-spacing: .035em; text-transform: uppercase; }
+.cosmic-timeline-event-body h3 { margin: 6px 0 4px; color: var(--text-primary, #f3edf0); font-family: var(--font-display, Georgia, serif); font-size: 18px; font-weight: 500; line-height: 1.3; }
+.cosmic-timeline-event-body p { margin: 0; color: var(--text-muted, #aaa1a9); font-size: 12px; line-height: 1.5; }
+.cosmic-timeline-empty { margin: 10px 0; padding: 32px 20px; border: 1px solid rgba(211,181,125,.17); border-radius: 18px; background: rgba(255,255,255,.025); text-align: center; }
+.cosmic-timeline-empty > div { color: #d7bd8a; }
+.cosmic-timeline-empty h3 { margin: 13px 0 7px; font-family: var(--font-display, Georgia, serif); font-size: 20px; font-weight: 500; }
+.cosmic-timeline-empty p { margin: 0 auto; max-width: 290px; color: var(--text-muted, #aaa1a9); font-size: 12px; line-height: 1.6; }
+.cosmic-timeline-privacy { margin: 18px 3px 0; color: var(--text-muted, #aaa1a9); font-size: 10px; line-height: 1.6; text-align: center; opacity: .8; }
+@media (max-width: 360px) { .cosmic-timeline-heading h2 { font-size: 28px; } .cosmic-timeline-filters { gap: 5px; } .cosmic-timeline-filters button { padding: 7px 10px; } }
+@media (prefers-reduced-motion: reduce) { .cosmic-timeline-page * { scroll-behavior: auto !important; } }

@@ -17,24 +17,61 @@ export function searchBirthPlaces(query) {
     if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
     lastGeocodeAt = Date.now();
 
-    const url = new URL('https://nominatim.openstreetmap.org/search');
-    url.searchParams.set('format', 'jsonv2');
-    url.searchParams.set('addressdetails', '1');
-    url.searchParams.set('limit', '5');
-    url.searchParams.set('q', normalized);
+    let payload = null;
+    let primaryError = null;
 
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'LUNORA-Astro/1.0 (+https://lunora-xo8q.onrender.com)',
-        'Referer': 'https://lunora-xo8q.onrender.com/',
-        'Accept-Language': 'ru,en',
-      },
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!response.ok) throw new Error('Сервис поиска городов временно недоступен.');
+    // Primary provider: Nominatim. Keep requests serialized and identify the app.
+    try {
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('addressdetails', '1');
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('q', normalized);
 
-    const payload = await response.json();
-    const locations = (Array.isArray(payload) ? payload : [])
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'LUNORA-Astro/1.0 (birth chart city lookup; https://lunora-xo8q.onrender.com)',
+        },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!response.ok) throw new Error(`Nominatim HTTP ${response.status}`);
+      payload = await response.json();
+    } catch (error) {
+      primaryError = error;
+      console.warn('Nominatim geocoding unavailable; trying Photon:', error.message);
+    }
+
+    // Free OpenStreetMap-based fallback. This prevents a temporary Nominatim
+    // outage or rate limit from breaking the birth-chart flow.
+    if (!Array.isArray(payload)) {
+      const fallbackUrl = new URL('https://photon.komoot.io/api/');
+      fallbackUrl.searchParams.set('q', normalized);
+      fallbackUrl.searchParams.set('limit', '5');
+      fallbackUrl.searchParams.set('lang', 'ru');
+      const response = await fetch(fallbackUrl, {
+        headers: { 'User-Agent': 'LUNORA-Astro/1.0 (birth chart city lookup)' },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!response.ok) {
+        throw new Error(`Geocoding providers unavailable (Nominatim: ${primaryError?.message || 'no results'}; Photon HTTP ${response.status})`);
+      }
+      const photon = await response.json();
+      payload = (Array.isArray(photon.features) ? photon.features : []).map((feature) => {
+        const properties = feature.properties || {};
+        const coordinates = feature.geometry?.coordinates || [];
+        const name = properties.name || properties.city || properties.town || properties.village || properties.state || '';
+        const context = [properties.city, properties.state, properties.country]
+          .filter((part, index, values) => part && values.indexOf(part) === index && part !== name);
+        return {
+          name,
+          display_name: [name, ...context].filter(Boolean).join(', '),
+          lat: coordinates[1],
+          lon: coordinates[0],
+        };
+      });
+    }
+
+    const locations = payload
       .map((item) => ({
         name: String(item.name || item.display_name || '').slice(0, 160),
         displayName: String(item.display_name || item.name || '').slice(0, 240),

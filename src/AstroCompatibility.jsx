@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Search, Sparkles, MapPin, Clock3, Heart, MessageCircle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Search, Sparkles, MapPin, Heart, ShieldCheck } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
 
@@ -12,13 +12,6 @@ const SIGN_NAMES = {
 const PLANETS = {
   sun:'Солнце',moon:'Луна',mercury:'Меркурий',venus:'Венера',mars:'Марс',
   jupiter:'Юпитер',saturn:'Сатурн',uranus:'Уран',neptune:'Нептун',pluto:'Плутон',
-};
-const SIGN_TRAITS = {
-  Овен:'инициативу и прямоту',Телец:'устойчивость и чувственность',Близнецы:'любознательность и общение',
-  Рак:'чуткость и потребность в безопасности',Лев:'щедрость и творческое самовыражение',
-  Дева:'внимание к деталям и практичность',Весы:'диалог и стремление к гармонии',
-  Скорпион:'глубину и интенсивность',Стрелец:'свободу и поиск нового',Козерог:'ответственность и последовательность',
-  Водолей:'независимость и оригинальность',Рыбы:'воображение и эмпатию',
 };
 const ELEMENT = {
   Овен:'Огонь',Лев:'Огонь',Стрелец:'Огонь',Телец:'Земля',Дева:'Земля',Козерог:'Земля',
@@ -93,15 +86,7 @@ function elementText(a,b) {
   };
   return notes[pair]||'Различия темпераментов могут стать ресурсом, если обсуждать ожидания открыто.';
 }
-function sectionForAspect(x) {
-  if(['Луна'].includes(x.a)||['Луна'].includes(x.b)) return 'Эмоциональная близость';
-  if(['Венера','Марс'].includes(x.a)||['Венера','Марс'].includes(x.b)) return 'Притяжение и романтика';
-  if(['Меркурий'].includes(x.a)||['Меркурий'].includes(x.b)) return 'Общение и понимание';
-  if(['Сатурн'].includes(x.a)||['Сатурн'].includes(x.b)) return 'Устойчивость и границы';
-  if(['Юпитер'].includes(x.a)||['Юпитер'].includes(x.b)) return 'Рост и общие планы';
-  return 'Общий ритм пары';
-}
-function makeReport(a,b,aspects) {
+function makeReport(aspects) {
   const specs=[
     {title:'Эмоциональная близость',keys:['Луна'],intro:'Луна связана с привычными эмоциональными реакциями и ощущением безопасности.'},
     {title:'Притяжение и романтика',keys:['Венера','Марс'],intro:'Венера и Марс описывают символические темы симпатии, инициативы и проявления желаний.'},
@@ -159,7 +144,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
     }catch(e){setError(e.message||'Не удалось рассчитать совместимость.');}
     finally{setCalculating(false);}
   };
-  const report=useMemo(()=>pair?makeReport(pair.a,pair.b,pair.aspects):[],[pair]);
+  const report=useMemo(()=>pair?makeReport(pair.aspects):[],[pair]);
   const summary=useMemo(()=>{
     if(!pair)return null;
     const sunA=getPlanet(pair.a,'sun'),sunB=getPlanet(pair.b,'sun');
@@ -199,7 +184,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         {(pair.a.unknown||pair.b.unknown)&&<p className="astro-result-warning">Для одной или обеих карт время рождения неизвестно: положения рассчитаны на условный местный полдень. Луна и планеты рядом с границами знаков могут отличаться.</p>}
         {(pair.a.highLatitude||pair.b.highLatitude)&&<p className="astro-result-warning">Для одного из мест рождения широта выше 60°. Дома не используются в этом сравнении.</p>}
       </section>
-      <section className="astro-result-section"><h3>Краткий результат</h3>{summary.map((s,i)=><article className="astro-compat-insight" key={s.title}><b>{s.title}</b><p>{s.text}</p><small>{s.detail}</small></article>)}</section>
+      <section className="astro-result-section"><h3>Краткий результат</h3>{summary.map((s)=><article className="astro-compat-insight" key={s.title}><b>{s.title}</b><p>{s.text}</p><small>{s.detail}</small></article>)}</section>
       <section className="astro-result-section"><h3>Межкартные аспекты</h3><p className="astro-compat-muted">Это геометрические связи между долготами планет двух карт. Они описывают символические темы, а не гарантируют исход отношений.</p>
         {pair.aspects.length?<div className="astro-aspect-list">{pair.aspects.slice(0,unlocked?30:6).map((x,i)=><div key={x.a+x.b+x.name+i}><span>{x.a} (1) — {x.b} (2)</span><b>{x.name}</b><small>{x.orb}°</small></div>)}</div>:<p className="astro-compat-muted">В выбранном орбисе основных межкартных аспектов не найдено. Это не означает отсутствия совместимости.</p>}
       </section>

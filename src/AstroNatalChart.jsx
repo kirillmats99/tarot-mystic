@@ -82,7 +82,7 @@ export default function AstroNatalChart({ onBack }) {
 
     const [year, month, day] = birthDate.split('-').map(Number);
     const dateCheck = new Date(Date.UTC(year, month - 1, day));
-    if (dateCheck.getUTCFullYear() !== year || dateCheck.getUTCMonth() !== month - 1 || dateCheck.getUTCDate() !== day || year < 1) {
+    if (dateCheck.getUTCFullYear() !== year || dateCheck.getUTCMonth() !== month - 1 || dateCheck.getUTCDate() !== day || year < 1 || dateCheck.getTime() > Date.now()) {
       setError('Проверь дату рождения.');
       return;
     }

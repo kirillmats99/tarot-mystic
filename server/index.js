@@ -35,6 +35,7 @@ const STORY_IMAGE_MAX_ENTRIES = 200;
 const storyImages = new Map();
 const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60;
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
+const REMINDER_CRON_SECRET = process.env.REMINDER_CRON_SECRET;
 
 function verifyTelegramInitData(initData) {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN is not configured');
@@ -199,6 +200,75 @@ const server = createServer(async (req, res) => {
       'X-Content-Type-Options': 'nosniff'
     });
     return res.end(item.image);
+  }
+
+
+  if (req.method === 'POST' && url.pathname === '/api/reminders/dispatch') {
+    const authorization = String(req.headers.authorization || '');
+    const suppliedSecret = authorization.replace(/^Bearer\s+/i, '');
+    if (!REMINDER_CRON_SECRET || suppliedSecret !== REMINDER_CRON_SECRET) {
+      return send(res, 403, { error: 'Forbidden' });
+    }
+    try {
+      await deliverDueReminders();
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('Reminder dispatch failed:', error.message);
+      return send(res, 503, { error: 'Reminder dispatch failed' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/reminders') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        "SELECT reminder_enabled, to_char(reminder_time, 'HH24:MI') AS reminder_time, reminder_timezone FROM users WHERE telegram_id = $1",
+        [String(user.id)]
+      );
+      const row = result.rows[0] || {};
+      return send(res, 200, { ok: true, reminder: {
+        enabled: Boolean(row.reminder_enabled), time: row.reminder_time || '09:00', timezone: row.reminder_timezone || 'UTC'
+      }});
+    } catch (error) {
+      console.error('Reminder settings load failed:', error.message);
+      return send(res, 503, { error: 'Reminder settings are temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/reminders') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (typeof body.enabled !== 'boolean') return send(res, 400, { error: 'Invalid reminder setting' });
+      const time = typeof body.time === 'string' ? body.time : '09:00';
+      const timezone = typeof body.timezone === 'string' ? body.timezone : 'UTC';
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) || timezone.length > 80) return send(res, 400, { error: 'Invalid reminder time or timezone' });
+      try { new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(new Date()); }
+      catch { return send(res, 400, { error: 'Invalid timezone' }); }
+      const result = await pool.query(
+        `UPDATE users SET reminder_enabled = $2, reminder_time = $3::time, reminder_timezone = $4,
+          next_reminder_at = CASE WHEN $2 THEN
+            CASE WHEN (((NOW() AT TIME ZONE $4)::date + $3::time) AT TIME ZONE $4) <= NOW()
+              THEN ((((NOW() AT TIME ZONE $4)::date + 1) + $3::time) AT TIME ZONE $4)
+              ELSE (((NOW() AT TIME ZONE $4)::date + $3::time) AT TIME ZONE $4)
+            END
+          ELSE NULL END,
+          updated_at = NOW()
+         WHERE telegram_id = $1
+         RETURNING reminder_enabled, to_char(reminder_time, 'HH24:MI') AS reminder_time, reminder_timezone`,
+        [String(user.id), body.enabled, time, timezone]
+      );
+      const row = result.rows[0] || {};
+      return send(res, 200, { ok: true, reminder: {
+        enabled: Boolean(row.reminder_enabled), time: row.reminder_time || time, timezone: row.reminder_timezone || timezone
+      }});
+    } catch (error) {
+      console.error('Reminder settings save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить напоминание.' });
+    }
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/access') {
@@ -687,6 +757,48 @@ const server = createServer(async (req, res) => {
   return send(res, 404, { error: 'Not found' });
 });
 
+
+async function deliverDueReminders() {
+  if (!pool || !BOT_TOKEN) return;
+  const client = await pool.connect();
+  let due = [];
+  try {
+    await client.query('BEGIN');
+    const selected = await client.query(`SELECT telegram_id FROM users
+      WHERE reminder_enabled = TRUE AND next_reminder_at <= NOW()
+      ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
+    due = selected.rows;
+    for (const row of due) {
+      await client.query(`UPDATE users SET next_reminder_at =
+        ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
+        updated_at = NOW() WHERE telegram_id = $1`, [String(row.telegram_id)]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Reminder scheduler claim failed:', error.message);
+    return;
+  } finally { client.release(); }
+
+  for (const row of due) {
+    try {
+      const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: String(row.telegram_id),
+          text: 'Твой новый день уже начался ✨ Загляни в LUNORA: персональный гороскоп, лунный ритм и карта дня ждут тебя.',
+          reply_markup: { inline_keyboard: [[{ text: 'Открыть мой космос', web_app: { url: 'https://lunora-xo8q.onrender.com' } }]] }
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        if (result.error_code === 403) await pool.query('UPDATE users SET reminder_enabled = FALSE, next_reminder_at = NULL WHERE telegram_id = $1', [String(row.telegram_id)]);
+        console.warn('Telegram reminder delivery failed:', result.description || response.status);
+      }
+    } catch (error) { console.error('Telegram reminder delivery failed:', error.message); }
+  }
+}
+
 async function start() {
   if (databaseConfigured) {
     await initializeDatabase();
@@ -702,6 +814,11 @@ async function start() {
     } catch (error) {
       console.error('Telegram webhook setup failed:', error.message);
     }
+  }
+
+  if (pool && BOT_TOKEN) {
+    setInterval(() => { deliverDueReminders().catch(error => console.error('Reminder scheduler error:', error.message)); }, 60_000);
+    deliverDueReminders().catch(error => console.error('Reminder scheduler startup error:', error.message));
   }
 
   server.listen(PORT, '0.0.0.0', () => {

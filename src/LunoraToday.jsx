@@ -51,7 +51,7 @@ function getPersonalHoroscope(sign, date) {
  return { ...entry, ...theme };
 }
 
-export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile}) {
+export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -75,6 +75,16 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
     <small className="today-disclaimer">Символический прогноз по солнечному знаку, рассчитанному по дате рождения. Это не персональный транзитный расчёт и не предсказание неизбежных событий.</small>
    </article>
   </div>
+  <article className="today-card today-reminder-card">
+   <div className="today-card-kicker"><Sparkles size={15}/> РИТУАЛ КАЖДОГО ДНЯ</div>
+   <h3>{reminder.enabled ? 'Твоё напоминание включено' : 'Не пропускай свой момент'}</h3>
+   <p className="today-card-copy">{reminder.enabled ? 'LUNORA будет присылать тебе короткое приглашение вернуться в свой личный космос.' : 'Получай одно бережное сообщение в Telegram каждый день: гороскоп, лунный ритм и карта дня.'}</p>
+   <div className="today-reminder-controls">
+    <label className="today-reminder-time"><span>Время</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
+    <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить напоминание'}</span><ChevronRight size={16}/></button>
+   </div>
+   <small className="today-disclaimer">Время указано по часовому поясу устройства. Можно отключить в любой момент.</small>
+  </article>
   <button className="today-astro-link" onClick={onAstro}><span><Orbit size={19}/></span><span><b>Исследовать свою натальную карту</b><small>Планеты, знаки и личные астрологические символы</small></span><ChevronRight size={18}/></button>
  </section>;
 }

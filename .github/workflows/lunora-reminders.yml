@@ -1,0 +1,23 @@
+name: LUNORA daily reminders
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake API and deliver due reminders
+        env:
+          REMINDER_CRON_SECRET: ${{ secrets.REMINDER_CRON_SECRET }}
+        run: |
+          if [ -z "$REMINDER_CRON_SECRET" ]; then
+            echo "REMINDER_CRON_SECRET is not configured"
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $REMINDER_CRON_SECRET" \
+            https://lunora-api.onrender.com/api/reminders/dispatch

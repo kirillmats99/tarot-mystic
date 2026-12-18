@@ -9,6 +9,7 @@ import AdminPanel from './AdminPanel.jsx';
 import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
+import MyPeople from './MyPeople.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -685,6 +686,7 @@ function App() {
           <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
           <button className="quick-card astro-quick-card" onClick={()=>setPage('astro')}><span className="quick-icon"><Orbit size={23}/></span><b>LUNORA ASTRO</b><small>Исследуй планеты и космос</small></button>
           <button className="quick-card moon-calendar-quick-card" onClick={()=>setPage('moon')}><span className="quick-icon"><Moon size={23}/></span><b>Лунный календарь</b><small>Фазы, лунные дни и ритм месяца</small></button>
+          <button className="quick-card my-people-quick-card" onClick={()=>setPage('people')}><span className="quick-icon"><Users size={23}/></span><b>MY PEOPLE</b><small>Сохрани профили близких людей</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
@@ -696,6 +698,7 @@ function App() {
     </main>}
 
     {page === 'moon' && <MoonCalendar onBack={()=>setPage('home')}/>}
+    {page === 'people' && <MyPeople onBack={()=>setPage('home')} initData={telegramInitData}/> }
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 

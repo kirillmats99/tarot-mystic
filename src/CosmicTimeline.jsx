@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Sparkles, Moon, BookOpen, Heart, Orbit, CalendarDays, Clock3 } from 'lucide-react';
+import { ArrowLeft, Sparkles, Moon, BookOpen, Heart, Orbit, CalendarDays, Clock3, ChevronRight } from 'lucide-react';
 import { loadMoodEntries } from './moodJournal.js';
 import './cosmic-timeline.css';
 
@@ -22,7 +22,7 @@ const formatTime = (date) => new Intl.DateTimeFormat('ru-RU', {
   hour: '2-digit', minute: '2-digit'
 }).format(date);
 
-export default function CosmicTimeline({ onBack, historyItems = [], profile = null }) {
+export default function CosmicTimeline({ onBack, onOpenReading, historyItems = [], profile = null }) {
   const [filter, setFilter] = useState('all');
   const events = useMemo(() => {
     const items = [];
@@ -41,6 +41,7 @@ export default function CosmicTimeline({ onBack, historyItems = [], profile = nu
         id: 'reading-' + String(reading.id ?? items.length), type: 'reading', date,
         title: reading.title || 'Расклад Таро',
         detail: (reading.cards?.length || 0) + ' карт' + (reading.personalNote ? ' · есть личная заметка' : ''),
+        reading,
         icon: BookOpen
       });
     }
@@ -92,11 +93,20 @@ export default function CosmicTimeline({ onBack, historyItems = [], profile = nu
         const Icon = event.icon;
         return <article className={'cosmic-timeline-event timeline-' + event.type} key={event.id}>
           <div className="cosmic-timeline-marker"><Icon size={18}/></div>
-          <div className="cosmic-timeline-event-body">
-            <time dateTime={event.date.toISOString()}>{formatDate(event.date)}{event.type === 'reading' ? ' · ' + formatTime(event.date) : ''}</time>
-            <h3>{event.title}</h3>
-            {event.detail && <p>{event.detail}</p>}
-          </div>
+          {event.type === 'reading' && event.reading ? (
+            <button type="button" className="cosmic-timeline-event-body cosmic-timeline-event-open" onClick={() => onOpenReading?.(event.reading)} aria-label={'Открыть расклад: ' + event.title}>
+              <time dateTime={event.date.toISOString()}>{formatDate(event.date)} · {formatTime(event.date)}</time>
+              <h3>{event.title}</h3>
+              {event.detail && <p>{event.detail}</p>}
+              <span className="cosmic-timeline-open-label">Открыть расклад <ChevronRight size={14}/></span>
+            </button>
+          ) : (
+            <div className="cosmic-timeline-event-body">
+              <time dateTime={event.date.toISOString()}>{formatDate(event.date)}</time>
+              <h3>{event.title}</h3>
+              {event.detail && <p>{event.detail}</p>}
+            </div>
+          )}
         </article>;
       })}
     </section> : <section className="cosmic-timeline-empty">

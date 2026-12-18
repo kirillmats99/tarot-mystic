@@ -1,0 +1,49 @@
+export const MOOD_OPTIONS = [
+  { id: 'bright', label: 'Воодушевление', emoji: '☀️' },
+  { id: 'calm', label: 'Спокойствие', emoji: '🌿' },
+  { id: 'steady', label: 'Нейтрально', emoji: '🌙' },
+  { id: 'tired', label: 'Усталость', emoji: '☁️' },
+  { id: 'tense', label: 'Напряжение', emoji: '🌧️' },
+];
+export const MOOD_STORAGE_KEY = 'lunora-mood-journal-v1';
+const VALID_MOODS = new Set(MOOD_OPTIONS.map((mood) => mood.id));
+const RETENTION_DAYS = 90;
+
+export function getLocalDateKey(date = new Date()) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+export function normalizeMoodEntries(entries) {
+  if (!Array.isArray(entries)) return [];
+  const byDate = new Map();
+  for (const entry of entries) {
+    if (!entry || typeof entry.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) || !VALID_MOODS.has(entry.mood)) continue;
+    byDate.set(entry.date, { date: entry.date, mood: entry.mood });
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RETENTION_DAYS);
+}
+
+export function upsertMoodEntry(entries, mood, date = getLocalDateKey()) {
+  if (!VALID_MOODS.has(mood)) throw new TypeError('Unknown mood');
+  if (typeof date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError('Invalid date');
+  return normalizeMoodEntries([{ date, mood }, ...normalizeMoodEntries(entries).filter((entry) => entry.date !== date)]);
+}
+
+export function getMoodWeek(entries, today = new Date()) {
+  const byDate = new Map(normalizeMoodEntries(entries).map((entry) => [entry.date, entry.mood]));
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (6 - index));
+    const key = getLocalDateKey(date);
+    return { date: key, label: date.toLocaleDateString('ru-RU', { weekday: 'short' }).replace('.', ''), mood: byDate.get(key) || null };
+  });
+}
+
+export function loadMoodEntries(storage = globalThis.localStorage) {
+  try { return storage ? normalizeMoodEntries(JSON.parse(storage.getItem(MOOD_STORAGE_KEY) || '[]')) : []; }
+  catch { return []; }
+}
+
+export function saveMoodEntries(entries, storage = globalThis.localStorage) {
+  try { if (!storage) return false; storage.setItem(MOOD_STORAGE_KEY, JSON.stringify(normalizeMoodEntries(entries))); return true; }
+  catch { return false; }
+}

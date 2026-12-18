@@ -13,6 +13,19 @@ const PRODUCTS = {
   mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · один расклад каждый день', amount: 299, subscriptionPeriod: 2592000, subscription: true },
 };
 
+export function getPaymentCatalog() {
+  return Object.entries(PRODUCTS).map(([code, product]) => ({
+    code,
+    title: product.title,
+    description: product.description,
+    amount: product.amount,
+    currency: 'XTR',
+    paymentMethods: ['telegram_stars'],
+    billingType: product.subscription ? 'recurring' : 'one_time',
+    ...(product.subscriptionPeriod ? { subscriptionPeriod: product.subscriptionPeriod } : {}),
+  }));
+}
+
 async function telegram(method, body) {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN is not configured');
   let response;

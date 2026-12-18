@@ -277,7 +277,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
           message: 'Межкартных аспектов найдено: ' + pair.aspects.length + '. Отношения раскрываются через диалог, выбор и реальные поступки.',
           footer: 'Символический астрологический разбор · Не прогноз отношений'
         })}>
-            <Share2 size={16}/> Поделиться
+            <Share2 size={16}/> В историю Telegram
           </button>
         </div>
       </section>

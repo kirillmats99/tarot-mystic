@@ -800,7 +800,12 @@ async function start() {
     }
   }
 
-  if (pool && BOT_TOKEN) {\n    setInterval(() => { deliverDueReminders().catch(error => console.error('Reminder scheduler error:', error.message)); }, 60_000);\n    deliverDueReminders().catch(error => console.error('Reminder scheduler startup error:', error.message));\n  }\n\n  server.listen(PORT, '0.0.0.0', () => {
+  if (pool && BOT_TOKEN) {
+    setInterval(() => { deliverDueReminders().catch(error => console.error('Reminder scheduler error:', error.message)); }, 60_000);
+    deliverDueReminders().catch(error => console.error('Reminder scheduler startup error:', error.message));
+  }
+
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`LUNORA API listening on ${PORT}`);
   });
 }

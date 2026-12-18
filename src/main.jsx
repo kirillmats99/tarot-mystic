@@ -8,6 +8,7 @@ import './onboarding.css';
 import AdminPanel from './AdminPanel.jsx';
 import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
+import MoonCalendar from './MoonCalendar.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -668,7 +669,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile}/>
+      <LunoraToday onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile}/>
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>
@@ -683,6 +684,7 @@ function App() {
         <div className="quick-grid">
           <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
           <button className="quick-card astro-quick-card" onClick={()=>setPage('astro')}><span className="quick-icon"><Orbit size={23}/></span><b>LUNORA ASTRO</b><small>Исследуй планеты и космос</small></button>
+          <button className="quick-card moon-calendar-quick-card" onClick={()=>setPage('moon')}><span className="quick-icon"><Moon size={23}/></span><b>Лунный календарь</b><small>Фазы, лунные дни и ритм месяца</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
@@ -692,6 +694,8 @@ function App() {
         </div>
       </section>
     </main>}
+
+    {page === 'moon' && <MoonCalendar onBack={()=>setPage('home')}/>}
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 

@@ -28,6 +28,7 @@ export async function initializeDatabase() {
       display_name TEXT,
       birth_date DATE,
       zodiac_sign TEXT,
+      people_profiles JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -44,6 +45,7 @@ export async function initializeDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS zodiac_sign TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS people_profiles JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_enabled BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_time TIME NOT NULL DEFAULT '09:00';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_timezone TEXT NOT NULL DEFAULT 'UTC';
@@ -59,9 +61,11 @@ export async function initializeDatabase() {
       tier_stars INTEGER NOT NULL DEFAULT 0,
       cards JSONB NOT NULL DEFAULT '[]'::jsonb,
       interpretation JSONB,
+      is_favorite BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE readings ADD COLUMN IF NOT EXISTS personal_note TEXT NOT NULL DEFAULT '';
+    ALTER TABLE readings ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE;
     CREATE INDEX IF NOT EXISTS readings_user_created_idx
       ON readings (telegram_user_id, created_at DESC);
 
@@ -258,7 +262,7 @@ export async function saveReading(telegramUserId, reading) {
   const result = await pool.query(
     `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
-     RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+     RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note, is_favorite`,
     [String(telegramUserId), reading.spreadId, reading.title, reading.question || null,
       reading.tier, JSON.stringify(reading.cards), JSON.stringify(reading.interpretation || null)],
   );
@@ -268,7 +272,7 @@ export async function saveReading(telegramUserId, reading) {
 export async function listReadings(telegramUserId, limit = 50, offset = 0) {
   if (!pool) throw new Error('Database is not configured');
   const result = await pool.query(
-    `SELECT id, spread_id, title, question, tier_stars, cards, created_at, personal_note
+    `SELECT id, spread_id, title, question, tier_stars, cards, created_at, personal_note, is_favorite
      FROM readings WHERE telegram_user_id = $1
      ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
     [String(telegramUserId), limit, offset],

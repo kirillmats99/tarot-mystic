@@ -35,6 +35,7 @@ const STORY_IMAGE_MAX_ENTRIES = 200;
 const storyImages = new Map();
 const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60;
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
+const REMINDER_CRON_SECRET = process.env.REMINDER_CRON_SECRET;
 
 function verifyTelegramInitData(initData) {
   if (!BOT_TOKEN) throw new Error('BOT_TOKEN is not configured');
@@ -201,6 +202,21 @@ const server = createServer(async (req, res) => {
     return res.end(item.image);
   }
 
+
+  if (req.method === 'POST' && url.pathname === '/api/reminders/dispatch') {
+    const authorization = String(req.headers.authorization || '');
+    const suppliedSecret = authorization.replace(/^Bearer\s+/i, '');
+    if (!REMINDER_CRON_SECRET || suppliedSecret !== REMINDER_CRON_SECRET) {
+      return send(res, 403, { error: 'Forbidden' });
+    }
+    try {
+      await deliverDueReminders();
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('Reminder dispatch failed:', error.message);
+      return send(res, 503, { error: 'Reminder dispatch failed' });
+    }
+  }
 
   if (req.method === 'GET' && url.pathname === '/api/reminders') {
     try {

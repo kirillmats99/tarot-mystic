@@ -388,7 +388,7 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
-  const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
+  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
     if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }

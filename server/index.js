@@ -228,7 +228,7 @@ const server = createServer(async (req, res) => {
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
       if (!BOT_TOKEN) return send(res, 503, { error: 'Telegram bot is not configured' });
       const profileResult = pool
-        ? await pool.query('SELECT display_name, zodiac_sign, reminder_timezone FROM users WHERE telegram_id = $1 LIMIT 1', [String(user.id)])
+        ? await pool.query('SELECT display_name, birth_date, zodiac_sign, reminder_timezone FROM users WHERE telegram_id = $1 LIMIT 1', [String(user.id)])
         : { rows: [] };
       const profile = profileResult.rows[0] || {};
       const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
@@ -836,6 +836,15 @@ function getReminderLocalDate(timezone, now = new Date()) {
 
 function buildPersonalReminder(row, now = new Date()) {
   const localDate = getReminderLocalDate(row.reminder_timezone || 'UTC', now);
+  const birthday = row.birth_date ? new Date(row.birth_date).toISOString().slice(5, 10) : '';
+  if (birthday && birthday === localDate.slice(5, 10)) {
+    const name = row.display_name ? ', ' + row.display_name : '';
+    return '🎂 С днём рождения' + name + '!\n\n' +
+      'Сегодня твой особенный день. Пусть в новом личном году будет больше ясности, тёплых встреч, смелых решений и поводов гордиться собой. ✨\n\n' +
+      '🌙 Пусть этот год станет временем бережного роста и новых открытий.\n\n' +
+      '🃏 Твой символический подарок от LUNORA — напоминание: ты можешь выбирать собственный путь каждый день.\n\n' +
+      'Открой LUNORA и посвяти несколько минут себе.';
+  }
   const dayNumber = Math.floor(Date.parse(localDate + 'T00:00:00Z') / 86400000);
   const signNames = Object.keys(REMINDER_ZODIAC_MESSAGES);
   const signIndex = Math.max(0, signNames.indexOf(row.zodiac_sign));
@@ -872,7 +881,7 @@ async function deliverDueReminders() {
   let due = [];
   try {
     await client.query('BEGIN');
-    const selected = await client.query(`SELECT telegram_id, display_name, zodiac_sign, reminder_timezone FROM users
+    const selected = await client.query(`SELECT telegram_id, display_name, birth_date, zodiac_sign, reminder_timezone FROM users
       WHERE reminder_enabled = TRUE AND next_reminder_at <= NOW()
       ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
     due = selected.rows;

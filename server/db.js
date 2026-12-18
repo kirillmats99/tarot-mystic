@@ -135,6 +135,18 @@ export async function initializeDatabase() {
       balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS reading_claims (
+      claim_token UUID PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      spread_id TEXT NOT NULL,
+      tier_stars INTEGER NOT NULL CHECK (tier_stars IN (50, 99, 149)),
+      payment_transaction_id BIGINT UNIQUE REFERENCES payment_transactions(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved', 'used')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      used_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS reading_claims_user_status_idx
+      ON reading_claims (telegram_user_id, status, created_at DESC);
     CREATE INDEX IF NOT EXISTS subscriptions_user_status_idx
       ON subscriptions (telegram_user_id, status);
 

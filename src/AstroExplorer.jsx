@@ -21,7 +21,7 @@ export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAll
  const [showNatal,setShowNatal]=useState(false);
  const [showCompatibility,setShowCompatibility]=useState(false);
  const selected=planets.find(p=>p.id===selectedId)||planets[2];
- if(showNatal) return <AstroNatalChart onBack={()=>setShowNatal(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed}/>;
+ if(showNatal) return <AstroNatalChart onBack={()=>setShowNatal(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={initData}/>;
  if(showCompatibility) return <AstroCompatibility onBack={()=>setShowCompatibility(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={initData}/>;
  return <main className="content-page astro-page">
   <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> На главную</button>

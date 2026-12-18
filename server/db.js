@@ -34,9 +34,13 @@ export async function initializeDatabase() {
       reminder_enabled BOOLEAN NOT NULL DEFAULT FALSE,
       reminder_time TIME NOT NULL DEFAULT '09:00',
       reminder_timezone TEXT NOT NULL DEFAULT 'UTC',
-      next_reminder_at TIMESTAMPTZ
+      next_reminder_at TIMESTAMPTZ,
+      daily_card_date DATE,
+      daily_card_timezone TEXT NOT NULL DEFAULT 'UTC'
     );
 
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_card_date DATE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS daily_card_timezone TEXT NOT NULL DEFAULT 'UTC';
     ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS zodiac_sign TEXT;
@@ -133,6 +137,18 @@ export async function initializeDatabase() {
       balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS reading_claims (
+      claim_token UUID PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      spread_id TEXT NOT NULL,
+      tier_stars INTEGER NOT NULL CHECK (tier_stars IN (50, 99, 149)),
+      payment_transaction_id BIGINT UNIQUE REFERENCES payment_transactions(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved', 'used')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      used_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS reading_claims_user_status_idx
+      ON reading_claims (telegram_user_id, status, created_at DESC);
     CREATE INDEX IF NOT EXISTS subscriptions_user_status_idx
       ON subscriptions (telegram_user_id, status);
 

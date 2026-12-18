@@ -1,42 +1,78 @@
-# TAROT MYSTIC
+# LUNORA
 
-Telegram Mini App for symbolic tarot readings.
+LUNORA is a Telegram Mini App for symbolic Tarot readings and astrology tools.
 
-## Stack
-- React + Vite frontend
-- Telegram Mini Apps WebApp SDK (provided by Telegram at runtime)
-- Planned production backend: Node.js + PostgreSQL
-- Planned payments: Telegram Stars (XTR)
+## Production stack
+
+- React 18 + Vite frontend.
+- Node.js HTTP API.
+- PostgreSQL persistence through pg.
+- Telegram Mini Apps authentication using signed initData.
+- Telegram Stars invoices and server-verified payment webhooks.
+- Render hosting for frontend, API, and PostgreSQL.
+- GitHub Actions for build checks and scheduled reminder dispatch.
+
+## Current product areas
+
+- Rider–Waite Tarot with six spreads and Standard / Deep / Premium interpretation tiers.
+- Free daily card with server-side once-per-local-day protection.
+- Reading history, journal notes, recurring-card insights.
+- Telegram Stars reading credits and bundles.
+- MYSTIC PLUS recurring subscription.
+- Fortune Wheel, streak rewards, and referral rewards.
+- Personalized daily Telegram reminders.
+- Natal charts, planetary transits, and paid natal report.
+- Compatibility reports with permanent paid access.
+- Moon Calendar and MY PEOPLE saved locally on the device.
+- Telegram Story share cards.
 
 ## Local development
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Current frontend prototype
-- Gothic mobile-first interface
-- Rider–Waite deck (78 card images loaded from the documented public asset source)
-- Six spreads, including Celtic Cross
-- Individual card interpretations and a spread summary
-- Browser-local reading history
-- Referral explainer screen
-- Commercial catalogue: Standard / Deep / Premium tiers, themed products, bundles, and MYSTIC PLUS
-- Free daily-card entry point with a local-device once-per-day prototype guard
+Production build:
 
-## Commercial model
-The currently approved price hypotheses and full product specification are documented in [docs/PRODUCT_BLUEPRINT.md](docs/PRODUCT_BLUEPRINT.md).
+```bash
+npm run build
+```
 
-## Production readiness — important
-This repository is still a frontend prototype. The following are NOT connected:
-- Telegram Stars invoice creation and server-side successful-payment verification
-- Persistent user accounts and server-backed reading history
-- Real referral links, attribution, reward ledger, and anti-fraud checks
-- Paid bundles, credit balance, and redemption
-- MYSTIC PLUS subscription/renewal
-- AI-generated expanded and premium interpretations
-- Server-side daily-card limits
+API service:
 
-The UI may show proposed prices, but purchase buttons for products that are not implemented must remain unavailable. The current three-tier selector is a product preview; all tiers currently use the same prototype interpretation. Do not charge for tier differences until the backend delivers them.
+```bash
+npm start
+```
 
-Never trust payment status, Telegram user IDs, referral attribution, or credit balances supplied by the browser. Validate Telegram Mini App initData and Telegram payment updates on the server. Keep all secrets in deployment environment variables.
+## Important source-of-truth files
+
+- server/payments.js — product registry, Stars prices, invoices, payment confirmation, subscriptions, and credits.
+- server/index.js — HTTP API, Telegram authentication, webhook, and reminder dispatch.
+- server/db.js — PostgreSQL schema and additive migrations.
+- src/main.jsx — primary Mini App flow and Tarot reading checkout.
+- docs/PRODUCT_BLUEPRINT.md — original product direction; some launch hypotheses have been superseded by the live implementation.
+
+## Required backend environment
+
+- BOT_TOKEN
+- DATABASE_URL
+- TELEGRAM_WEBHOOK_SECRET
+- ADMIN_TELEGRAM_ID
+- REMINDER_CRON_SECRET
+- FRONTEND_ORIGIN
+- API_PUBLIC_ORIGIN
+
+Never expose secrets through frontend variables or commit them to the repository.
+
+## Verification
+
+The GitHub Build check currently validates server JavaScript syntax and builds the Vite production bundle. It is not a substitute for end-to-end testing inside Telegram. Payment flows, webhook delivery, reminder delivery, database migrations, and Telegram Story sharing must also be tested in the deployed environment.
+
+## Data and product limitations
+
+- MY PEOPLE profiles are stored in the user's browser local storage and do not sync across devices.
+- The current natal chart is held in the active app session; users need to calculate it again after reopening the natal-chart screen.
+- Moon phase/calendar guidance is approximate and labeled as such.
+- Tarot and astrology content is symbolic and should not be presented as scientific or guaranteed prediction.
+- Story image URLs are temporary and stored in API process memory; an API restart can invalidate an unexpired story URL.

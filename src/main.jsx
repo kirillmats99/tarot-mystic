@@ -224,6 +224,7 @@ function App() {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [readingTier, setReadingTier] = useState(50);
+  const [readingClaimToken, setReadingClaimToken] = useState('');
 
   useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
 
@@ -291,6 +292,16 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ initData, timezone: localTimezone })}`)
+            .then((response) => response.json())
+            .then((dailyStatus) => {
+              if (cancelled || !dailyStatus.ok) return;
+              setDailyUsed(Boolean(dailyStatus.used));
+              if (dailyStatus.used) localStorage.setItem('tarot-daily-date', getLocalDateKey());
+              else if (localStorage.getItem('tarot-daily-date') === getLocalDateKey()) localStorage.removeItem('tarot-daily-date');
+            })
+            .catch((error) => console.error('LUNORA daily card status:', error));
           fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
             .then(async (response) => {
               const profileData = await response.json().catch(() => ({}));
@@ -377,10 +388,10 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
-  const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
+  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
-    if (localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
   };
   const makeDeck = () => {
@@ -406,6 +417,8 @@ function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             initData: telegramInitData,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+            claimToken: reading.spread === 'daily' ? undefined : readingClaimToken,
             reading: {
               spreadId: reading.spread,
               title: reading.title,
@@ -419,10 +432,16 @@ function App() {
           .then(async (response) => {
             const saved = await response.json().catch(() => ({}));
             if (!response.ok || !saved.ok || !saved.reading) {
+              if (response.status === 409 && reading.spread === 'daily') {
+                setDailyUsed(true);
+                localStorage.setItem('tarot-daily-date', getLocalDateKey());
+                alert(saved.error || 'Карта дня на сегодня уже открыта.');
+              }
               throw new Error(saved.error || 'Reading save failed');
             }
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
             setActiveReading(saved.reading);
+            setReadingClaimToken('');
             fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
@@ -543,15 +562,19 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      if (creditBalance > 0) {
+      const useStandardCredit = creditBalance > 0 && readingTier === 50;
+      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
+      if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ initData: telegramInitData }),
+          body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, ...(useSubscriptionDeep ? { useSubscriptionDaily: true } : {}) }),
         });
         const used = await useResponse.json().catch(() => ({}));
-        if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
+        if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
         setCreditBalance(used.balance || 0);
+        if (useSubscriptionDeep) setSubscription((current) => current ? { ...current, dailyAvailable: false } : current);
+        setReadingClaimToken(used.claimToken);
         makeDeck();
         setPaymentLoading(false);
         return;
@@ -570,10 +593,12 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят Telegram, но подтверждение ещё обрабатывается. Открой приложение чуть позже — кредит появится автоматически.');
-          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData }) });
+          const useResponse = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, preferPaidCredit: true, paymentPayload: invoice.payload }) });
           const used = await useResponse.json().catch(() => ({}));
-          if (!useResponse.ok || !used.ok) throw new Error(used.error || 'Не удалось активировать расклад.');
-          setCreditBalance(used.balance || 0); makeDeck();
+          if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
+          setCreditBalance(used.balance || 0);
+          setReadingClaimToken(used.claimToken);
+          makeDeck();
         } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
         finally { setPaymentLoading(false); }
       });

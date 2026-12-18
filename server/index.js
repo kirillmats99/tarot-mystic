@@ -89,6 +89,24 @@ function getZodiacSign(dateValue) {
   return 'Рыбы';
 }
 
+function getDateKeyInTimezone(timeZone = 'UTC', date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.year + '-' + values.month + '-' + values.day;
+}
+
+function isValidTimezone(timeZone) {
+  if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 80) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone }).format(new Date());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function send(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -147,7 +165,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Telegram-Init-Data');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
   }
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -391,19 +409,74 @@ const server = createServer(async (req, res) => {
       if (adminId && String(user.id) === String(adminId)) {
         return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), adminFreeReading: true });
       }
+
+      const allowedSpreads = new Set(['love', 'past', 'money', 'choice', 'cross']);
+      const spreadId = body.spreadId;
+      const tier = Number(body.tier);
+      const preferPaidCredit = body.preferPaidCredit === true;
+      const useSubscriptionDaily = body.useSubscriptionDaily === true;
+      if (!allowedSpreads.has(spreadId) || ![50, 99, 149].includes(tier)) {
+        return send(res, 400, { error: 'Invalid reading selection' });
+      }
+      if (tier > 50 && !preferPaidCredit && !(tier === 99 && useSubscriptionDaily)) {
+        return send(res, 409, { error: 'Глубокий и премиальный уровни требуют отдельной оплаты или доступного дневного расклада MYSTIC PLUS.' });
+      }
+      if (useSubscriptionDaily && (tier !== 99 || preferPaidCredit)) {
+        return send(res, 400, { error: 'MYSTIC PLUS daily allowance is available for Deep readings only' });
+      }
+      if (preferPaidCredit && (typeof body.paymentPayload !== 'string' || !body.paymentPayload || body.paymentPayload.length > 100)) {
+        return send(res, 400, { error: 'A verified payment is required for this reading tier' });
+      }
+
       const client = await pool.connect();
+      const claimToken = randomUUID();
       try {
         await client.query('BEGIN');
-        const sub = await client.query(
-          `SELECT id, last_daily_credit_date
-           FROM subscriptions
-           WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
-             AND status = 'active' AND expires_at > NOW()
-             AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
-           ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
-          [String(user.id)],
-        );
-        if (sub.rowCount) {
+        let paymentTransactionId = null;
+
+        if (preferPaidCredit) {
+          const payment = await client.query(
+            `SELECT id FROM payment_transactions
+             WHERE telegram_user_id = $1 AND invoice_payload = $2
+               AND product_code = $3 AND status = 'paid'
+             FOR UPDATE`,
+            [String(user.id), body.paymentPayload, `reading_${tier}`],
+          );
+          if (!payment.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Платёж за этот уровень ещё не подтверждён или уже использован.' });
+          }
+          paymentTransactionId = payment.rows[0].id;
+          const previousClaim = await client.query(
+            'SELECT claim_token FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1',
+            [paymentTransactionId],
+          );
+          if (previousClaim.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Этот платёж уже использован для расклада.' });
+          }
+          const paidCredit = await client.query(
+            `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
+             WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
+            [String(user.id)],
+          );
+          if (!paidCredit.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Оплата подтверждена, но кредит ещё не зачислен. Повтори попытку через несколько секунд.' });
+          }
+        } else if (useSubscriptionDaily) {
+          const sub = await client.query(
+            `SELECT id FROM subscriptions
+             WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+               AND status = 'active' AND expires_at > NOW()
+               AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
+             ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+            [String(user.id)],
+          );
+          if (!sub.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Сегодняшний глубокий расклад MYSTIC PLUS уже использован или подписка неактивна.' });
+          }
           await client.query(
             `UPDATE subscriptions
              SET last_daily_credit_date = (NOW() AT TIME ZONE 'UTC')::date, updated_at = NOW()
@@ -411,27 +484,51 @@ const server = createServer(async (req, res) => {
             [sub.rows[0].id],
           );
         } else {
-          const wheelCredit = await client.query(
-            `SELECT id FROM wheel_rewards
-             WHERE telegram_user_id = $1 AND reward_type = 'free_reading' AND used_at IS NULL
-             ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
+          const sub = await client.query(
+            `SELECT id FROM subscriptions
+             WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+               AND status = 'active' AND expires_at > NOW()
+               AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
+             ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
             [String(user.id)],
           );
-          if (wheelCredit.rowCount) {
-            await client.query('UPDATE wheel_rewards SET used_at = NOW() WHERE id = $1', [wheelCredit.rows[0].id]);
-          }
-          const result = await client.query(
-            `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
-             WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
-            [String(user.id)],
-          );
-          if (!result.rowCount) {
-            await client.query('ROLLBACK');
-            return send(res, 409, { error: 'No reading credits available' });
+          if (sub.rowCount) {
+            await client.query(
+              `UPDATE subscriptions
+               SET last_daily_credit_date = (NOW() AT TIME ZONE 'UTC')::date, updated_at = NOW()
+               WHERE id = $1`,
+              [sub.rows[0].id],
+            );
+          } else {
+            const wheelCredit = await client.query(
+              `SELECT id FROM wheel_rewards
+               WHERE telegram_user_id = $1 AND reward_type = 'free_reading' AND used_at IS NULL
+               ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
+              [String(user.id)],
+            );
+            if (wheelCredit.rowCount) {
+              await client.query('UPDATE wheel_rewards SET used_at = NOW() WHERE id = $1', [wheelCredit.rows[0].id]);
+            }
+            const result = await client.query(
+              `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
+               WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
+              [String(user.id)],
+            );
+            if (!result.rowCount) {
+              await client.query('ROLLBACK');
+              return send(res, 409, { error: 'No reading credits available' });
+            }
           }
         }
+
+        await client.query(
+          `INSERT INTO reading_claims
+            (claim_token, telegram_user_id, spread_id, tier_stars, payment_transaction_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [claimToken, String(user.id), spreadId, tier, paymentTransactionId],
+        );
         await client.query('COMMIT');
-        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id) });
+        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), claimToken });
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;
@@ -440,7 +537,7 @@ const server = createServer(async (req, res) => {
       }
     } catch (error) {
       console.error('Credit use failed:', error.message);
-      return send(res, 503, { error: 'Could not use reading credit' });
+      return send(res, 503, { error: 'Could not activate this reading' });
     }
   }
 
@@ -525,6 +622,24 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Credit balance load failed:', error.message);
       return send(res, 503, { error: 'Credit balance is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/astro/report/access') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM payment_transactions
+           WHERE telegram_user_id = $1 AND product_code = 'astro_report_99' AND status = 'paid'
+         ) AS unlocked`,
+        [String(user.id)],
+      );
+      return send(res, 200, { ok: true, unlocked: Boolean(result.rows[0]?.unlocked) });
+    } catch (error) {
+      console.error('Astro natal report access check failed:', error.message);
+      return send(res, 503, { error: 'Natal report access is temporarily unavailable' });
     }
   }
 
@@ -650,6 +765,27 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/readings/daily-status') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const timezone = url.searchParams.get('timezone') || 'UTC';
+      if (!isValidTimezone(timezone)) return send(res, 400, { error: 'Invalid timezone' });
+      const today = getDateKeyInTimezone(timezone);
+      const result = await pool.query(
+        'SELECT daily_card_date::text AS daily_card_date, daily_card_timezone FROM users WHERE telegram_id = $1',
+        [String(user.id)],
+      );
+      const row = result.rows[0] || {};
+      const claimTimezone = row.daily_card_timezone || timezone;
+      const used = Boolean(row.daily_card_date && row.daily_card_date === getDateKeyInTimezone(claimTimezone));
+      return send(res, 200, { ok: true, used, date: today });
+    } catch (error) {
+      console.error('Daily card status load failed:', error.message);
+      return send(res, 503, { error: 'Daily card status is temporarily unavailable' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/readings/insights') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
@@ -733,14 +869,15 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-      const allowedSpreads = new Set(['daily', 'love', 'past', 'money', 'choice', 'cross']);
+      const expectedCardCounts = { daily: 1, love: 3, past: 3, money: 3, choice: 3, cross: 10 };
       const { reading } = body;
-      if (!reading || !allowedSpreads.has(reading.spreadId) ||
-          typeof reading.title !== 'string' || reading.title.length > 120 ||
-          typeof reading.tier !== 'number' || !Number.isInteger(reading.tier) ||
-          ![0, 50, 99, 149].includes(reading.tier) ||
-          typeof reading.cards !== 'object' || !Array.isArray(reading.cards) ||
-          reading.cards.length < 1 || reading.cards.length > 10) {
+      const isDaily = reading?.spreadId === 'daily';
+      const isAdmin = Boolean(process.env.ADMIN_TELEGRAM_ID && String(user.id) === String(process.env.ADMIN_TELEGRAM_ID));
+      const validTier = isDaily ? reading?.tier === 0 : [50, 99, 149].includes(reading?.tier);
+      if (!reading || !Object.hasOwn(expectedCardCounts, reading.spreadId) ||
+          typeof reading.title !== 'string' || !reading.title.trim() || reading.title.length > 120 ||
+          typeof reading.tier !== 'number' || !Number.isInteger(reading.tier) || !validTier ||
+          !Array.isArray(reading.cards) || reading.cards.length !== expectedCardCounts[reading.spreadId]) {
         return send(res, 400, { error: 'Invalid reading data' });
       }
       const cards = reading.cards.map((card) => ({
@@ -752,22 +889,87 @@ const server = createServer(async (req, res) => {
       }));
       if (cards.some((card) => !card.name)) return send(res, 400, { error: 'Invalid card data' });
       const question = typeof reading.question === 'string' ? reading.question.slice(0, 500) : '';
-      const saved = await saveReading(user.id, {
+      const normalizedReading = {
         spreadId: reading.spreadId,
-        title: reading.title,
+        title: reading.title.trim(),
         question,
         tier: reading.tier,
         cards,
         interpretation: reading.interpretation && typeof reading.interpretation === 'object'
           ? reading.interpretation : null,
-      });
+      };
+      let saved;
       let dailyWheelSpinGranted = false;
-      if (reading.spreadId === 'daily') {
+      if (isDaily) {
+        const timezone = body.timezone || 'UTC';
+        if (!isValidTimezone(timezone)) return send(res, 400, { error: 'Invalid timezone' });
+        const today = getDateKeyInTimezone(timezone);
         const client = await pool.connect();
         try {
           await client.query('BEGIN');
+          const userRow = await client.query(
+            'SELECT daily_card_date::text AS daily_card_date, daily_card_timezone FROM users WHERE telegram_id = $1 FOR UPDATE',
+            [String(user.id)],
+          );
+          if (!userRow.rowCount) throw new Error('Telegram user record not found');
+          const previousTimezone = userRow.rows[0].daily_card_timezone || timezone;
+          if (userRow.rows[0].daily_card_date === getDateKeyInTimezone(previousTimezone)) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Карта дня на сегодня уже открыта. Возвращайся завтра.' });
+          }
+          const inserted = await client.query(
+            `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
+             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+            [String(user.id), normalizedReading.spreadId, normalizedReading.title, question,
+              normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
+          );
+          await client.query(
+            'UPDATE users SET daily_card_date = $2::date, daily_card_timezone = $3, updated_at = NOW() WHERE telegram_id = $1',
+            [String(user.id), today, timezone],
+          );
           dailyWheelSpinGranted = await grantDailyReadingSpin(client, user.id);
           await client.query('COMMIT');
+          saved = inserted.rows[0];
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw error;
+        } finally {
+          client.release();
+        }
+      } else if (isAdmin) {
+        saved = await saveReading(user.id, normalizedReading);
+      } else {
+        if (typeof body.claimToken !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.claimToken)) {
+          return send(res, 403, { error: 'Сначала активируй расклад через подтверждённый кредит или платёж.' });
+        }
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          const claim = await client.query(
+            `SELECT claim_token FROM reading_claims
+             WHERE claim_token = $1 AND telegram_user_id = $2
+               AND spread_id = $3 AND tier_stars = $4 AND status = 'reserved'
+             FOR UPDATE`,
+            [body.claimToken, String(user.id), normalizedReading.spreadId, normalizedReading.tier],
+          );
+          if (!claim.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 403, { error: 'Расклад не активирован или этот доступ уже использован. Проверь баланс и попробуй снова.' });
+          }
+          const inserted = await client.query(
+            `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
+             VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+            [String(user.id), normalizedReading.spreadId, normalizedReading.title, question,
+              normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
+          );
+          await client.query(
+            "UPDATE reading_claims SET status = 'used', used_at = NOW() WHERE claim_token = $1",
+            [body.claimToken],
+          );
+          await client.query('COMMIT');
+          saved = inserted.rows[0];
         } catch (error) {
           await client.query('ROLLBACK');
           throw error;
@@ -886,9 +1088,11 @@ async function deliverDueReminders() {
       ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
     due = selected.rows;
     for (const row of due) {
-      await client.query(`UPDATE users SET next_reminder_at =
-        ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
-        updated_at = NOW() WHERE telegram_id = $1`, [String(row.telegram_id)]);
+      // Temporary lease: if the process exits before delivery, the reminder is retried.
+      await client.query(
+        "UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes', updated_at = NOW() WHERE telegram_id = $1",
+        [String(row.telegram_id)],
+      );
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -909,10 +1113,28 @@ async function deliverDueReminders() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) {
-        if (result.error_code === 403) await pool.query('UPDATE users SET reminder_enabled = FALSE, next_reminder_at = NULL WHERE telegram_id = $1', [String(row.telegram_id)]);
+        if (result.error_code === 403) {
+          await pool.query('UPDATE users SET reminder_enabled = FALSE, next_reminder_at = NULL WHERE telegram_id = $1', [String(row.telegram_id)]);
+        } else {
+          await pool.query("UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes' WHERE telegram_id = $1 AND reminder_enabled = TRUE", [String(row.telegram_id)]);
+        }
         console.warn('Telegram reminder delivery failed:', result.description || response.status);
+      } else {
+        await pool.query(
+          `UPDATE users SET next_reminder_at =
+            ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
+            updated_at = NOW()
+           WHERE telegram_id = $1 AND reminder_enabled = TRUE`,
+          [String(row.telegram_id)],
+        );
       }
-    } catch (error) { console.error('Telegram reminder delivery failed:', error.message); }
+    } catch (error) {
+      await pool.query(
+        "UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes' WHERE telegram_id = $1 AND reminder_enabled = TRUE",
+        [String(row.telegram_id)],
+      );
+      console.error('Telegram reminder delivery failed:', error.message);
+    }
   }
 }
 

@@ -25,5 +25,8 @@ jobs:
           node --check server/payments.js
           node --check server/referrals.js
           node --check server/wheel.js
+          node --check server/streaks.js
+          node --check server/admin.js
+          node --check server/astro.js
       - name: Build production bundle
         run: npm run build

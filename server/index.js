@@ -66,6 +66,23 @@ function verifyTelegramInitData(initData) {
   };
 }
 
+
+function getZodiacSign(dateValue) {
+  const [year, month, day] = dateValue.split('-').map(Number);
+  if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return 'Овен';
+  if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return 'Телец';
+  if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return 'Близнецы';
+  if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return 'Рак';
+  if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return 'Лев';
+  if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return 'Дева';
+  if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return 'Весы';
+  if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return 'Скорпион';
+  if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return 'Стрелец';
+  if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return 'Козерог';
+  if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return 'Водолей';
+  return 'Рыбы';
+}
+
 function send(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -110,7 +127,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   }
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -418,6 +435,54 @@ const server = createServer(async (req, res) => {
           ? 'Database is temporarily unavailable'
           : 'Telegram authentication is not configured',
       });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/profile') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT display_name, birth_date, zodiac_sign FROM users WHERE telegram_id = $1`,
+        [String(user.id)],
+      );
+      const row = result.rows[0];
+      const profile = row ? {
+        name: row.display_name || '',
+        birthDate: row.birth_date ? new Date(row.birth_date).toISOString().slice(0, 10) : '',
+        zodiacSign: row.zodiac_sign || '',
+      } : null;
+      return send(res, 200, { ok: true, profile: profile && profile.name && profile.birthDate ? { ...profile, completed: true } : null });
+    } catch (error) {
+      console.error('Profile load failed:', error.message);
+      return send(res, 503, { error: 'Profile is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/profile') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const name = typeof body.name === 'string' ? body.name.trim() : '';
+      const birthDate = typeof body.birthDate === 'string' ? body.birthDate : '';
+      if (!name || name.length > 40 || /[<>]/.test(name)) return send(res, 400, { error: 'Имя должно содержать от 1 до 40 символов.' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return send(res, 400, { error: 'Укажи корректную дату рождения.' });
+      const parsed = new Date(`${birthDate}T00:00:00.000Z`);
+      if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== birthDate || birthDate >= new Date().toISOString().slice(0, 10) || Number(birthDate.slice(0, 4)) < 1900) {
+        return send(res, 400, { error: 'Дата рождения должна быть корректной датой в прошлом.' });
+      }
+      const zodiacSign = getZodiacSign(birthDate);
+      await pool.query(
+        `UPDATE users SET display_name = $1, birth_date = $2::date, zodiac_sign = $3, updated_at = NOW()
+         WHERE telegram_id = $4`,
+        [name, birthDate, zodiacSign, String(user.id)],
+      );
+      return send(res, 200, { ok: true, profile: { name, birthDate, zodiacSign, completed: true } });
+    } catch (error) {
+      console.error('Profile save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить профиль. Попробуй ещё раз.' });
     }
   }
 

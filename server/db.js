@@ -25,10 +25,17 @@ export async function initializeDatabase() {
       last_name TEXT,
       username TEXT,
       language_code TEXT,
+      display_name TEXT,
+      birth_date DATE,
+      zodiac_sign TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS zodiac_sign TEXT;
 
     CREATE TABLE IF NOT EXISTS readings (
       id BIGSERIAL PRIMARY KEY,

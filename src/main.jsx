@@ -4,6 +4,7 @@ import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, Rotat
 import './style.css';
 import './lunora-redesign.css';
 import './journal.css';
+import './onboarding.css';
 import AdminPanel from './AdminPanel.jsx';
 import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
@@ -81,8 +82,79 @@ const cardArt = {
   "Мир": "21_World.jpg"
 };
 
+
+const zodiacForDate = (dateValue) => {
+  const date = new Date(`${dateValue}T12:00:00`);
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return 'Овен';
+  if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return 'Телец';
+  if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return 'Близнецы';
+  if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return 'Рак';
+  if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return 'Лев';
+  if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return 'Дева';
+  if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return 'Весы';
+  if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return 'Скорпион';
+  if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return 'Стрелец';
+  if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return 'Козерог';
+  if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return 'Водолей';
+  return 'Рыбы';
+};
+
+function LunoraMark({ large = false }) {
+  return <svg className={large ? 'lunora-mark large' : 'lunora-mark'} viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="lunoraMarkGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff0c8"/><stop offset=".55" stopColor="#d8b77c"/><stop offset="1" stopColor="#9f7b49"/></linearGradient></defs>
+    <path d="M39 7a23 23 0 1 0 17 36A25 25 0 0 1 39 7Z" fill="none" stroke="url(#lunoraMarkGold)" strokeWidth="2.3" strokeLinecap="round"/>
+    <path d="m21 17 3.2 8.8L33 29l-8.8 3.2L21 41l-3.2-8.8L9 29l8.8-3.2L21 17Z" fill="url(#lunoraMarkGold)"/>
+    <path d="m48 8 1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8L48 8Z" fill="#f0d7a3"/>
+  </svg>;
+}
+
+function SplashScreen() {
+  return <main className="lunora-splash">
+    <div className="splash-stars" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></div>
+    <div className="splash-center">
+      <div className="splash-moon-orbit"><div className="splash-moon"><span/></div><i/><b/></div>
+      <LunoraMark large />
+      <h1>LUNORA</h1>
+      <p className="splash-tagline">ТВОЙ ЛИЧНЫЙ КОСМОС</p>
+      <div className="splash-services"><span>ТАРО</span><i/> <span>АСТРОЛОГИЯ</span><i/> <span>СОВМЕСТИМОСТЬ</span><i/> <span>ГОРОСКОПЫ</span></div>
+      <div className="splash-loading"><span/></div>
+    </div>
+    <small className="splash-caption">ПРИСЛУШАЙСЯ К СВОЕЙ ВСЕЛЕННОЙ</small>
+  </main>;
+}
+
+function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
+  const zodiac = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
+  return <main className="lunora-onboarding">
+    <div className="onboarding-top"><LunoraMark/><span>LUNORA</span><small>ТВОЙ ЛИЧНЫЙ КОСМОС</small></div>
+    <div className="onboarding-orbit" aria-hidden="true"><div className="onboarding-moon"/><i/><b/></div>
+    <section className="onboarding-panel">
+      <p className="onboarding-eyebrow">НАЧАЛО ТВОЕГО ПУТИ</p>
+      <h1>Давай знакомиться,<br/><em>путник звёзд</em></h1>
+      <p className="onboarding-copy">Сохраним немного информации, чтобы LUNORA могла обращаться к тебе по имени и готовить персональные астрологические подсказки.</p>
+      <label htmlFor="lunora-profile-name">Как тебя называть?</label>
+      <input id="lunora-profile-name" type="text" autoComplete="given-name" maxLength="40" placeholder="Твоё имя" value={name} onChange={(event) => setName(event.target.value)} />
+      <label htmlFor="lunora-profile-birth">Дата рождения</label>
+      <input id="lunora-profile-birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0,10)} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+      {zodiac && <div className="zodiac-preview"><span>ТВОЙ ЗНАК ЗОДИАКА</span><b>{zodiac}</b></div>}
+      {error && <p className="onboarding-error" role="alert">{error}</p>}
+      <button className="onboarding-submit" onClick={onSubmit} disabled={saving || !name.trim() || !birthDate}>{saving ? 'СОХРАНЯЕМ…' : 'ОТКРЫТЬ МОЙ МИР'} <span>✦</span></button>
+      <small className="onboarding-privacy">Данные сохраняются в твоём профиле LUNORA и не отображаются другим пользователям.</small>
+    </section>
+  </main>;
+}
+
 function App() {
   const [page, setPage] = useState('home');
+  const [splashFinished, setSplashFinished] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [userProfile, setUserProfile] = useState(null);
+  const [profileName, setProfileName] = useState('');
+  const [profileBirthDate, setProfileBirthDate] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
   const [spread, setSpread] = useState(null);
   const [question, setQuestion] = useState('');
   const [cards, setCards] = useState([]);
@@ -97,6 +169,11 @@ function App() {
   const [readingTier, setReadingTier] = useState(50);
 
   useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSplashFinished(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
 
   const [telegramUser, setTelegramUser] = useState(null);
@@ -122,6 +199,7 @@ function App() {
     const initData = tg?.initData;
     if (!initData) {
       setTelegramAuthStatus('unavailable');
+      setProfileLoaded(true);
       return;
     }
 
@@ -141,6 +219,21 @@ function App() {
           setTelegramUser(data.user);
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
+          fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
+            .then(async (response) => {
+              const profileData = await response.json().catch(() => ({}));
+              if (!response.ok || !profileData.ok) throw new Error(profileData.error || 'Profile unavailable');
+              if (!cancelled) {
+                setUserProfile(profileData.profile?.completed ? profileData.profile : null);
+                setProfileName(profileData.profile?.name || data.user.first_name || '');
+                setProfileBirthDate(profileData.profile?.birthDate || '');
+                setProfileLoaded(true);
+              }
+            })
+            .catch((error) => {
+              console.error('LUNORA profile load:', error);
+              if (!cancelled) { setUserProfile(null); setProfileName(data.user.first_name || ''); setProfileLoaded(true); }
+            });
           fetch(API_BASE + '/api/admin/access?' + new URLSearchParams({ initData })).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
           fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
@@ -170,7 +263,7 @@ function App() {
       })
       .catch((error) => {
         console.error('LUNORA Telegram authentication:', error);
-        if (!cancelled) setTelegramAuthStatus('error');
+        if (!cancelled) { setTelegramAuthStatus('error'); setProfileLoaded(true); }
       });
 
     return () => { cancelled = true; };
@@ -474,13 +567,31 @@ function App() {
       alert(error.message || 'Ошибка колеса удачи.');
     }
   };
+  const saveUserProfile = async () => {
+    const cleanName = profileName.trim();
+    if (!cleanName || cleanName.length > 40) { setProfileError('Укажи имя длиной от 1 до 40 символов.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(profileBirthDate) || new Date(`${profileBirthDate}T00:00:00`).toString() === 'Invalid Date' || profileBirthDate >= new Date().toISOString().slice(0, 10)) { setProfileError('Укажи корректную дату рождения в прошлом.'); return; }
+    if (!telegramInitData) { setProfileError('Открой LUNORA через Telegram, чтобы сохранить профиль.'); return; }
+    setProfileSaving(true); setProfileError('');
+    try {
+      const response = await fetch(`${API_BASE}/api/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, name: cleanName, birthDate: profileBirthDate }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !data.profile?.completed) throw new Error(data.error || 'Не удалось сохранить профиль.');
+      setUserProfile(data.profile); setPage('home');
+    } catch (error) { setProfileError(error.message || 'Не удалось сохранить профиль. Попробуй ещё раз.'); }
+    finally { setProfileSaving(false); }
+  };
   const positions = spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1));
 
+  if (!splashFinished) return <SplashScreen />;
+  if (telegramAuthStatus === 'authenticated' && profileLoaded && !userProfile?.completed) {
+    return <ProfileOnboarding name={profileName} setName={setProfileName} birthDate={profileBirthDate} setBirthDate={setProfileBirthDate} onSubmit={saveUserProfile} saving={profileSaving} error={profileError} />;
+  }
   return <div className="app-shell">
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · JOURNAL</small></span></button>
-      <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Telegram · ' + (telegramUser?.first_name || 'подключён') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
+      <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
       {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}<button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 

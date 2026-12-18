@@ -179,6 +179,8 @@ function App() {
   const [telegramUser, setTelegramUser] = useState(null);
   const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
+  const [telegramAuthError, setTelegramAuthError] = useState('');
+  const [telegramAuthRetry, setTelegramAuthRetry] = useState(0);
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentCatalog, setPaymentCatalog] = useState([]);
@@ -204,11 +206,15 @@ function App() {
     }
 
     let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
     setTelegramAuthStatus('loading');
+    setTelegramAuthError('');
     fetch(`${API_BASE}/api/session/telegram`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ initData })
+      body: JSON.stringify({ initData }),
+      signal: controller.signal,
     })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
@@ -263,11 +269,18 @@ function App() {
       })
       .catch((error) => {
         console.error('LUNORA Telegram authentication:', error);
-        if (!cancelled) { setTelegramAuthStatus('error'); setProfileLoaded(true); }
-      });
+        if (!cancelled) {
+          setTelegramAuthStatus('error');
+          setTelegramAuthError(error.name === 'AbortError'
+            ? 'Сервер не ответил за 30 секунд. Проверь соединение и попробуй ещё раз.'
+            : 'Не удалось подключиться к Telegram. Проверь соединение и попробуй ещё раз.');
+          setProfileLoaded(true);
+        }
+      })
+      .finally(() => window.clearTimeout(timeoutId));
 
-    return () => { cancelled = true; };
-  }, []);
+    return () => { cancelled = true; window.clearTimeout(timeoutId); controller.abort(); };
+  }, [telegramAuthRetry]);
 
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
@@ -591,7 +604,8 @@ function App() {
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · JOURNAL</small></span></button>
-      <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
+      {telegramAuthStatus === 'error' ? <button className="telegram-session" type="button" onClick={() => setTelegramAuthRetry((value) => value + 1)} title={telegramAuthError || 'Повторить подключение'}>Повторить подключение ↻</button> : <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : 'Открой в Telegram'}</span>}
+      {telegramAuthStatus === 'error' && <span className="sr-only" role="alert">{telegramAuthError}</span>}
       {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}<button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 

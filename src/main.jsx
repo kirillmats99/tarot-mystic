@@ -10,21 +10,11 @@ import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
+import { downloadLunoraStory, shareLunoraStory } from './shareCard.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
-async function shareLunoraContent(title, text) {
-  const fullText = title + '\n\n' + text + '\n\nLUNORA · Your Personal Cosmos';
-  const shareUrl = 'https://t.me/share/url?' + new URLSearchParams({ url: window.location.href, text: fullText });
-  if (navigator.share) {
-    try { await navigator.share({ title, text: fullText, url: window.location.href }); return; }
-    catch (error) { if (error?.name === 'AbortError') return; }
-  }
-  const tg = window.Telegram?.WebApp;
-  if (tg?.openTelegramLink) { tg.openTelegramLink(shareUrl); return; }
-  try { await navigator.clipboard.writeText(fullText); alert('Текст карточки скопирован. Теперь его можно отправить друзьям.'); }
-  catch { window.prompt('Скопируй текст карточки:', fullText); }
-}
+
 
 
 const SpreadIcon = ({ name, size = 22 }) => {
@@ -847,9 +837,30 @@ function App() {
         <h3>{activeReading.cards.slice(0,3).map(card=>card.name).join(' · ')}</h3>
         <p>{getReadingSummary(activeReading).theme}</p>
         <div className="lunora-share-footer">Символическая подсказка для самоанализа</div>
-        <button className="lunora-share-button" onClick={()=>shareLunoraContent('Мой расклад в LUNORA',activeReading.title+'\n'+activeReading.cards.map((card,index)=>(positions[index]||('Карта '+(index+1)))+': '+card.name).join('\n')+'\n\n'+getReadingSummary(activeReading).theme+'\nСовет: '+getReadingSummary(activeReading).advice)}>
-          <Share2 size={16}/> Поделиться результатом
-        </button>
+        <div className="lunora-share-actions">
+          <button className="lunora-share-button" type="button" onClick={()=>downloadLunoraStory({
+          type: 'tarot',
+          eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
+          title: 'Послание карт',
+          subtitle: activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
+          points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: positions[index] || ('Карта ' + (index + 1)), value: card.name })),
+          message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
+          footer: 'Символическая интерпретация · Не гарантированное предсказание'
+        })}>
+            <Share2 size={16}/> Скачать сторис-карточку 9:16
+          </button>
+          <button className="lunora-share-button secondary" type="button" onClick={()=>shareLunoraStory({
+          type: 'tarot',
+          eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
+          title: 'Послание карт',
+          subtitle: activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
+          points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: positions[index] || ('Карта ' + (index + 1)), value: card.name })),
+          message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
+          footer: 'Символическая интерпретация · Не гарантированное предсказание'
+        })}>
+            <Share2 size={16}/> Отправить изображение
+          </button>
+        </div>
       </section>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <section className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p><textarea value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>

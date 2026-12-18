@@ -161,3 +161,7 @@ body,button,textarea{font-family:var(--font-ui)}
 .lunora-share-card p{position:relative;color:#e3deea;font-size:13px;line-height:1.65}
 .lunora-share-footer{margin-top:17px;padding-top:12px;border-top:1px solid rgba(217,179,106,.2);color:#a9a2b6;font-size:10px}
 .lunora-share-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:17px;padding:13px;border:1px solid rgba(217,179,106,.55);border-radius:12px;background:rgba(217,179,106,.1);color:#f1d69f;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+
+.lunora-share-actions{display:grid;gap:9px;margin-top:16px}
+.lunora-share-actions .lunora-share-button{margin-top:0}
+.lunora-share-button.secondary{background:rgba(124,77,255,.12);border-color:rgba(183,167,232,.4);color:#e6dcff}

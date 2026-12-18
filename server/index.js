@@ -24,6 +24,8 @@ import {
 import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
 import { getStreakStatus, claimDailyStreak } from './streaks.js';
 import { searchBirthPlaces } from './astro.js';
+import { normalizePeopleProfiles } from './people.js';
+import { createRateLimiter } from './rateLimit.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -33,6 +35,13 @@ const STORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const STORY_IMAGE_TTL_MS = 15 * 60 * 1000;
 const STORY_IMAGE_MAX_ENTRIES = 200;
 const storyImages = new Map();
+const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+function isRateLimited(res, limiter, userId, message) {
+  const result = limiter.consume(userId);
+  if (result.allowed) return false;
+  send(res, 429, { error: message, retryAfterSeconds: Math.max(1, Math.ceil(result.retryAfterMs / 1000)) });
+  return true;
+}
 const MAX_AUTH_AGE_SECONDS = 24 * 60 * 60;
 const TELEGRAM_WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const REMINDER_CRON_SECRET = process.env.REMINDER_CRON_SECRET;
@@ -156,6 +165,7 @@ function formatReading(row) {
     date: new Date(row.created_at).toLocaleString('ru-RU'),
     createdAt: row.created_at,
     personalNote: row.personal_note || '',
+    isFavorite: Boolean(row.is_favorite),
   };
 }
 
@@ -177,6 +187,7 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || '');
       if (!user) return send(res, 401, { error: 'Telegram session expired. Restart LUNORA and try again.' });
+      if (isRateLimited(res, rateLimiters.story, user.id, 'Слишком много изображений. Подожди минуту и попробуй снова.')) return;
       if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('image/png')) {
         return send(res, 415, { error: 'Only PNG images are accepted' });
       }
@@ -376,6 +387,7 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.invoices, user.id, 'Слишком много запросов на оплату. Подожди минуту.')) return;
       const invoice = await createStarsInvoice(user.id, body.productCode);
       return send(res, 200, { ok: true, ...invoice });
     } catch (error) {
@@ -667,6 +679,7 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.geocode, user.id, 'Слишком много запросов поиска города. Подожди минуту.')) return;
       const locations = await searchBirthPlaces(body.query);
       return send(res, 200, { ok: true, locations });
     } catch (error) {
@@ -714,6 +727,35 @@ const server = createServer(async (req, res) => {
           ? 'Database is temporarily unavailable'
           : 'Telegram authentication is not configured',
       });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/people') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query('SELECT people_profiles FROM users WHERE telegram_id = $1 LIMIT 1', [String(user.id)]);
+      return send(res, 200, { ok: true, people: normalizePeopleProfiles(result.rows[0]?.people_profiles || []), syncedAt: new Date().toISOString() });
+    } catch (error) {
+      console.error('MY PEOPLE load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить MY PEOPLE. Локальная копия останется доступна.' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/people') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    const user = verifyTelegramInitData(body.initData);
+    if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+    let profiles;
+    try { profiles = normalizePeopleProfiles(body.people); }
+    catch (error) { return send(res, 400, { error: error.message || 'Проверь данные профилей MY PEOPLE.' }); }
+    try {
+      await pool.query('UPDATE users SET people_profiles = $2::jsonb, updated_at = NOW() WHERE telegram_id = $1', [String(user.id), JSON.stringify(profiles)]);
+      return send(res, 200, { ok: true, people: profiles, syncedAt: new Date().toISOString() });
+    } catch (error) {
+      console.error('MY PEOPLE save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось синхронизировать MY PEOPLE. Локальная копия сохранена.' });
     }
   }
 
@@ -849,6 +891,26 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'PATCH' && /^\/api\/readings\/\d+\/favorite$/.test(url.pathname)) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (typeof body.favorite !== 'boolean') return send(res, 400, { error: 'Invalid favorite setting' });
+      const readingId = url.pathname.split('/')[3];
+      const saved = await pool.query(
+        'UPDATE readings SET is_favorite = $1 WHERE id = $2 AND telegram_user_id = $3 RETURNING id, is_favorite',
+        [body.favorite, readingId, String(user.id)],
+      );
+      if (!saved.rowCount) return send(res, 404, { error: 'Reading not found' });
+      return send(res, 200, { ok: true, id: String(saved.rows[0].id), isFavorite: Boolean(saved.rows[0].is_favorite) });
+    } catch (error) {
+      console.error('Reading favorite update failed:', error.message);
+      return send(res, 503, { error: 'Не удалось обновить избранное.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/readings') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
@@ -920,7 +982,7 @@ const server = createServer(async (req, res) => {
           const inserted = await client.query(
             `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
              VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
-             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note, is_favorite`,
             [String(user.id), normalizedReading.spreadId, normalizedReading.title, question,
               normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
           );
@@ -960,7 +1022,7 @@ const server = createServer(async (req, res) => {
           const inserted = await client.query(
             `INSERT INTO readings (telegram_user_id, spread_id, title, question, tier_stars, cards, interpretation)
              VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
-             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note`,
+             RETURNING id, spread_id, title, question, tier_stars, cards, created_at, personal_note, is_favorite`,
             [String(user.id), normalizedReading.spreadId, normalizedReading.title, question,
               normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
           );

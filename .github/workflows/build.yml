@@ -28,6 +28,8 @@ jobs:
           node --check server/streaks.js
           node --check server/admin.js
           node --check server/astro.js
+          node --check server/people.js
+          node --check server/rateLimit.js
       - name: Run unit tests
         run: npm test
       - name: Build production bundle

@@ -33,3 +33,8 @@
   .my-person-card { padding:11px; }
   .my-person-actions { flex-shrink:0; }
 }
+
+.my-people-sync{display:flex;align-items:center;gap:8px;margin:10px 0 14px;padding:10px 12px;border:1px solid rgba(216,183,124,.15);border-radius:11px;background:rgba(216,183,124,.045);color:var(--muted,#aaa39a);font-size:11px;line-height:1.4}
+.my-people-sync.is-synced{border-color:rgba(141,174,162,.22);color:#c6d8cf}
+.my-people-sync svg{flex:none;color:var(--gold,#d8b77c)}
+.my-people-sync.is-synced svg{color:#9bb9a8}

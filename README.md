@@ -23,7 +23,8 @@ LUNORA is a Telegram Mini App for symbolic Tarot readings and astrology tools.
 - Personalized daily Telegram reminders.
 - Natal charts, planetary transits, and paid natal report.
 - Compatibility reports with permanent paid access.
-- Moon Calendar and MY PEOPLE saved locally on the device.
+- Moon Calendar and account-synced MY PEOPLE profiles.
+- Private saved-reading collections with server-backed favorites.
 - Telegram Story share cards.
 
 ## Local development
@@ -67,11 +68,11 @@ Never expose secrets through frontend variables or commit them to the repository
 
 ## Verification
 
-The GitHub Build check currently validates server JavaScript syntax and builds the Vite production bundle. It is not a substitute for end-to-end testing inside Telegram. Payment flows, webhook delivery, reminder delivery, database migrations, and Telegram Story sharing must also be tested in the deployed environment.
+The GitHub Build check validates server JavaScript syntax, unit tests, and the Vite production bundle. Per-user in-memory limits protect city search, invoice creation, and Story uploads; these limits reset when the API process restarts. It is not a substitute for end-to-end testing inside Telegram. Payment flows, webhook delivery, reminder delivery, database migrations, and Telegram Story sharing must also be tested in the deployed environment.
 
 ## Data and product limitations
 
-- MY PEOPLE profiles are stored in the user's browser local storage and do not sync across devices.
+- MY PEOPLE profiles are stored in the user's private Telegram account and cached locally on the device. Existing local profiles are migrated to the account on first successful sync.
 - The current natal chart is held in the active app session; users need to calculate it again after reopening the natal-chart screen.
 - Moon phase/calendar guidance is approximate and labeled as such.
 - Tarot and astrology content is symbolic and should not be presented as scientific or guaranteed prediction.

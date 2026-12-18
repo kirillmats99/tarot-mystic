@@ -478,11 +478,12 @@ function App() {
   return <div className="app-shell">
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
-      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark"><Sparkles size={27} strokeWidth={1.4}/></span><span><b>LUNORA</b><small>ASTRO · TAROT · JOURNAL</small></span></button>
+      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · JOURNAL</small></span></button>
       <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Telegram · ' + (telegramUser?.first_name || 'подключён') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : telegramAuthStatus === 'error' ? 'Ошибка авторизации' : 'Открой в Telegram'}</span>
       {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}<button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
     </header>
 
+    <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
@@ -677,6 +678,8 @@ function App() {
       <section className="journal-insights"><span className="eyebrow">ПОСЛЕДНИЕ РАСКЛАДЫ</span>
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт{item.personalNote ? ' · есть заметка' : ''}</small></div><ChevronRight size={17}/></button>)}</div>}</section>
     </main>}
+
+    </div>
 
     {page !== 'admin' && <><nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}

@@ -414,11 +414,15 @@ const server = createServer(async (req, res) => {
       const spreadId = body.spreadId;
       const tier = Number(body.tier);
       const preferPaidCredit = body.preferPaidCredit === true;
+      const useSubscriptionDaily = body.useSubscriptionDaily === true;
       if (!allowedSpreads.has(spreadId) || ![50, 99, 149].includes(tier)) {
         return send(res, 400, { error: 'Invalid reading selection' });
       }
-      if (tier > 50 && !preferPaidCredit) {
-        return send(res, 409, { error: 'Глубокий и премиальный уровни требуют отдельной оплаты.' });
+      if (tier > 50 && !preferPaidCredit && !(tier === 99 && useSubscriptionDaily)) {
+        return send(res, 409, { error: 'Глубокий и премиальный уровни требуют отдельной оплаты или доступного дневного расклада MYSTIC PLUS.' });
+      }
+      if (useSubscriptionDaily && (tier !== 99 || preferPaidCredit)) {
+        return send(res, 400, { error: 'MYSTIC PLUS daily allowance is available for Deep readings only' });
       }
       if (preferPaidCredit && (typeof body.paymentPayload !== 'string' || !body.paymentPayload || body.paymentPayload.length > 100)) {
         return send(res, 400, { error: 'A verified payment is required for this reading tier' });
@@ -452,6 +456,25 @@ const server = createServer(async (req, res) => {
             await client.query('ROLLBACK');
             return send(res, 409, { error: 'Оплата подтверждена, но кредит ещё не зачислен. Повтори попытку через несколько секунд.' });
           }
+        } else if (useSubscriptionDaily) {
+          const sub = await client.query(
+            `SELECT id FROM subscriptions
+             WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+               AND status = 'active' AND expires_at > NOW()
+               AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
+             ORDER BY expires_at DESC LIMIT 1 FOR UPDATE`,
+            [String(user.id)],
+          );
+          if (!sub.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Сегодняшний глубокий расклад MYSTIC PLUS уже использован или подписка неактивна.' });
+          }
+          await client.query(
+            `UPDATE subscriptions
+             SET last_daily_credit_date = (NOW() AT TIME ZONE 'UTC')::date, updated_at = NOW()
+             WHERE id = $1`,
+            [sub.rows[0].id],
+          );
         } else {
           const sub = await client.query(
             `SELECT id FROM subscriptions

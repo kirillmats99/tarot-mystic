@@ -114,3 +114,8 @@
 .astro-transit-meta>b{color:var(--text,#f3eee5)}.astro-transit-meta>span{color:var(--gold,#d8b77c)}.astro-transit-meta>i{font-style:normal;color:var(--muted,#aaa39a)}.astro-transit-meta>small{margin-left:auto;color:var(--muted,#aaa39a)}
 .astro-transit-item p,.astro-transits-empty{font-size:12px;line-height:1.6;color:var(--muted,#c0bbb2);margin:8px 0 0}
 .astro-transits-disclaimer{display:block;margin-top:13px;font-size:10px;line-height:1.5;color:rgba(192,187,178,.68)}
+
+/* MY PEOPLE → compatibility profile picker */
+.astro-saved-person-label{display:block;margin:0 0 13px;color:#e0c9d1;font-size:11px}
+.astro-saved-person-select{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:12px;border:1px solid #80634f;border-radius:8px;background:#17131b;color:#f0e5e8;font:inherit;color-scheme:dark}
+.astro-saved-person-select:focus{outline:1px solid #d9b48c;border-color:#d9b48c}

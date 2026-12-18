@@ -6,6 +6,7 @@ import './lunora-redesign.css';
 import './journal.css';
 import AdminPanel from './AdminPanel.jsx';
 import AstroExplorer from './AstroExplorer.jsx';
+import LunoraToday from './LunoraToday.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -485,6 +486,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
+      <LunoraToday dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')}/>
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>

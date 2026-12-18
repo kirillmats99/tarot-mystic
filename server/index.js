@@ -868,14 +868,14 @@ async function deliverDueReminders() {
   let due = [];
   try {
     await client.query('BEGIN');
-    const selected = await client.query(\`SELECT telegram_id, display_name, zodiac_sign, reminder_timezone FROM users
+    const selected = await client.query(`SELECT telegram_id, display_name, zodiac_sign, reminder_timezone FROM users
       WHERE reminder_enabled = TRUE AND next_reminder_at <= NOW()
-      ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED\`);
+      ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
     due = selected.rows;
     for (const row of due) {
-      await client.query(\`UPDATE users SET next_reminder_at =
+      await client.query(`UPDATE users SET next_reminder_at =
         ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
-        updated_at = NOW() WHERE telegram_id = $1\`, [String(row.telegram_id)]);
+        updated_at = NOW() WHERE telegram_id = $1`, [String(row.telegram_id)]);
     }
     await client.query('COMMIT');
   } catch (error) {

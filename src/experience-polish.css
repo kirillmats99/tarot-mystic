@@ -1,0 +1,166 @@
+/* LUNORA core experience polish — final presentation layer for the primary journeys. */
+:root {
+  --lunora-glass: rgba(18, 31, 34, .82);
+  --lunora-glass-strong: rgba(22, 38, 40, .94);
+  --lunora-line-soft: rgba(177, 199, 186, .13);
+  --lunora-line-gold: rgba(216, 183, 124, .28);
+  --lunora-glow: 0 16px 42px rgba(0, 0, 0, .2);
+}
+
+/* Tarot discovery and reading flow */
+.home-bottom { margin-top: clamp(24px, 6vw, 36px); }
+.section-heading { gap: 13px; }
+.quick-card, .spread-card, .history-item, .offer-card, .bundle-card {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--lunora-line-soft);
+  background: linear-gradient(145deg, rgba(25, 43, 43, .9), rgba(15, 25, 29, .96));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .11);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.quick-card::before, .spread-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: linear-gradient(180deg, transparent, rgba(216, 183, 124, .5), transparent);
+  opacity: .7;
+}
+.quick-card { min-height: 120px; padding: 16px; }
+.quick-card b, .spread-info b { color: #f0eee5; }
+.quick-card small, .spread-info em { color: #a7b6af; line-height: 1.5; }
+.quick-icon, .spread-symbol { color: var(--lunora-gold); }
+.spread-card { min-height: 96px; padding: 15px; }
+.spread-symbol { border-color: var(--lunora-line-gold); background: rgba(216, 183, 124, .055); }
+.spread-info { gap: 4px; }
+.spread-info small { color: #c5ad7f; }
+.spread-arrow { color: #bca77e; }
+.question-panel, .payment-panel, .tier-picker, .interpretation, .result-card {
+  border-color: var(--lunora-line-soft);
+}
+.question-panel { background: linear-gradient(145deg, rgba(23, 38, 41, .96), rgba(13, 22, 26, .98)); }
+.question-panel textarea, .journal-note-panel textarea {
+  background: rgba(5, 13, 16, .62);
+  border-color: rgba(166, 190, 181, .2);
+  border-radius: 12px;
+  color: #edf2ed;
+}
+.question-panel textarea:focus, .journal-note-panel textarea:focus {
+  border-color: rgba(216, 183, 124, .68);
+  box-shadow: 0 0 0 3px rgba(216, 183, 124, .08);
+}
+.payment-panel { border-bottom-color: var(--lunora-line-soft); }
+.tier-options button {
+  border-color: var(--lunora-line-soft);
+  border-radius: 14px;
+  background: rgba(17, 29, 34, .88);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.tier-options button.selected {
+  border-color: rgba(216, 183, 124, .68);
+  background: linear-gradient(145deg, rgba(75, 66, 48, .36), rgba(20, 36, 38, .96));
+  box-shadow: inset 0 0 0 1px rgba(216, 183, 124, .12), 0 8px 24px rgba(0, 0, 0, .14);
+}
+.result-card {
+  border-radius: var(--lunora-radius-md);
+  background: linear-gradient(145deg, rgba(23, 38, 41, .94), rgba(13, 22, 26, .98));
+}
+.mini-card { border-color: rgba(216, 183, 124, .52); border-radius: 8px; }
+.interpretation {
+  background: radial-gradient(ellipse at 100% 0, rgba(216, 183, 124, .08), transparent 48%), var(--lunora-glass);
+  box-shadow: var(--lunora-glow);
+}
+.advice { border-top-color: var(--lunora-line-soft); }
+.history-item { border-radius: 14px; }
+.empty-state { color: var(--lunora-text); }
+
+/* TODAY dashboard: clearer hierarchy and calmer cards */
+.today-dashboard { padding-top: 8px; }
+.today-heading { align-items: flex-end; }
+.today-heading h2 { letter-spacing: -.5px; }
+.today-orbit { flex: 0 0 auto; background: radial-gradient(circle, rgba(216, 183, 124, .07), transparent 70%); }
+.today-card {
+  border-color: var(--lunora-line-soft);
+  background: linear-gradient(150deg, rgba(24, 41, 42, .94), rgba(13, 23, 27, .98));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .14), inset 0 1px rgba(255, 255, 255, .025);
+}
+.today-card-feature {
+  border-color: rgba(216, 183, 124, .24);
+  background: radial-gradient(ellipse at 0 0, rgba(216, 183, 124, .12), transparent 55%), linear-gradient(150deg, rgba(27, 45, 43, .98), rgba(13, 23, 27, .98));
+}
+.today-card-kicker { letter-spacing: .11em; }
+.today-card h3 { letter-spacing: -.2px; }
+.today-action { border-top-color: var(--lunora-line-soft); }
+.today-astro-link {
+  border-color: var(--lunora-line-soft);
+  background: rgba(17, 29, 34, .78);
+  transition: border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.personal-horoscope-sign { border-color: var(--lunora-line-gold); }
+.personal-horoscope-theme { border-color: rgba(141, 174, 162, .2); background: rgba(141, 174, 162, .07); }
+.today-mood-card { border-color: rgba(141, 174, 162, .22); }
+.today-mood-option { border-color: var(--lunora-line-soft); background: rgba(5, 13, 16, .24); }
+.today-mood-option[aria-pressed=true] { border-color: rgba(216, 183, 124, .7); }
+
+/* Journal and personal reflection */
+.journal-stats > div, .journal-insights, .journal-note-panel {
+  border-color: var(--lunora-line-soft);
+  border-radius: var(--lunora-radius-md);
+  background: linear-gradient(145deg, rgba(23, 38, 41, .9), rgba(13, 22, 26, .97));
+}
+.journal-stats strong { color: #e6c995; }
+.journal-card-tags span {
+  border-color: var(--lunora-line-gold);
+  border-radius: 10px;
+  background: rgba(216, 183, 124, .06);
+}
+.journal-theme-row { border-bottom-color: var(--lunora-line-soft); }
+.journal-note-panel { box-shadow: var(--lunora-glow); }
+.journal-note-panel p { color: #bac7c0; }
+
+/* Offers, bundles and the fortune wheel */
+.offer-card, .bundle-card { border-radius: var(--lunora-radius-md); }
+.offer-card b, .bundle-card b { color: #f0eee5; }
+.bundle-card.featured, .plus-card {
+  border-color: rgba(216, 183, 124, .36);
+  background: radial-gradient(ellipse at 100% 0, rgba(216, 183, 124, .13), transparent 55%), linear-gradient(145deg, rgba(27, 43, 42, .96), rgba(14, 24, 28, .98));
+}
+.plus-card { border-radius: var(--lunora-radius-lg); box-shadow: var(--lunora-glow); }
+.wheel-counts > div {
+  border-color: var(--lunora-line-soft);
+  border-radius: 14px;
+  background: rgba(17, 29, 34, .88);
+}
+.fortune-wheel-wrap { box-shadow: 0 0 0 1px rgba(216, 183, 124, .38), 0 16px 38px rgba(0, 0, 0, .3); }
+
+/* First-run experience */
+.onboarding-panel {
+  border-color: rgba(166, 190, 181, .22);
+  background: radial-gradient(ellipse at 100% 0, rgba(216, 183, 124, .08), transparent 48%), linear-gradient(150deg, rgba(23, 38, 43, .98), rgba(10, 19, 23, .99));
+  box-shadow: 0 26px 84px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 255, 255, .045);
+}
+.onboarding-panel input { border-color: rgba(166, 190, 181, .22); background: rgba(5, 13, 16, .62); }
+.onboarding-panel input:focus { border-color: rgba(216, 183, 124, .7); box-shadow: 0 0 0 3px rgba(216, 183, 124, .08); }
+.splash-caption, .world-entry-foot { color: #91a49b; }
+
+/* Small-screen rhythm, safe areas and reduced-motion preference */
+@media (max-width: 380px) {
+  .quick-grid { gap: 8px; }
+  .quick-card { min-height: 112px; padding: 13px; }
+  .spread-card { gap: 10px; padding: 12px 10px; }
+  .spread-info b { font-size: 16px; }
+  .today-card { padding: 14px; }
+  .journal-stats { gap: 5px; }
+  .journal-stats > div { padding: 12px 4px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick-card:hover, .spread-card:hover, .history-item:hover, .offer-card:hover, .today-astro-link:hover {
+    transform: translateY(-2px);
+    border-color: rgba(216, 183, 124, .38);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .2);
+  }
+  .tier-options button:hover { border-color: rgba(216, 183, 124, .45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-card, .spread-card, .history-item, .offer-card, .bundle-card, .today-astro-link, .tier-options button { transition: none; }
+}

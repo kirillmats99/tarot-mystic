@@ -24,7 +24,14 @@ const ASPECTS = [
   {name:'Трин',angle:120,orb:6,meaning:'естественное взаимопонимание и лёгкость в этой теме'},
   {name:'Оппозиция',angle:180,orb:7,meaning:'взаимное дополнение и необходимость искать баланс'},
 ];
-const emptyPerson = () => ({date:'',time:'',unknown:false,query:'',location:null,locations:[]});
+const MY_PEOPLE_STORAGE_KEY = 'lunora-my-people-v1';
+const emptyPerson = () => ({date:'',time:'',unknown:false,query:'',location:null,locations:[],savedProfileId:''});
+function readSavedPeople() {
+  try {
+    const value = JSON.parse(localStorage.getItem(MY_PEOPLE_STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value.filter(person => person && person.id && person.name && person.birthDate && person.location) : [];
+  } catch { return []; }
+}
 
 async function searchDirect(query) {
   const providers = [
@@ -146,6 +153,7 @@ function makeReport(aspects) {
 
 export default function AstroCompatibility({onBack,onPurchase,paymentLoading=false,adminAllowed=false,initData=''}) {
   const [people,setPeople]=useState({a:emptyPerson(),b:emptyPerson()});
+  const [savedPeople]=useState(readSavedPeople);
   const [searching,setSearching]=useState('');
   const [calculating,setCalculating]=useState(false);
   const [error,setError]=useState('');
@@ -162,6 +170,21 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
     return ()=>{active=false;};
   },[initData,adminAllowed]);
   const update=(key,patch)=>setPeople(current=>({...current,[key]:{...current[key],...patch}}));
+  const selectSavedPerson=(key,id)=>{
+    if(!id){update(key,{savedProfileId:''});return;}
+    const saved=savedPeople.find(person=>person.id===id);
+    if(!saved)return;
+    update(key,{
+      savedProfileId:id,
+      date:saved.birthDate,
+      time:saved.unknownTime?'':(saved.birthTime||''),
+      unknown:Boolean(saved.unknownTime),
+      query:saved.location?.displayName||saved.location?.name||'',
+      location:saved.location,
+      locations:[],
+    });
+    setError('');
+  };
   const findCity=async(key)=>{
     const person=people[key];
     if(person.query.trim().length<2){setError('Введи название города рождения.');return;}
@@ -214,6 +237,12 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         const person=people[key],label=index===0?'Первый человек':'Второй человек';
         return <section className="astro-natal-form astro-compat-person" key={key}>
           <span className="eyebrow">{index===0?'КАРТА №1':'КАРТА №2'}</span><h3>{label}</h3>
+          {savedPeople.length>0&&<label className="astro-saved-person-label">Выбрать из MY PEOPLE
+            <select className="astro-saved-person-select" value={person.savedProfileId||''} onChange={e=>selectSavedPerson(key,e.target.value)}>
+              <option value="">Заполнить вручную</option>
+              {savedPeople.map(saved=><option key={saved.id} value={saved.id}>{saved.name} · {saved.relation||'Профиль'}</option>)}
+            </select>
+          </label>}
           <label>Дата рождения<input type="date" value={person.date} max={new Date().toISOString().slice(0,10)} onChange={e=>update(key,{date:e.target.value})}/></label>
           <label className={person.unknown?'is-muted':''}>Время рождения<input type="time" value={person.time} disabled={person.unknown} onChange={e=>update(key,{time:e.target.value})}/></label>
           <label className="astro-unknown-time"><input type="checkbox" checked={person.unknown} onChange={e=>update(key,{unknown:e.target.checked,time:e.target.checked?'':person.time})}/> Точное время неизвестно</label>

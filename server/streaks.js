@@ -4,6 +4,7 @@ const UTC_DAY_SQL = "(NOW() AT TIME ZONE 'UTC')::date";
 const MILESTONES = [
   { days: 3, credits: 1 },
   { days: 7, credits: 2 },
+  { days: 14, credits: 3 },
   { days: 30, credits: 5 },
 ];
 

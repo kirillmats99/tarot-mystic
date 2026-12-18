@@ -409,10 +409,40 @@ const server = createServer(async (req, res) => {
       if (adminId && String(user.id) === String(adminId)) {
         return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), adminFreeReading: true });
       }
+
+      const allowedSpreads = new Set(['love', 'past', 'money', 'choice', 'cross']);
+      const spreadId = body.spreadId;
+      const tier = Number(body.tier);
+      const preferPaidCredit = body.preferPaidCredit === true;
+      if (!allowedSpreads.has(spreadId) || ![50, 99, 149].includes(tier)) {
+        return send(res, 400, { error: 'Invalid reading selection' });
+      }
+      if (tier > 50 && !preferPaidCredit) {
+        return send(res, 409, { error: 'Глубокий и премиальный уровни требуют отдельной оплаты.' });
+      }
+      if (preferPaidCredit && (typeof body.paymentPayload !== 'string' || !body.paymentPayload || body.paymentPayload.length > 100)) {
+        return send(res, 400, { error: 'A verified payment is required for this reading tier' });
+      }
+
       const client = await pool.connect();
+      const claimToken = randomUUID();
       try {
         await client.query('BEGIN');
-        if (body.preferPaidCredit === true) {
+        let paymentTransactionId = null;
+
+        if (preferPaidCredit) {
+          const payment = await client.query(
+            `SELECT id FROM payment_transactions
+             WHERE telegram_user_id = $1 AND invoice_payload = $2
+               AND product_code = $3 AND status = 'paid'
+             FOR UPDATE`,
+            [String(user.id), body.paymentPayload, `reading_${tier}`],
+          );
+          if (!payment.rowCount) {
+            await client.query('ROLLBACK');
+            return send(res, 409, { error: 'Платёж за этот уровень ещё не подтверждён или уже использован.' });
+          }
+          paymentTransactionId = payment.rows[0].id;
           const paidCredit = await client.query(
             `UPDATE user_credits SET balance = balance - 1, updated_at = NOW()
              WHERE telegram_user_id = $1 AND balance > 0 RETURNING balance`,
@@ -420,12 +450,11 @@ const server = createServer(async (req, res) => {
           );
           if (!paidCredit.rowCount) {
             await client.query('ROLLBACK');
-            return send(res, 409, { error: 'No purchased reading credit is available' });
+            return send(res, 409, { error: 'Оплата подтверждена, но кредит ещё не зачислен. Повтори попытку через несколько секунд.' });
           }
         } else {
           const sub = await client.query(
-            `SELECT id, last_daily_credit_date
-             FROM subscriptions
+            `SELECT id FROM subscriptions
              WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
                AND status = 'active' AND expires_at > NOW()
                AND (last_daily_credit_date IS NULL OR last_daily_credit_date < (NOW() AT TIME ZONE 'UTC')::date)
@@ -460,8 +489,15 @@ const server = createServer(async (req, res) => {
             }
           }
         }
+
+        await client.query(
+          `INSERT INTO reading_claims
+            (claim_token, telegram_user_id, spread_id, tier_stars, payment_transaction_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [claimToken, String(user.id), spreadId, tier, paymentTransactionId],
+        );
         await client.query('COMMIT');
-        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id) });
+        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), claimToken });
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;
@@ -470,7 +506,7 @@ const server = createServer(async (req, res) => {
       }
     } catch (error) {
       console.error('Credit use failed:', error.message);
-      return send(res, 503, { error: 'Could not use reading credit' });
+      return send(res, 503, { error: 'Could not activate this reading' });
     }
   }
 

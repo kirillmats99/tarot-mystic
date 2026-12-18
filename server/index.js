@@ -224,6 +224,8 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
       if (!BOT_TOKEN) return send(res, 503, { error: 'Telegram bot is not configured' });
       const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },

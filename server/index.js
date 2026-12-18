@@ -127,7 +127,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   }
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -468,7 +468,7 @@ const server = createServer(async (req, res) => {
       const name = typeof body.name === 'string' ? body.name.trim() : '';
       const birthDate = typeof body.birthDate === 'string' ? body.birthDate : '';
       if (!name || name.length > 40 || /[<>]/.test(name)) return send(res, 400, { error: 'Имя должно содержать от 1 до 40 символов.' });
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate)) return send(res, 400, { error: 'Укажи корректную дату рождения.' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) return send(res, 400, { error: 'Укажи корректную дату рождения.' });
       const parsed = new Date(`${birthDate}T00:00:00.000Z`);
       if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== birthDate || birthDate >= new Date().toISOString().slice(0, 10) || Number(birthDate.slice(0, 4)) < 1900) {
         return send(res, 400, { error: 'Дата рождения должна быть корректной датой в прошлом.' });

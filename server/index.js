@@ -782,20 +782,100 @@ const server = createServer(async (req, res) => {
 });
 
 
+const REMINDER_ZODIAC_MESSAGES = {
+  'Овен': 'Сегодня направь энергию в один смелый, но выполнимый шаг.',
+  'Телец': 'Укрепляй то, что уже приносит опору. Спокойный темп — тоже движение.',
+  'Близнецы': 'Задавай вопросы и проверяй детали: разговор может прояснить важное.',
+  'Рак': 'Прислушайся к чувствам и не забывай о собственных границах.',
+  'Лев': 'Прояви себя через щедрость, творчество и конкретное действие.',
+  'Дева': 'Раздели большую задачу на небольшие шаги и не требуй идеальности.',
+  'Весы': 'Ищи баланс, в котором учитываются и другие, и твои потребности.',
+  'Скорпион': 'Смотри глубже привычной реакции, но сверяй интуицию с фактами.',
+  'Стрелец': 'Откройся новому знанию и преврати вдохновение в реальный план.',
+  'Козерог': 'Выбери главный приоритет и двигайся последовательно, без перегрузки.',
+  'Водолей': 'Попробуй нестандартный подход небольшим безопасным экспериментом.',
+  'Рыбы': 'Дай место воображению, сохраняя ясность и бережные личные границы.'
+};
+
+const REMINDER_MAJOR_ARCANA = [
+  ['Шут', 'Начни с любопытства и не требуй от себя знать весь путь заранее.'],
+  ['Маг', 'Используй то, что уже есть под рукой, чтобы сделать первый шаг.'],
+  ['Верховная Жрица', 'Прислушайся к себе и дай ответу время проявиться.'],
+  ['Императрица', 'Поддержи то, что хочешь развивать: внимание помогает росту.'],
+  ['Император', 'Наведи порядок и обозначь ясные границы.'],
+  ['Иерофант', 'Обратись к опыту и знаниям, которые проверены временем.'],
+  ['Влюблённые', 'Сделай выбор в согласии со своими ценностями.'],
+  ['Колесница', 'Сохраняй направление и не распыляй силы.'],
+  ['Сила', 'Мягкая настойчивость сегодня сильнее давления.'],
+  ['Отшельник', 'Найди немного тишины, чтобы услышать собственные мысли.'],
+  ['Колесо Фортуны', 'Будь гибким: обстоятельства могут потребовать нового подхода.'],
+  ['Справедливость', 'Сопоставь факты и последствия, прежде чем решать.'],
+  ['Повешенный', 'Попробуй посмотреть на ситуацию с другой стороны.'],
+  ['Смерть', 'Заверши то, что исчерпало себя, освобождая место новому.'],
+  ['Умеренность', 'Ищи меру и соединяй разные подходы постепенно.'],
+  ['Дьявол', 'Заметь привычку, которая ограничивает свободу выбора.'],
+  ['Башня', 'Если старый план не работает, пересмотри его основу.'],
+  ['Звезда', 'Поддержи надежду небольшим действием в сторону цели.'],
+  ['Луна', 'Не спеши с выводами, пока не прояснились детали.'],
+  ['Солнце', 'Заметь то, что получается, и раздели радость с близкими.'],
+  ['Суд', 'Подведи итоги и реши, какой опыт возьмёшь с собой.'],
+  ['Мир', 'Признай завершённый этап и спокойно наметь следующий.']
+];
+
+function getReminderLocalDate(timezone, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + '-' + values.month + '-' + values.day;
+}
+
+function buildPersonalReminder(row, now = new Date()) {
+  const localDate = getReminderLocalDate(row.reminder_timezone || 'UTC', now);
+  const dayNumber = Math.floor(Date.parse(localDate + 'T00:00:00Z') / 86400000);
+  const signNames = Object.keys(REMINDER_ZODIAC_MESSAGES);
+  const signIndex = Math.max(0, signNames.indexOf(row.zodiac_sign));
+  const cardIndex = ((dayNumber + signIndex * 7) % REMINDER_MAJOR_ARCANA.length + REMINDER_MAJOR_ARCANA.length) % REMINDER_MAJOR_ARCANA.length;
+  const card = REMINDER_MAJOR_ARCANA[cardIndex];
+
+  const moonAnchor = Date.UTC(2000, 0, 6, 18, 14);
+  const localDayStart = Date.parse(localDate + 'T00:00:00Z');
+  const moonAge = ((localDayStart - moonAnchor) / 86400000 % 29.530588853 + 29.530588853) % 29.530588853;
+  const phase = moonAge / 29.530588853;
+  const moonPhases = [
+    [0.03, 0.22, 'растущий серп'], [0.22, 0.28, 'первая четверть'],
+    [0.28, 0.47, 'растущая Луна'], [0.47, 0.53, 'полнолуние'],
+    [0.53, 0.72, 'убывающая Луна'], [0.72, 0.78, 'последняя четверть'],
+    [0.78, 0.97, 'убывающий серп']
+  ];
+  const moonName = moonPhases.find(([from, to]) => phase >= from && phase < to)?.[2] || 'новолуние';
+  const greeting = row.display_name ? row.display_name + ', ' : '';
+  const horoscope = REMINDER_ZODIAC_MESSAGES[row.zodiac_sign]
+    ? '♈ Гороскоп · ' + row.zodiac_sign + '\n' + REMINDER_ZODIAC_MESSAGES[row.zodiac_sign]
+    : '✨ Гороскоп · Заполни дату рождения в LUNORA, чтобы получать прогноз по своему знаку.';
+
+  return greeting + 'твой новый день в LUNORA ✨\n\n' +
+    horoscope + '\n\n' +
+    '🌙 Лунный ритм · ' + moonName + '\n' +
+    'Наблюдай за своим темпом и оставляй место для восстановления.\n\n' +
+    '🃏 Карта дня · ' + card[0] + '\n' + card[1] + '\n\n' +
+    'Открой LUNORA и продолжи свой ежедневный ритуал.';
+}
+
 async function deliverDueReminders() {
   if (!pool || !BOT_TOKEN) return;
   const client = await pool.connect();
   let due = [];
   try {
     await client.query('BEGIN');
-    const selected = await client.query(`SELECT telegram_id FROM users
+    const selected = await client.query(\`SELECT telegram_id, display_name, zodiac_sign, reminder_timezone FROM users
       WHERE reminder_enabled = TRUE AND next_reminder_at <= NOW()
-      ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
+      ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED\`);
     due = selected.rows;
     for (const row of due) {
-      await client.query(`UPDATE users SET next_reminder_at =
+      await client.query(\`UPDATE users SET next_reminder_at =
         ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
-        updated_at = NOW() WHERE telegram_id = $1`, [String(row.telegram_id)]);
+        updated_at = NOW() WHERE telegram_id = $1\`, [String(row.telegram_id)]);
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -810,7 +890,7 @@ async function deliverDueReminders() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: String(row.telegram_id),
-          text: 'Твой новый день уже начался ✨ Загляни в LUNORA: персональный гороскоп, лунный ритм и карта дня ждут тебя.',
+          text: buildPersonalReminder(row),
           reply_markup: { inline_keyboard: [[{ text: 'Открыть мой космос', web_app: { url: 'https://lunora-xo8q.onrender.com' } }]] }
         })
       });

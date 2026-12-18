@@ -30,12 +30,21 @@ export async function initializeDatabase() {
       zodiac_sign TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      reminder_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      reminder_time TIME NOT NULL DEFAULT '09:00',
+      reminder_timezone TEXT NOT NULL DEFAULT 'UTC',
+      next_reminder_at TIMESTAMPTZ
     );
 
     ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS zodiac_sign TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_time TIME NOT NULL DEFAULT '09:00';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS reminder_timezone TEXT NOT NULL DEFAULT 'UTC';
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS next_reminder_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS users_due_reminders_idx ON users (next_reminder_at) WHERE reminder_enabled = TRUE;
 
     CREATE TABLE IF NOT EXISTS readings (
       id BIGSERIAL PRIMARY KEY,

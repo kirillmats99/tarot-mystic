@@ -667,7 +667,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')}/>
+      <LunoraToday dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile}/>
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>

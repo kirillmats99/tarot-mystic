@@ -256,6 +256,8 @@ function App() {
   const [wheelResult, setWheelResult] = useState(null);
   const [streakData, setStreakData] = useState({ currentStreak: 0, longestStreak: 0, claimedToday: false, nextMilestone: 3, calendar: [], rewards: [] });
   const [streakLoading, setStreakLoading] = useState(false);
+  const [reminderSettings, setReminderSettings] = useState({ enabled: false, time: '09:00', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+  const [reminderSaving, setReminderSaving] = useState(false);
 
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
@@ -309,6 +311,7 @@ function App() {
           fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/payments/catalog`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok && Array.isArray(data.products)) setPaymentCatalog(data.products); }).catch((error) => console.error('LUNORA payment catalog:', error));
           fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
+          fetch(`${API_BASE}/api/reminders?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReminderSettings(data.reminder); }).catch((error) => console.error('LUNORA reminders:', error));
           fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
           fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
           fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
@@ -344,6 +347,23 @@ function App() {
 
     return () => { cancelled = true; window.clearTimeout(timeoutId); controller.abort(); };
   }, [telegramAuthRetry]);
+
+  const saveReminderSettings = async (enabled, time = reminderSettings.time) => {
+    if (!telegramInitData || reminderSaving) return;
+    setReminderSaving(true);
+    try {
+      const response = await fetch(API_BASE + '/api/reminders', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData, enabled, time, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || reminderSettings.timezone || 'UTC' })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось сохранить настройки.');
+      setReminderSettings(data.reminder);
+    } catch (error) {
+      alert(error.message || 'Не удалось сохранить настройки напоминаний.');
+    } finally { setReminderSaving(false); }
+  };
 
   const begin = (item) => { setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : 50); setPage('question'); };
   const beginDaily = () => {
@@ -674,7 +694,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile}/>
+      <LunoraToday onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
       <div className="hero">
         <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
         <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>

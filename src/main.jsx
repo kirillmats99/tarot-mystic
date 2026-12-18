@@ -197,7 +197,8 @@ function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, s
 
 function App() {
   const [page, setPage] = useState('home');
-  const [splashFinished, setSplashFinished] = useState(false);\n  const [enteringWorld, setEnteringWorld] = useState(false);
+  const [splashFinished, setSplashFinished] = useState(false);
+  const [enteringWorld, setEnteringWorld] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [userProfile, setUserProfile] = useState(null);
   const [profileName, setProfileName] = useState('');
@@ -217,7 +218,13 @@ function App() {
   const [noteSaving, setNoteSaving] = useState(false);
   const [readingTier, setReadingTier] = useState(50);
 
-  useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);\n\n  useEffect(() => {\n    if (!enteringWorld) return;\n    const timer = window.setTimeout(() => setEnteringWorld(false), 3400);\n    return () => window.clearTimeout(timer);\n  }, [enteringWorld]);
+  useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
+
+  useEffect(() => {
+    if (!enteringWorld) return;
+    const timer = window.setTimeout(() => setEnteringWorld(false), 3400);
+    return () => window.clearTimeout(timer);
+  }, [enteringWorld]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSplashFinished(true), 3000);

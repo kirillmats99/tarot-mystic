@@ -198,7 +198,7 @@ export async function shareLunoraStory(data) {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    window.alert('Изображение сохранено. Открой Instagram или Telegram и добавь файл из галереи в Stories.');
+    window.alert('PNG-карточка скачана. На Android найди её в приложении «Мои файлы» → «Загрузки» (Downloads), затем открой изображение и выбери «Добавить в альбом» или отправь его в Instagram/Telegram. Автоматически поместить файл в галерею из Mini App браузер не разрешает.');
   } catch (error) {
     window.alert(error?.message || 'Не удалось создать сторис-карточку.');
   }

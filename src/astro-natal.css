@@ -69,3 +69,13 @@
 .astro-full-report article small{display:block;margin-top:6px;color:#d9b48c;font-size:9px;line-height:1.5}
 .astro-full-report ul{padding-left:18px}
 .astro-report-caveat{padding:10px;border:1px solid #806346;background:#2c211a;color:#e8c49b;font-size:9px;line-height:1.55}
+
+.astro-deep-sections{display:grid;grid-template-columns:1fr;gap:11px;margin:10px 0 18px}
+.astro-deep-card{padding:14px;border:1px solid #80634f;background:linear-gradient(145deg,#2c202c,#19141c)}
+.astro-deep-card h5{margin:0 0 8px;color:#f0d2a4;font:600 15px var(--font-display)}
+.astro-deep-intro{margin:0 0 10px;color:#bdaab4;font-size:10px;line-height:1.6}
+.astro-deep-item{margin:8px 0;padding-left:9px;border-left:2px solid #9a7051;color:#e0d1d7;font-size:10px;line-height:1.65}
+.astro-deep-questions{margin-top:11px;padding-top:9px;border-top:1px solid #ffffff18}
+.astro-deep-questions>b{color:#d9b48c;font-size:10px}
+.astro-deep-questions ul{margin:6px 0 0;padding-left:17px}
+.astro-deep-questions li{margin:4px 0;color:#bdaab4;font-size:9px;line-height:1.55}

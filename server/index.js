@@ -97,7 +97,21 @@ function send(res, status, payload) {
 }
 
 
-async function readRawBody(req, res, maxBytes) {\n  const chunks = [];\n  let size = 0;\n  for await (const chunk of req) {\n    size += chunk.length;\n    if (size > maxBytes) {\n      send(res, 413, { error: 'Image is too large' });\n      return null;\n    }\n    chunks.push(chunk);\n  }\n  return Buffer.concat(chunks, size);\n}\n\nasync function readJsonBody(req, res) {
+async function readRawBody(req, res, maxBytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) {
+      send(res, 413, { error: 'Image is too large' });
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+async function readJsonBody(req, res) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;

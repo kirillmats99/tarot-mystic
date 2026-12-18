@@ -55,7 +55,8 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,profile
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
- const horoscope=useMemo(()=>getPersonalHoroscope(profile?.zodiacSign,now),[profile?.zodiacSign]);
+ const horoscopeDateKey=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
+ const horoscope=useMemo(()=>getPersonalHoroscope(profile?.zodiacSign,now),[profile?.zodiacSign,horoscopeDateKey]);
  return <section className="today-dashboard">
   <div className="today-heading"><div><span className="eyebrow">ТВОЙ ЛИЧНЫЙ КОСМОС</span><h2>Сегодня в <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
   <div className="today-grid">
@@ -67,7 +68,7 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,profile
       <div className="personal-horoscope-sign"><span className="personal-horoscope-symbol">{horoscope.symbol}</span><span><b>{profile?.name ? 'Для '+profile.name : 'Твой знак'} · {profile.zodiacSign}</b><small>{horoscope.element} · СОЛНЕЧНЫЙ ЗНАК</small></span></div>
       <h3>{horoscope.title}</h3><p className="today-card-copy personal-horoscope-focus">{horoscope.focus}</p><p className="today-card-copy">{horoscope.message}</p>
       <div className="personal-horoscope-details"><div><b>Отношения</b><p>{horoscope.love}</p></div><div><b>Дела и деньги</b><p>{horoscope.work}</p></div><div><b>Внутреннее состояние</b><p>{horoscope.inner}</p></div></div>
-      <div className="personal-horoscope-theme"><b>{horoscope.title} · {horoscope.theme}</b><p>{horoscope.prompt}</p></div>
+      <div className="personal-horoscope-theme"><b>Тема дня: {horoscope.title}</b><p>{horoscope.prompt}</p></div>
     </> : <>
       <h3>Открой свой персональный прогноз</h3><p className="today-card-copy">Укажи дату рождения в профиле LUNORA — мы определим твой знак и подготовим ежедневный гороскоп с отдельными подсказками для отношений, дел и внутреннего состояния.</p>
     </>}

@@ -19,3 +19,21 @@
 .today-reminder-toggle{flex:1;min-width:190px}
 .today-reminder-toggle:disabled,.today-reminder-time select:disabled{opacity:.55}
 @media(max-width:520px){.today-reminder-controls{align-items:stretch}.today-reminder-time{width:100%}.today-reminder-time select{width:100%}}
+
+/* Private, device-local mood check-in */
+.today-mood-card{grid-column:1/-1;background:radial-gradient(circle at 100% 0%,rgba(141,174,162,.12),transparent 48%),linear-gradient(145deg,rgba(26,39,39,.94),rgba(14,22,25,.97))}
+.today-mood-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:15px 0 12px}
+.today-mood-option{display:flex;min-width:0;min-height:76px;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:1px solid rgba(166,190,181,.18);border-radius:13px;background:rgba(255,255,255,.025);color:var(--text,#f3eee5);font:inherit;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.today-mood-option:active{transform:scale(.97)}
+.today-mood-option[aria-pressed=true]{border-color:rgba(216,183,124,.72);background:rgba(216,183,124,.12);box-shadow:inset 0 0 0 1px rgba(216,183,124,.16)}
+.today-mood-option span{font-size:22px;line-height:1}
+.today-mood-option small{font-size:9px;line-height:1.2;text-align:center;color:var(--muted,#aaa39a)}
+.today-mood-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:15px 0 5px}
+.today-mood-day{display:flex;min-width:0;flex-direction:column;align-items:center;gap:6px;color:var(--muted,#aaa39a);font-size:9px;text-transform:capitalize}
+.today-mood-day b{display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(166,190,181,.14);border-radius:50%;background:rgba(255,255,255,.025);font-size:14px;font-weight:400}
+.today-mood-day.has-mood b{border-color:rgba(216,183,124,.3);background:rgba(216,183,124,.08)}
+.today-mood-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+.today-mood-footer small{font-size:9px;line-height:1.45;color:rgba(192,187,178,.65)}
+.today-mood-footer button{border:0;background:transparent;color:var(--gold,#d8b77c);font:inherit;font-size:11px;font-weight:700;cursor:pointer;padding:7px 0}
+.today-mood-option:focus-visible,.today-mood-footer button:focus-visible{outline:2px solid var(--gold,#d8b77c);outline-offset:3px}
+@media(max-width:370px){.today-mood-options{gap:4px}.today-mood-option{min-height:70px;padding:7px 2px}.today-mood-option small{font-size:8px}.today-mood-week{gap:3px}.today-mood-day b{width:28px;height:28px}}

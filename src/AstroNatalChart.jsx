@@ -121,7 +121,7 @@ export default function AstroNatalChart({ onBack }) {
         name: PLANET_NAMES[planet.key] || planet.label || planet.key,
         sign: SIGN_NAMES[planet.Sign?.key] || planet.Sign?.label || '—',
         degree: formatDegree(planet.ChartPosition?.Ecliptic?.DecimalDegrees || 0),
-        house: planet.House?.id || null,
+        house: !timeUnknown && !highLatitude ? (planet.House?.id || null) : null,
         retrograde: Boolean(planet.isRetrograde),
       }));
       const houses = !timeUnknown && !highLatitude ? (horoscope.Houses || []).map((house) => ({

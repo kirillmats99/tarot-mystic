@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem, Flame, Trophy, Compass } from 'lucide-react';
+import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem, Flame, Trophy, Compass, Clock3 } from 'lucide-react';
 import './style.css';
 import './lunora-redesign.css';
 import './journal.css';
@@ -11,9 +11,11 @@ import LunoraToday from './LunoraToday.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
 import CosmicQuests from './CosmicQuests.jsx';
+import CosmicTimeline from './CosmicTimeline.jsx';
 import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
 import './experience-polish.css';
+import './cosmic-timeline.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -758,6 +760,7 @@ function App() {
           <button className="quick-card my-people-quick-card" onClick={()=>setPage('people')}><span className="quick-icon"><Users size={23}/></span><b>MY PEOPLE</b><small>Сохрани профили близких людей</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
           <button className="quick-card cosmic-quests-quick-card" onClick={()=>setPage('quests')}><span className="quick-icon"><Compass size={23}/></span><b>Космические миссии</b><small>Ежедневные ритуалы и достижения</small></button>
+          <button className="quick-card cosmic-timeline-quick-card" onClick={()=>setPage('timeline')}><span className="quick-icon"><Clock3 size={23}/></span><b>Моя космическая история</b><small>Все важные моменты в одной хронологии</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
           <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
           {spread?.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
@@ -771,6 +774,7 @@ function App() {
     {page === 'moon' && <MoonCalendar onBack={()=>setPage('home')}/>}
     {page === 'people' && <MyPeople onBack={()=>setPage('home')} initData={telegramInitData}/> }
     {page === 'quests' && <CosmicQuests onBack={()=>setPage('home')} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onMood={()=>setPage('home')} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
+    {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} historyItems={historyItems} profile={userProfile}/>}
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 

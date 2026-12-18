@@ -875,7 +875,7 @@ function App() {
         <span className="eyebrow">ТВОЯ ЛИЧНАЯ ССЫЛКА</span>
         <div className="referral-link-placeholder">{referralData?.link || (telegramAuthStatus === 'authenticated' ? 'Загружаем ссылку…' : 'Открой приложение через Telegram')}</div>
         <button className="primary-btn full" disabled={!referralData?.link} onClick={async ()=>{try { await navigator.clipboard.writeText(referralData.link); alert('Ссылка скопирована!'); } catch { alert(referralData.link); }}}><Copy size={16}/> Скопировать ссылку</button>
-        <button className="secondary-btn full" disabled={!referralData?.link} onClick={()=>{const shareUrl='https://t.me/share/url?'+new URLSearchParams({url:referralData.link,text:'Попробуй LUNORA — получи свой расклад Таро!'}); const tg=window.Telegram?.WebApp; if(tg?.openTelegramLink) tg.openTelegramLink(shareUrl); else window.open(shareUrl,'_blank','noopener,noreferrer');}}><Share2 size={16}/> В историю Telegram с другом</button>
+        <button className="secondary-btn full" disabled={!referralData?.link} onClick={()=>{const shareUrl='https://t.me/share/url?'+new URLSearchParams({url:referralData.link,text:'Попробуй LUNORA — получи свой расклад Таро!'}); const tg=window.Telegram?.WebApp; if(tg?.openTelegramLink) tg.openTelegramLink(shareUrl); else window.open(shareUrl,'_blank','noopener,noreferrer');}}><Share2 size={16}/> Поделиться с другом</button>
       </div>
       <p className="referral-footnote">Бонус начисляется автоматически после первой успешной оплаты приглашённого друга. Один друг — один бонус. Самоприглашение и повторное начисление исключены.</p>
     </main>}

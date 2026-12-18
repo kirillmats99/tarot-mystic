@@ -101,6 +101,7 @@ function App() {
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentCatalog, setPaymentCatalog] = useState([]);
   const [referralData, setReferralData] = useState(null);
   const [adminAllowed, setAdminAllowed] = useState(false);
   const [subscription, setSubscription] = useState(null);
@@ -141,6 +142,7 @@ function App() {
           fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
           fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
           fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
+          fetch(`${API_BASE}/api/payments/catalog`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok && Array.isArray(data.products)) setPaymentCatalog(data.products); }).catch((error) => console.error('LUNORA payment catalog:', error));
           fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
           fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
           fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
@@ -225,6 +227,54 @@ function App() {
       setTimeout(() => setPage('result'), 650);
     }
   };
+  const purchaseCatalogProduct = async (productCode) => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить услугу.'); return; }
+    const product = paymentCatalog.find((item) => item.code === productCode);
+    if (!product) { alert('Услуга пока недоступна. Обнови приложение и попробуй ещё раз.'); return; }
+    if (!product.paymentMethods?.includes('telegram_stars')) { alert('Для этой услуги пока нет доступного способа оплаты.'); return; }
+    const tg = window.Telegram?.WebApp;
+    if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    setPaymentLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/payments/invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData, productCode }),
+      });
+      const invoice = await response.json().catch(() => ({}));
+      if (!response.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
+      tg.openInvoice(invoice.invoiceUrl, async (status) => {
+        if (status !== 'paid') {
+          setPaymentLoading(false);
+          if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.');
+          return;
+        }
+        try {
+          let paid = false;
+          for (let attempt = 0; attempt < 25; attempt += 1) {
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const result = await check.json().catch(() => ({}));
+            if (check.ok && result.ok && result.payment?.status === 'paid') {
+              paid = true;
+              setCreditBalance(result.credits || 0);
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+          if (!paid) throw new Error('Платёж принят, но подтверждение ещё обрабатывается. Обнови баланс через несколько секунд.');
+          alert(`Оплата прошла! Начислено раскладов: ${product.code.startsWith('bundle_') ? product.code.split('_')[1] : '1'}.`);
+        } catch (error) {
+          alert(error.message || 'Не удалось подтвердить оплату.');
+        } finally {
+          setPaymentLoading(false);
+        }
+      });
+    } catch (error) {
+      setPaymentLoading(false);
+      alert(error.message || 'Не удалось начать оплату.');
+    }
+  };
+
   const startMysticPlusSubscription = async () => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оформить подписку.'); return; }
     const tg = window.Telegram?.WebApp;
@@ -463,14 +513,27 @@ function App() {
     {page === 'offers' && <main className="content-page offers-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ТВОИ ВОЗМОЖНОСТИ</p><h2>Больше глубины.<br/><span>Больше открытий.</span></h2>
-      <p className="muted intro">Выбирай формат, который подходит твоему вопросу. Все цены указаны в Telegram Stars.</p>
+      <p className="muted intro">Выбирай формат услуги. Доступные цены и варианты оплаты загружаются из единого каталога LUNORA.</p>
       <section className="offer-section"><div className="offer-heading"><BookOpen size={18}/><b>Тематические расклады</b></div>
         <div className="offer-card"><div><small>СОВМЕСТИМОСТЬ</small><b>Расклад на пару</b><p>Динамика отношений, сильные стороны союза и темы для честного разговора.</p></div><strong>149 <Stars size={13}/></strong></div>
         <div className="offer-card"><div><small>ПЛАН НА ПЕРИОД</small><b>Прогноз на месяц</b><p>Главные темы месяца, возможности, внимание к ресурсам и практические ориентиры.</p></div><strong>199 <Stars size={13}/></strong></div>
         <div className="offer-card"><div><small>БОЛЬШОЙ РАСКЛАД</small><b>Путь судьбы</b><p>Расширенный разбор жизненного вопроса, внутренних опор и возможных направлений.</p></div><strong>249 <Stars size={13}/></strong></div>
       </section>
       <section className="offer-section"><div className="offer-heading"><Gem size={18}/><b>Пакеты раскладов</b></div>
-        <div className="bundle-grid"><div className="bundle-card"><small>НАЧАЛО</small><b>3 расклада</b><strong>135 Stars</strong><em>45 Stars за расклад</em></div><div className="bundle-card"><small>ВЫГОДНО</small><b>5 раскладов</b><strong>200 Stars</strong><em>40 Stars за расклад</em></div><div className="bundle-card featured"><small>МАКСИМУМ</small><b>10 раскладов</b><strong>350 Stars</strong><em>35 Stars за расклад</em></div></div>
+        <div className="bundle-grid">{[
+          { code: 'bundle_3', label: 'НАЧАЛО', count: 3, unit: 45 },
+          { code: 'bundle_5', label: 'ВЫГОДНО', count: 5, unit: 40 },
+          { code: 'bundle_10', label: 'МАКСИМУМ', count: 10, unit: 35, featured: true },
+        ].map((bundle) => {
+          const product = paymentCatalog.find((item) => item.code === bundle.code);
+          return <div className={`bundle-card ${bundle.featured ? 'featured' : ''}`} key={bundle.code}>
+            <small>{bundle.label}</small><b>{bundle.count} раскладов</b>
+            <strong>{product ? product.amount : '—'} <Stars size={13}/></strong>
+            <em>{bundle.unit} Stars за расклад</em>
+            <button className="secondary-btn full" onClick={() => purchaseCatalogProduct(bundle.code)} disabled={paymentLoading || !product || telegramAuthStatus !== 'authenticated'}>{paymentLoading ? 'Обрабатываем…' : 'Купить пакет'}</button>
+          </div>;
+        })}</div>
+        <p className="tiny-note">Способ оплаты: Telegram Stars. Покупка зачисляется на баланс после подтверждения платежа.</p>
       </section>
       <section className="plus-card"><div className="plus-top"><Crown size={22}/><span>MYSTIC PLUS</span></div><h3>Твоя личная подписка</h3><p>Для тех, кто хочет возвращаться к картам регулярно и глубже изучать свои вопросы.</p><ul><li>1 расклад каждый день</li><li>Расширенные толкования</li><li>Эксклюзивные тематические расклады</li><li>Расширенная история раскладов</li><li>Особые оформления</li></ul><div className="plus-price">299 <small>Stars / месяц</small></div>{subscription?.active ? <div className="subscription-active">
           <b>Подписка активна</b>

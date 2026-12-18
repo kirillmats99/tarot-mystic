@@ -14,12 +14,12 @@ const planets = [
  {id:'neptune',name:'Нептун',en:'NEPTUNE',orbit:.96,angle:18,size:17,color:'#5279d5',type:'Ледяной гигант',fact:'Самая дальняя от Солнца планета. В атмосфере Нептуна наблюдаются чрезвычайно быстрые ветры.',day:'16 ч 6 мин',year:'164,8 года'}
 ];
 
-export default function AstroExplorer({onBack}) {
+export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAllowed}) {
  const [selectedId,setSelectedId]=useState('earth');
  const [zoom,setZoom]=useState(100);
  const [showNatal,setShowNatal]=useState(false);
  const selected=planets.find(p=>p.id===selectedId)||planets[2];
- if(showNatal) return <AstroNatalChart onBack={()=>setShowNatal(false)}/>;
+ if(showNatal) return <AstroNatalChart onBack={()=>setShowNatal(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed}/>;
  return <main className="content-page astro-page">
   <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> На главную</button>
   <div className="astro-heading"><span className="eyebrow">LUNORA · ASTRO</span><h2>Путешествие по <span>космосу</span></h2><p>Исследуй планеты, выбирай их на карте и открывай интересные факты.</p></div>

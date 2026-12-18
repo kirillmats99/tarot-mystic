@@ -11,6 +11,7 @@ const PRODUCTS = {
   bundle_5: { title: 'Пакет из 5 раскладов', description: 'Пять раскладов LUNORA', amount: 200, credits: 5 },
   bundle_10: { title: 'Пакет из 10 раскладов', description: 'Десять раскладов LUNORA', amount: 350, credits: 10 },
   mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · один расклад каждый день', amount: 299, subscriptionPeriod: 2592000, subscription: true },
+  astro_report_99: { title: 'Полная расшифровка натальной карты', description: 'Персональная подробная расшифровка натальной карты LUNORA ASTRO', amount: 99, entitlement: true },
 };
 
 export function getPaymentCatalog() {
@@ -216,6 +217,12 @@ export async function handleSuccessfulPayment(userId, payment) {
         [order.wheel_reward_id, String(userId), payment.invoice_payload],
       );
       if (!consumed.rowCount) throw new Error('Reserved wheel discount is no longer available');
+    }
+
+    if (product.entitlement) {
+      const referralRewardGranted = await awardReferralReward(client, userId);
+      await client.query('COMMIT');
+      return { alreadyProcessed: false, entitlementGranted: true, referralRewardGranted };
     }
 
     if (product.subscription) {

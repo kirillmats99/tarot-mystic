@@ -52,3 +52,20 @@
 .astro-source a{color:#d9b48c;text-decoration:underline}
 .astro-natal-open{display:block;margin-top:10px;padding:8px 11px;border:1px solid #9a765e;background:#34232e;color:#f0d2a4;font-size:9px}
 @media(max-width:360px){.astro-place-search{grid-template-columns:1fr}.astro-place-search button{width:100%}.astro-planet-positions{grid-template-columns:1fr 1fr}}
+
+.astro-report-offer,.astro-full-report{margin-top:18px;padding:17px;border:1px solid #80634f;background:linear-gradient(145deg,#2c202c,#19141c)}
+.astro-report-offer h3,.astro-full-report h3{margin:8px 0;color:#f0d2a4;font:600 19px var(--font-display)}
+.astro-report-offer>p,.astro-report-intro{color:#c4b1ba;font-size:11px;line-height:1.65}
+.astro-report-price{display:flex;align-items:baseline;gap:8px;margin:15px 0}
+.astro-report-price b{color:#f0d2a4;font:600 27px var(--font-display)}
+.astro-report-price span,.astro-report-offer>small{color:#a997a0;font-size:9px}
+.astro-report-buy{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;gap:8px;border:1px solid #c49b79;background:linear-gradient(100deg,#76504f,#9a7051);color:#fff1df;font-size:11px;font-weight:700}
+.astro-report-buy:disabled{opacity:.55}
+.astro-full-report h4{margin:18px 0 9px;color:#e8c49b;font:600 14px var(--font-display)}
+.astro-full-report article{margin:8px 0;padding:11px;border:1px solid #ffffff14;background:#ffffff06}
+.astro-full-report article>b{color:#f0e5e8;font-size:11px}
+.astro-full-report article p,.astro-full-report li{color:#c7b7bf;font-size:10px;line-height:1.65}
+.astro-full-report article p{margin:6px 0 0}
+.astro-full-report article small{display:block;margin-top:6px;color:#d9b48c;font-size:9px;line-height:1.5}
+.astro-full-report ul{padding-left:18px}
+.astro-report-caveat{padding:10px;border:1px solid #806346;background:#2c211a;color:#e8c49b;font-size:9px;line-height:1.55}

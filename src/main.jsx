@@ -729,6 +729,7 @@ function App() {
           {spread?.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
        <button className="quick-card wheel-quick-card" onClick={()=>{setWheelResult(null);refreshWheel();setPage('wheel')}}><span className="quick-icon"><RotateCcw size={23}/></span><b>Колесо удачи</b><small>Ежедневные призы и бонусные попытки</small></button>
           <button className="quick-card streak-quick-card" onClick={()=>{refreshStreak();setPage('streak')}}><span className="quick-icon"><Flame size={23}/></span><b>Серия посещений</b><small>{streakData.currentStreak} дней подряд · ежедневные награды</small></button>
+          <button className="quick-card streak-daily-claim-card" onClick={claimStreakReward} disabled={streakLoading || streakData.claimedToday || telegramAuthStatus !== 'authenticated'}><span className="quick-icon"><Gift size={23}/></span><b>{streakData.claimedToday ? 'Награда получена' : streakLoading ? 'Получаем награду…' : 'Забрать награду дня'}</b><small>{streakData.claimedToday ? 'Возвращайся завтра за следующей' : '+1 попытка колеса удачи каждый день'}</small></button>
         </div>
       </section>
     </main>}

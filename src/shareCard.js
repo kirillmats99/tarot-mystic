@@ -157,48 +157,31 @@ function drawStory(data) {
   return canvas;
 }
 
-async function makeFile(data) {
+function makeFile(data) {
   const canvas = drawStory(data);
-  const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('Не удалось подготовить PNG.')), 'image/png'));
-  return new File([blob], 'lunora-' + (data.type === 'compatibility' ? 'compatibility' : 'tarot') + '-story.png', { type: 'image/png' });
+  const dataUrl = canvas.toDataURL('image/png');
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return new File([bytes], 'lunora-' + (data.type === 'compatibility' ? 'compatibility' : 'tarot') + '-story.png', { type: 'image/png' });
 }
 
-export async function downloadLunoraStory(data) {
+export function shareLunoraStory(data) {
   try {
-    const file = await makeFile(data);
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (error) {
-    window.alert(error?.message || 'Не удалось создать сторис-карточку.');
-  }
-}
-
-export async function shareLunoraStory(data) {
-  try {
-    const file = await makeFile(data);
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: 'LUNORA · Сторис-карточка' });
-        return;
-      } catch (error) {
-        if (error?.name === 'AbortError') return;
-      }
+    // Build the image synchronously so navigator.share is invoked directly
+    // inside the original tap gesture and Android can open its native chooser.
+    const file = makeFile(data);
+    if (!navigator.share || !navigator.canShare?.({ files: [file] })) {
+      window.alert('Системное меню отправки изображений недоступно в этом окне. Открой LUNORA в Chrome и нажми «Поделиться» ещё раз.');
+      return;
     }
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    window.alert('PNG-карточка скачана. На Android найди её в приложении «Мои файлы» → «Загрузки» (Downloads), затем открой изображение и выбери «Добавить в альбом» или отправь его в Instagram/Telegram. Автоматически поместить файл в галерею из Mini App браузер не разрешает.');
+    const sharing = navigator.share({ files: [file], title: 'LUNORA · Сторис-карточка' });
+    sharing.catch(error => {
+      if (error?.name !== 'AbortError') {
+        window.alert('Не удалось открыть меню отправки. Попробуй ещё раз или открой LUNORA в Chrome.');
+      }
+    });
   } catch (error) {
     window.alert(error?.message || 'Не удалось создать сторис-карточку.');
   }

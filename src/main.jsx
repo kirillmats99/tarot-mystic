@@ -138,7 +138,7 @@ function WorldEntryScreen() {
   return <main className="lunora-world-entry" role="status" aria-live="polite">
     <div className="world-entry-nebula world-entry-nebula-one"/>
     <div className="world-entry-nebula world-entry-nebula-two"/>
-    <div className="world-entry-stars" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i}/>)}</div>
+    <div className="world-entry-stars" aria-hidden="true">{Array.from({length:24},(_,i)=><i key={i} style={{top: `${(i * 37 + 11) % 88 + 5}%`, left: `${(i * 53 + 7) % 90 + 5}%`, animationDelay: `${(i % 7) * .23}s`}}/>)}</div>
     <div className="world-entry-scene" aria-hidden="true">
       <div className="world-entry-orbit world-entry-orbit-one"><span/></div>
       <div className="world-entry-orbit world-entry-orbit-two"><span/></div>

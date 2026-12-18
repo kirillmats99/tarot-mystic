@@ -1,0 +1,44 @@
+.cosmic-quests-page { gap: 20px; }
+.cosmic-quests-heading { position: relative; padding: 10px 0 2px; }
+.cosmic-quests-heading h2 { margin: 8px 0; font-family: var(--lunora-display, Georgia, serif); font-size: clamp(29px, 8vw, 38px); font-weight: 500; letter-spacing: -.5px; }
+.cosmic-quests-heading h2 span { color: var(--lunora-gold, #d8b77c); }
+.cosmic-quests-heading p { max-width: 290px; color: var(--lunora-muted, #a7b6af); line-height: 1.55; }
+.cosmic-quests-orbit { position: absolute; right: 12px; top: 28px; width: 58px; height: 58px; display: grid; place-items: center; border: 1px solid rgba(216,183,124,.25); border-radius: 50%; color: #d8b77c; background: radial-gradient(circle, rgba(216,183,124,.1), transparent 70%); }
+.quest-daily-panel, .quest-achievements { padding: 18px; border: 1px solid rgba(177,199,186,.14); border-radius: 20px; background: linear-gradient(145deg, rgba(23,39,41,.94), rgba(13,23,27,.98)); box-shadow: 0 14px 36px rgba(0,0,0,.16); }
+.quest-panel-top, .quest-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quest-panel-top h3, .quest-section-heading h3 { margin: 5px 0 0; color: #f0eee5; font-size: 19px; font-weight: 600; }
+.quest-progress-count { color: #e6c995; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quest-progress-count small { color: #91a49b; font-size: 14px; }
+.quest-progress-track { height: 6px; margin: 17px 0 8px; overflow: hidden; border-radius: 20px; background: rgba(5,13,16,.68); }
+.quest-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9d8256, #e6c995); transition: width .25s ease; }
+.quest-progress-caption { margin: 0 0 15px; color: #9eafa6; font-size: 12px; }
+.quest-task-list { display: grid; gap: 9px; }
+.quest-task { display: grid; grid-template-columns: 38px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 12px 0; border-top: 1px solid rgba(177,199,186,.1); }
+.quest-task-icon { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid rgba(216,183,124,.22); border-radius: 12px; color: #d8b77c; background: rgba(216,183,124,.06); }
+.quest-task.is-done .quest-task-icon { color: #a7c7b5; border-color: rgba(141,174,162,.3); background: rgba(141,174,162,.1); }
+.quest-task-copy { min-width: 0; }
+.quest-task-copy b { display: block; color: #ecece4; font-size: 13px; }
+.quest-task-copy p { margin: 4px 0 0; color: #9eafa6; font-size: 11px; line-height: 1.45; }
+.quest-task button { min-height: 34px; padding: 0 10px; border: 1px solid rgba(216,183,124,.3); border-radius: 10px; color: #e5ca96; background: rgba(216,183,124,.07); font-size: 11px; white-space: nowrap; }
+.quest-task button:disabled { border-color: rgba(141,174,162,.18); color: #9ab0a3; background: rgba(141,174,162,.07); opacity: .9; }
+.quest-achievements { padding-bottom: 16px; }
+.quest-achievement-count { display: inline-flex; align-items: center; gap: 5px; color: #d8b77c; font-size: 12px; white-space: nowrap; }
+.quest-achievement-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 16px; }
+.quest-achievement { min-height: 146px; padding: 13px; border: 1px solid rgba(177,199,186,.1); border-radius: 15px; background: rgba(5,13,16,.26); }
+.quest-achievement-icon { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 10px; border: 1px solid rgba(177,199,186,.13); border-radius: 12px; color: #77877f; background: rgba(177,199,186,.04); }
+.quest-achievement b { display: block; color: #b7c1ba; font-size: 13px; }
+.quest-achievement p { min-height: 31px; margin: 5px 0 10px; color: #879990; font-size: 11px; line-height: 1.4; }
+.quest-achievement small { color: #788a80; font-size: 8px; letter-spacing: .08em; }
+.quest-achievement.unlocked { border-color: rgba(216,183,124,.27); background: linear-gradient(145deg, rgba(216,183,124,.08), rgba(5,13,16,.22)); }
+.quest-achievement.unlocked .quest-achievement-icon { color: #e0c28c; border-color: rgba(216,183,124,.32); background: rgba(216,183,124,.08); }
+.quest-achievement.unlocked b { color: #eee8d8; }
+.quest-achievement.unlocked small { color: #c4a873; }
+.quest-privacy-note { margin: 0; color: #82938a; font-size: 10px; line-height: 1.55; text-align: center; }
+@media (max-width: 360px) {
+ .quest-daily-panel, .quest-achievements { padding: 14px; }
+ .quest-task { grid-template-columns: 34px minmax(0,1fr); }
+ .quest-task button { grid-column: 2; justify-self: start; }
+ .quest-achievement-grid { gap: 7px; }
+ .quest-achievement { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .quest-progress-track span { transition: none; } }

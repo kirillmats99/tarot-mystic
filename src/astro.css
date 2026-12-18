@@ -20,3 +20,41 @@
 .astro-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.astro-facts>div{padding:8px;border:1px solid #ffffff12;background:#ffffff06}.astro-facts small,.astro-facts b{display:block}.astro-facts small{color:#9e8d94;font-size:8px}.astro-facts b{margin-top:4px;color:#e0c29b;font-size:9px}.astro-credit{display:block;margin-top:9px;color:#95858c;font-size:8px;line-height:1.4}
 .astro-next-card{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #6b5260;background:#211821;color:#d9b48c}.astro-next-card>span{min-width:0;flex:1}.astro-next-card b,.astro-next-card small{display:block}.astro-next-card b{color:#e6d5dc;font:600 14px var(--font-display)}.astro-next-card small{margin-top:5px;color:#a9989f;font-size:9px;line-height:1.5}.astro-next-card em{flex-shrink:0;padding:5px 7px;border:1px solid #8a6d60;color:#d9b48c;font-size:7px;letter-spacing:1px;font-style:normal}.astro-source{margin:12px 0 0;color:#81727a;font-size:8px;line-height:1.5}.astro-quick-card{border-color:#6b5260;background:linear-gradient(145deg,#302337,#171219)}
 @media(max-width:390px){.astro-map-viewport{height:310px}.astro-detail{grid-template-columns:88px minmax(0,1fr);gap:10px;padding:11px}.astro-detail-visual img{width:78px;height:78px}.astro-detail-copy h3{font-size:21px}.astro-planet-picker{gap:5px}.astro-planet-picker button{padding:8px 4px;gap:4px}.astro-planet-picker small{font-size:8px}}
+
+
+/* LUNORA screen polish: interactive solar system */
+.astro-map-card {
+  border-color:rgba(166,190,181,.2);border-radius:22px;
+  background:radial-gradient(ellipse at 50% 45%,#1d3031 0%,#101a1e 72%);
+}
+.astro-map-top { color:#d5dfd8; }
+.astro-map-viewport { background-color:#101a1e; }
+.astro-orbit { border-color:rgba(216,183,124,.19); }
+.astro-planet-button { min-width:44px;min-height:44px; }
+.astro-planet-button:focus-visible { outline:2px solid #d8b77c;outline-offset:2px;border-radius:12px; }
+.astro-planet-picker button {
+  min-height:42px;border-color:rgba(166,190,181,.16);border-radius:11px;
+  background:#142126;color:#b9c9c0;
+}
+.astro-planet-picker button.active {
+  border-color:rgba(216,183,124,.65);background:rgba(216,183,124,.12);color:#f0d7a3;
+}
+.astro-detail {
+  border-color:rgba(166,190,181,.18);border-radius:21px;
+  background:linear-gradient(135deg,#1b2c2d,#111d22);
+}
+.astro-detail-copy h3 { color:#e4c990; }
+.astro-facts>div { border-color:rgba(166,190,181,.14);border-radius:10px;background:rgba(255,255,255,.035); }
+.astro-facts b { color:#e4c990; }
+.astro-next-card,.astro-mode-note {
+  border-color:rgba(166,190,181,.18);border-radius:14px;background:#142126;
+}
+.astro-next-card b { color:#e4c990; }
+.astro-zoom button { width:32px;height:32px;border-color:rgba(166,190,181,.2);border-radius:9px;background:#142126; }
+.astro-zoom input { accent-color:#d8b77c; }
+@media(max-width:390px) {
+  .astro-map-viewport { height:300px; }
+  .astro-planet-picker { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .astro-detail { grid-template-columns:80px minmax(0,1fr); }
+  .astro-detail-visual img { width:72px;height:72px; }
+}

@@ -121,3 +121,55 @@
 .astro-saved-person-select:focus{outline:1px solid #d9b48c;border-color:#d9b48c}
 
 /* Share card preview is shared with the tarot result design. */
+
+
+/* LUNORA screen polish: natal chart and compatibility */
+.astro-natal-form,.astro-chart-summary,.astro-result-section,.astro-report-offer,
+.astro-full-report,.astro-deep-card,.astro-compat-summary {
+  border-color:var(--lunora-border,rgba(166,190,181,.17));
+  border-radius:var(--lunora-radius-lg,23px);
+  background:linear-gradient(145deg,rgba(25,41,43,.96),rgba(15,26,30,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.13);
+}
+.astro-natal-form label,.astro-saved-person-label { color:#c7d4cc; }
+.astro-natal-form input[type=date],.astro-natal-form input[type=time],
+.astro-natal-form input[type=text],.astro-saved-person-select {
+  min-height:46px;padding:11px 13px;border:1px solid rgba(166,190,181,.24);
+  border-radius:12px;background:#0b1519;color:#edf2ed;
+}
+.astro-natal-form input:focus,.astro-saved-person-select:focus {
+  outline:2px solid rgba(216,183,124,.7);outline-offset:1px;border-color:#d8b77c;
+}
+.astro-place-search button,.astro-calculate-button,.astro-recalculate-button,
+.astro-report-buy,.astro-natal-open {
+  min-height:46px;border:1px solid rgba(240,215,163,.45);border-radius:12px;
+  background:linear-gradient(110deg,#b89761,#806a49 58%,#5f7468);
+  color:#101714;font-weight:700;
+}
+.astro-location-results button {
+  min-height:44px;border:1px solid var(--lunora-border);
+  border-radius:11px;background:#142126;color:#dce6df;
+}
+.astro-location-selected,.astro-result-warning,.astro-report-caveat {
+  border-radius:12px;border-color:rgba(216,183,124,.28);
+}
+.astro-chart-summary>b,.astro-result-section h3,.astro-report-offer h3,
+.astro-full-report h3,.astro-full-report h4,.astro-deep-card h5,
+.astro-compat-person h3,.astro-compat-insight b { color:#e4c990; }
+.astro-big-three>div,.astro-planet-positions>div,.astro-house-grid>div,
+.astro-full-report article {
+  border-color:rgba(166,190,181,.15);border-radius:11px;background:rgba(255,255,255,.035);
+}
+.astro-big-three b,.astro-planet-positions b,.astro-house-grid b,
+.astro-full-report article>b { color:#edf2ed; }
+.astro-report-price b { color:#e4c990; }
+.astro-full-report article p,.astro-full-report li,.astro-deep-item,
+.astro-compat-insight p { color:#c1cec6; }
+.astro-compat-names>div { padding:10px;border:1px solid rgba(166,190,181,.14);border-radius:12px;background:rgba(255,255,255,.025); }
+.astro-compat-names svg { color:#d8b77c; }
+.astro-transits-card { border-radius:21px;border-color:rgba(166,190,181,.18); }
+@media(max-width:390px) {
+  .astro-natal-form,.astro-chart-summary,.astro-result-section,.astro-report-offer,.astro-full-report { padding:13px; }
+  .astro-compat-names { gap:5px; }
+  .astro-compat-names>div { padding:8px; }
+}

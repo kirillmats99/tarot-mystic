@@ -1,1 +1,35 @@
 .my-people-page{padding-bottom:36px}.my-people-heading{margin:18px 0 22px}.my-people-heading h2{font-family:var(--display-font,Georgia,serif);font-size:clamp(30px,7vw,42px);line-height:1.08;margin:8px 0;color:var(--text,#f3eee5)}.my-people-heading h2 span{color:var(--gold,#d8b77c)}.my-people-heading p{font-size:13px;line-height:1.55;color:var(--muted,#aaa39a);max-width:520px}.my-people-toolbar{display:flex;justify-content:space-between;align-items:center;padding:15px;border:1px solid rgba(216,183,124,.18);border-radius:16px;background:rgba(255,255,255,.025);margin-bottom:13px}.my-people-toolbar>div{display:flex;align-items:center;gap:11px;color:var(--gold,#d8b77c)}.my-people-toolbar span{display:grid;gap:3px}.my-people-toolbar b{font-size:13px;color:var(--text,#f3eee5)}.my-people-toolbar small{font-size:10px;color:var(--muted,#aaa39a)}.my-people-toolbar button,.my-people-empty button{display:flex;align-items:center;gap:7px;border:1px solid rgba(216,183,124,.3);border-radius:12px;padding:10px 13px;background:rgba(216,183,124,.1);color:var(--gold,#d8b77c);font-size:12px;font-weight:700}.my-people-list{display:grid;gap:10px}.my-person-card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid rgba(216,183,124,.15);border-radius:16px;background:linear-gradient(145deg,rgba(27,41,40,.75),rgba(14,22,25,.82))}.my-person-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:rgba(216,183,124,.13);border:1px solid rgba(216,183,124,.24);color:var(--gold,#d8b77c);font:20px var(--display-font,Georgia,serif)}.my-person-info{min-width:0;flex:1}.my-person-info>b{display:block;color:var(--text,#f3eee5);font-size:14px}.my-person-info>small{display:block;margin-top:3px;color:var(--gold,#d8b77c);font-size:10px}.my-person-info p{margin:8px 0 0;color:var(--muted,#aaa39a);font-size:11px;line-height:1.6}.my-person-info p span{display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow-wrap:anywhere}.my-person-actions{display:flex;gap:5px}.my-person-actions button{width:32px;height:32px;border-radius:9px;border:1px solid rgba(216,183,124,.15);background:rgba(255,255,255,.035);color:var(--muted,#aaa39a);display:grid;place-items:center}.my-people-empty{padding:30px 20px;text-align:center;border:1px dashed rgba(216,183,124,.25);border-radius:18px;background:rgba(255,255,255,.02)}.my-people-empty>div{width:58px;height:58px;margin:0 auto 13px;border-radius:50%;display:grid;place-items:center;background:rgba(216,183,124,.1);color:var(--gold,#d8b77c)}.my-people-empty h3,.my-people-form-title h3{font:23px var(--display-font,Georgia,serif);color:var(--text,#f3eee5);margin:0 0 8px}.my-people-empty p{font-size:12px;line-height:1.55;color:var(--muted,#aaa39a);max-width:330px;margin:0 auto 17px}.my-people-empty button{margin:auto}.my-people-form{padding:17px;border:1px solid rgba(216,183,124,.18);border-radius:18px;background:linear-gradient(145deg,rgba(27,41,40,.72),rgba(14,22,25,.85))}.my-people-form-title{margin-bottom:17px}.my-people-form label{display:grid;gap:7px;margin:13px 0;color:var(--muted,#c0bbb2);font-size:12px}.my-people-form input:not([type=checkbox]),.my-people-form select{width:100%;min-height:44px;padding:11px 12px;border-radius:11px;border:1px solid rgba(216,183,124,.2);background:rgba(0,0,0,.2);color:var(--text,#f3eee5);font:inherit;outline:none}.my-people-form select option{background:#172021;color:#f3eee5}.my-people-form input:focus,.my-people-form select:focus{border-color:rgba(216,183,124,.65)}.my-people-form .my-people-check{display:flex;align-items:center;gap:9px}.my-people-form .my-people-check input{accent-color:#d8b77c}.my-people-city{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}.my-people-city>label{min-width:0}.my-people-city>button{height:44px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:11px;border:1px solid rgba(216,183,124,.24);background:rgba(216,183,124,.1);color:var(--gold,#d8b77c);font-size:11px;font-weight:700}.my-people-location-results{display:grid;gap:6px;margin-top:8px}.my-people-location-results button{display:flex;align-items:center;gap:8px;text-align:left;padding:10px;border:1px solid rgba(216,183,124,.14);border-radius:10px;background:rgba(0,0,0,.15);color:var(--text,#f3eee5);font-size:11px}.my-people-selected{display:flex;align-items:center;gap:6px;color:var(--gold,#d8b77c);font-size:11px}.my-people-cancel{width:100%;margin-top:9px;padding:11px;border:0;background:transparent;color:var(--muted,#aaa39a);font-size:12px}.my-people-privacy,.my-people-disclaimer{display:flex;gap:7px;align-items:flex-start;color:rgba(192,187,178,.65);font-size:10px;line-height:1.5;margin:13px 2px 0}.my-people-disclaimer{display:block;margin-top:18px}@media(max-width:390px){.my-people-city{grid-template-columns:1fr}.my-people-city>button{justify-content:center}.my-person-card{gap:9px;padding:11px}.my-person-actions{gap:3px}.my-person-actions button{width:29px;height:29px}}
+
+/* LUNORA screen polish: private people collection */
+.my-people-toolbar,.my-person-card,.my-people-form,.my-people-empty {
+  border-color:rgba(166,190,181,.17);border-radius:19px;
+  background:linear-gradient(145deg,rgba(25,41,43,.82),rgba(15,26,30,.94));
+}
+.my-people-toolbar button,.my-people-empty button,.my-people-city>button {
+  min-height:44px;border-color:rgba(216,183,124,.32);border-radius:12px;
+  background:rgba(216,183,124,.1);color:#e4c990;
+}
+.my-person-card { box-shadow:0 8px 20px rgba(0,0,0,.12); }
+.my-person-avatar { border-radius:14px;background:rgba(216,183,124,.1); }
+.my-person-info>b { color:#edf2ed; }
+.my-person-info>small { color:#e4c990; }
+.my-person-actions button { width:36px;height:36px;border-radius:11px;border-color:rgba(166,190,181,.18); }
+.my-person-actions button:focus-visible,.my-people-toolbar button:focus-visible,
+.my-people-empty button:focus-visible { outline:2px solid #d8b77c;outline-offset:2px; }
+.my-people-form input:not([type=checkbox]),.my-people-form select {
+  min-height:46px;border-color:rgba(166,190,181,.22);border-radius:12px;
+  background:#0b1519;color:#edf2ed;
+}
+.my-people-form input:focus,.my-people-form select:focus {
+  outline:2px solid rgba(216,183,124,.65);outline-offset:1px;border-color:#d8b77c;
+}
+.my-people-location-results button {
+  min-height:44px;border-color:rgba(166,190,181,.16);border-radius:11px;background:#142126;
+}
+.my-people-privacy,.my-people-disclaimer { color:#9eafa7; }
+@media(max-width:390px) {
+  .my-people-toolbar { align-items:flex-start;gap:10px;padding:12px; }
+  .my-people-toolbar button { padding:0 10px; }
+  .my-person-card { padding:11px; }
+  .my-person-actions { flex-shrink:0; }
+}

@@ -17,7 +17,7 @@ export function normalizeMoodEntries(entries) {
   if (!Array.isArray(entries)) return [];
   const byDate = new Map();
   for (const entry of entries) {
-    if (!entry || typeof entry.date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(entry.date) || !VALID_MOODS.has(entry.mood)) continue;
+    if (!entry || typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !VALID_MOODS.has(entry.mood)) continue;
     byDate.set(entry.date, { date: entry.date, mood: entry.mood });
   }
   return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RETENTION_DAYS);
@@ -25,7 +25,7 @@ export function normalizeMoodEntries(entries) {
 
 export function upsertMoodEntry(entries, mood, date = getLocalDateKey()) {
   if (!VALID_MOODS.has(mood)) throw new TypeError('Unknown mood');
-  if (typeof date !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError('Invalid date');
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError('Invalid date');
   return normalizeMoodEntries([{ date, mood }, ...normalizeMoodEntries(entries).filter((entry) => entry.date !== date)]);
 }
 

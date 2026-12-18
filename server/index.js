@@ -979,9 +979,11 @@ async function deliverDueReminders() {
       ORDER BY next_reminder_at LIMIT 25 FOR UPDATE SKIP LOCKED`);
     due = selected.rows;
     for (const row of due) {
-      await client.query(`UPDATE users SET next_reminder_at =
-        ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
-        updated_at = NOW() WHERE telegram_id = $1`, [String(row.telegram_id)]);
+      // Temporary lease: if the process exits before delivery, the reminder is retried.
+      await client.query(
+        "UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes', updated_at = NOW() WHERE telegram_id = $1",
+        [String(row.telegram_id)],
+      );
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -1002,10 +1004,28 @@ async function deliverDueReminders() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) {
-        if (result.error_code === 403) await pool.query('UPDATE users SET reminder_enabled = FALSE, next_reminder_at = NULL WHERE telegram_id = $1', [String(row.telegram_id)]);
+        if (result.error_code === 403) {
+          await pool.query('UPDATE users SET reminder_enabled = FALSE, next_reminder_at = NULL WHERE telegram_id = $1', [String(row.telegram_id)]);
+        } else {
+          await pool.query("UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes' WHERE telegram_id = $1 AND reminder_enabled = TRUE", [String(row.telegram_id)]);
+        }
         console.warn('Telegram reminder delivery failed:', result.description || response.status);
+      } else {
+        await pool.query(
+          `UPDATE users SET next_reminder_at =
+            ((((NOW() AT TIME ZONE reminder_timezone)::date + 1) + reminder_time) AT TIME ZONE reminder_timezone),
+            updated_at = NOW()
+           WHERE telegram_id = $1 AND reminder_enabled = TRUE`,
+          [String(row.telegram_id)],
+        );
       }
-    } catch (error) { console.error('Telegram reminder delivery failed:', error.message); }
+    } catch (error) {
+      await pool.query(
+        "UPDATE users SET next_reminder_at = NOW() + INTERVAL '5 minutes' WHERE telegram_id = $1 AND reminder_enabled = TRUE",
+        [String(row.telegram_id)],
+      );
+      console.error('Telegram reminder delivery failed:', error.message);
+    }
   }
 }
 

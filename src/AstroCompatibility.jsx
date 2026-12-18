@@ -27,17 +27,61 @@ const ASPECTS = [
 const emptyPerson = () => ({date:'',time:'',unknown:false,query:'',location:null,locations:[]});
 
 async function searchDirect(query) {
-  const url = new URL('https://photon.komoot.io/api/');
-  url.searchParams.set('q',query); url.searchParams.set('limit','5'); url.searchParams.set('lang','ru');
-  const response = await fetch(url,{signal:AbortSignal.timeout(9000)});
-  if(!response.ok) throw new Error('Поиск города временно недоступен.');
-  const data = await response.json();
-  return (data.features||[]).map((feature)=>{
-    const p=feature.properties||{}, c=feature.geometry?.coordinates||[];
-    const name=p.name||p.city||p.town||p.village||'';
-    const extra=[p.city,p.state,p.country].filter((v,i,a)=>v&&v!==name&&a.indexOf(v)===i);
-    return {name,displayName:[name,...extra].join(', '),latitude:Number(c[1]),longitude:Number(c[0])};
-  }).filter(x=>x.name&&Number.isFinite(x.latitude)&&Number.isFinite(x.longitude));
+  const providers = [
+    async () => {
+      const url = new URL('https://photon.komoot.io/api/');
+      url.searchParams.set('q', query);
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('lang', 'ru');
+      const response = await fetch(url, { signal: AbortSignal.timeout(9000) });
+      if (!response.ok) throw new Error('Photon HTTP ' + response.status);
+      const data = await response.json();
+      return (data.features || []).map((feature) => {
+        const p = feature.properties || {};
+        const c = feature.geometry?.coordinates || [];
+        const name = p.name || p.city || p.town || p.village || p.state || '';
+        const extra = [p.city, p.state, p.country]
+          .filter((v, i, a) => v && v !== name && a.indexOf(v) === i);
+        return { name, displayName: [name, ...extra].join(', '), latitude: Number(c[1]), longitude: Number(c[0]) };
+      });
+    },
+    async () => {
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('q', query);
+      const response = await fetch(url, {
+        headers: { 'Accept-Language': 'ru,en' },
+        signal: AbortSignal.timeout(9000),
+      });
+      if (!response.ok) throw new Error('Nominatim HTTP ' + response.status);
+      const data = await response.json();
+      return (Array.isArray(data) ? data : []).map((item) => ({
+        name: String(item.name || item.display_name || ''),
+        displayName: String(item.display_name || item.name || ''),
+        latitude: Number(item.lat),
+        longitude: Number(item.lon),
+      }));
+    },
+  ];
+
+  let lastError;
+  for (const provider of providers) {
+    try {
+      const results = await provider();
+      const valid = results.filter((x) => x.name
+        && Number.isFinite(x.latitude) && Number.isFinite(x.longitude)
+        && x.latitude >= -90 && x.latitude <= 90
+        && x.longitude >= -180 && x.longitude <= 180);
+      if (valid.length) return valid;
+    } catch (error) {
+      lastError = error;
+      console.warn('Compatibility direct city search provider failed:', error.message);
+    }
+  }
+  throw new Error(lastError
+    ? 'Не удалось связаться с сервисами поиска городов. Проверь интернет и попробуй ещё раз.'
+    : 'Город не найден. Попробуй добавить страну.');
 }
 
 function calculatePerson(person) {
@@ -128,8 +172,12 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         const response=await fetch(API_BASE+'/api/astro/geocode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:initData||window.Telegram?.WebApp?.initData||'',query:person.query.trim()})});
         const data=await response.json().catch(()=>({}));
         if(!response.ok||!data.ok) throw new Error(data.error||'Поиск через API недоступен.');
-        locations=data.locations||[];
-      }catch(apiError){console.warn('LUNORA compatibility geocoder fallback:',apiError.message);locations=await searchDirect(person.query.trim());}
+        locations=Array.isArray(data.locations)?data.locations:[];
+      }catch(apiError){
+        console.warn('LUNORA compatibility geocoder fallback:',apiError.message);
+      }
+      // An empty successful API response is also a reason to try browser providers.
+      if(!locations.length) locations=await searchDirect(person.query.trim());
       if(!locations.length) setError('Город не найден. Попробуй добавить страну.');
       update(key,{locations});
     }catch(e){setError(e.message||'Не удалось найти город.');}

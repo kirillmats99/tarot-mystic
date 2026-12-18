@@ -227,9 +227,13 @@ const server = createServer(async (req, res) => {
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
       if (!BOT_TOKEN) return send(res, 503, { error: 'Telegram bot is not configured' });
+      const profileResult = pool
+        ? await pool.query('SELECT display_name, zodiac_sign, reminder_timezone FROM users WHERE telegram_id = $1 LIMIT 1', [String(user.id)])
+        : { rows: [] };
+      const profile = profileResult.rows[0] || {};
       const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: String(user.id), text: 'Это тестовое напоминание от LUNORA ✨. Всё готово: ежедневный ритуал сможет возвращать тебя в личный космос.', reply_markup: { inline_keyboard: [[{ text: 'Открыть мой космос', web_app: { url: 'https://lunora-xo8q.onrender.com' } }]] } })
+        body: JSON.stringify({ chat_id: String(user.id), text: '🧪 ТЕСТ ПЕРСОНАЛЬНОГО НАПОМИНАНИЯ\n\n' + buildPersonalReminder({ ...profile, reminder_timezone: profile.reminder_timezone || 'UTC' }), reply_markup: { inline_keyboard: [[{ text: 'Открыть мой космос', web_app: { url: 'https://lunora-xo8q.onrender.com' } }]] } })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) {

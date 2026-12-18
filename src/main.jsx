@@ -534,6 +534,11 @@ function App() {
       makeDeck();
       return;
     }
+    const selectedProduct = paymentCatalog.find((item) => item.code === `reading_${readingTier}`);
+    if (!selectedProduct || !selectedProduct.paymentMethods?.includes('telegram_stars')) {
+      alert('Этот уровень оплаты пока недоступен. Обнови каталог и попробуй ещё раз.');
+      return;
+    }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
@@ -743,7 +748,7 @@ function App() {
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
       <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · {s.id === 'daily' ? 'бесплатно' : '50 Stars'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · {s.id === 'daily' ? 'бесплатно' : (paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? 'цена загружается') + ' Stars'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'offers' && <main className="content-page offers-page">
@@ -751,9 +756,10 @@ function App() {
       <p className="eyebrow">ТВОИ ВОЗМОЖНОСТИ</p><h2>Больше глубины.<br/><span>Больше открытий.</span></h2>
       <p className="muted intro">Выбирай формат услуги. Доступные цены и варианты оплаты загружаются из единого каталога LUNORA.</p>
       <section className="offer-section"><div className="offer-heading"><BookOpen size={18}/><b>Тематические расклады</b></div>
-        <div className="offer-card"><div><small>СОВМЕСТИМОСТЬ</small><b>Расклад на пару</b><p>Динамика отношений, сильные стороны союза и темы для честного разговора.</p></div><strong>149 <Stars size={13}/></strong></div>
-        <div className="offer-card"><div><small>ПЛАН НА ПЕРИОД</small><b>Прогноз на месяц</b><p>Главные темы месяца, возможности, внимание к ресурсам и практические ориентиры.</p></div><strong>199 <Stars size={13}/></strong></div>
-        <div className="offer-card"><div><small>БОЛЬШОЙ РАСКЛАД</small><b>Путь судьбы</b><p>Расширенный разбор жизненного вопроса, внутренних опор и возможных направлений.</p></div><strong>249 <Stars size={13}/></strong></div>
+        <p className="tiny-note">Выбери тему — затем укажи вопрос и глубину толкования. Итоговая стоимость берётся из актуального каталога оплаты.</p>
+        <div className="offer-card"><div><small>ОТНОШЕНИЯ</small><b>Любовь и отношения</b><p>Три карты: чувства, динамика связи и возможное направление отношений.</p><button className="secondary-btn full" onClick={() => begin({ ...spreads.find((item) => item.id === 'love'), title: 'Расклад на пару' })}>Выбрать расклад</button></div><strong>от {paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} <Stars size={13}/></strong></div>
+        <div className="offer-card"><div><small>ПУТЬ И ВРЕМЯ</small><b>Прошлое · Настоящее · Будущее</b><p>Три карты: что привело к ситуации, что происходит сейчас и куда ведёт выбранный путь.</p><button className="secondary-btn full" onClick={() => begin(spreads.find((item) => item.id === 'past'))}>Выбрать расклад</button></div><strong>от {paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} <Stars size={13}/></strong></div>
+        <div className="offer-card"><div><small>ГЛУБОКИЙ АНАЛИЗ</small><b>Кельтский крест</b><p>Десять карт для подробного символического разбора ситуации, влияний и возможных решений.</p><button className="secondary-btn full" onClick={() => begin(spreads.find((item) => item.id === 'cross'))}>Выбрать расклад</button></div><strong>от {paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} <Stars size={13}/></strong></div>
       </section>
       <section className="offer-section"><div className="offer-heading"><Gem size={18}/><b>Пакеты раскладов</b></div>
         <div className="bundle-grid">{[
@@ -842,8 +848,8 @@ function App() {
       <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
       <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
-      {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>50 Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>99 Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>149 Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
-      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : readingTier + ' Stars'}</strong></div>
+      {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>{paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>{paymentCatalog.find((item) => item.code === 'reading_99')?.amount ?? '—'} Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>{paymentCatalog.find((item) => item.code === 'reading_149')?.amount ?? '—'} Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
+      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—') + ' Stars'}</strong></div>
       <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : adminAllowed ? 'Открыть тестовый расклад бесплатно' : paymentLoading ? 'Подготавливаем оплату…' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
       {spread.id !== 'daily' && <p className="tiny-note">{adminAllowed ? 'Тестовый режим администратора: все уровни раскладов бесплатны только для твоего аккаунта.' : creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
     </main>}

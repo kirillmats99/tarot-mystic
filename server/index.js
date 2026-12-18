@@ -765,10 +765,13 @@ const server = createServer(async (req, res) => {
       if (!isValidTimezone(timezone)) return send(res, 400, { error: 'Invalid timezone' });
       const today = getDateKeyInTimezone(timezone);
       const result = await pool.query(
-        'SELECT daily_card_date::text AS daily_card_date FROM users WHERE telegram_id = $1',
+        'SELECT daily_card_date::text AS daily_card_date, daily_card_timezone FROM users WHERE telegram_id = $1',
         [String(user.id)],
       );
-      return send(res, 200, { ok: true, used: result.rows[0]?.daily_card_date === today, date: today });
+      const row = result.rows[0] || {};
+      const claimTimezone = row.daily_card_timezone || timezone;
+      const used = Boolean(row.daily_card_date && row.daily_card_date === getDateKeyInTimezone(claimTimezone));
+      return send(res, 200, { ok: true, used, date: today });
     } catch (error) {
       console.error('Daily card status load failed:', error.message);
       return send(res, 503, { error: 'Daily card status is temporarily unavailable' });
@@ -897,11 +900,12 @@ const server = createServer(async (req, res) => {
         try {
           await client.query('BEGIN');
           const userRow = await client.query(
-            'SELECT daily_card_date::text AS daily_card_date FROM users WHERE telegram_id = $1 FOR UPDATE',
+            'SELECT daily_card_date::text AS daily_card_date, daily_card_timezone FROM users WHERE telegram_id = $1 FOR UPDATE',
             [String(user.id)],
           );
           if (!userRow.rowCount) throw new Error('Telegram user record not found');
-          if (userRow.rows[0].daily_card_date === today) {
+          const previousTimezone = userRow.rows[0].daily_card_timezone || timezone;
+          if (userRow.rows[0].daily_card_date === getDateKeyInTimezone(previousTimezone)) {
             await client.query('ROLLBACK');
             return send(res, 409, { error: 'Карта дня на сегодня уже открыта. Возвращайся завтра.' });
           }
@@ -913,8 +917,8 @@ const server = createServer(async (req, res) => {
               normalizedReading.tier, JSON.stringify(cards), JSON.stringify(normalizedReading.interpretation)],
           );
           await client.query(
-            'UPDATE users SET daily_card_date = $2::date, updated_at = NOW() WHERE telegram_id = $1',
-            [String(user.id), today],
+            'UPDATE users SET daily_card_date = $2::date, daily_card_timezone = $3, updated_at = NOW() WHERE telegram_id = $1',
+            [String(user.id), today, timezone],
           );
           dailyWheelSpinGranted = await grantDailyReadingSpin(client, user.id);
           await client.query('COMMIT');

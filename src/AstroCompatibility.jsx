@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Share2 } from 'lucide-react';
 import { ArrowLeft, Search, Sparkles, MapPin, Heart, ShieldCheck } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
@@ -24,6 +25,20 @@ const ASPECTS = [
   {name:'Трин',angle:120,orb:6,meaning:'естественное взаимопонимание и лёгкость в этой теме'},
   {name:'Оппозиция',angle:180,orb:7,meaning:'взаимное дополнение и необходимость искать баланс'},
 ];
+
+async function shareLunoraContent(title, text) {
+  const fullText = title + '\n\n' + text + '\n\nLUNORA · Your Personal Cosmos';
+  const shareUrl = 'https://t.me/share/url?' + new URLSearchParams({ url: window.location.href, text: fullText });
+  if (navigator.share) {
+    try { await navigator.share({ title, text: fullText, url: window.location.href }); return; }
+    catch (error) { if (error?.name === 'AbortError') return; }
+  }
+  const tg = window.Telegram?.WebApp;
+  if (tg?.openTelegramLink) { tg.openTelegramLink(shareUrl); return; }
+  try { await navigator.clipboard.writeText(fullText); alert('Текст карточки скопирован. Теперь его можно отправить друзьям.'); }
+  catch { window.prompt('Скопируй текст карточки:', fullText); }
+}
+
 const MY_PEOPLE_STORAGE_KEY = 'lunora-my-people-v1';
 const emptyPerson = () => ({date:'',time:'',unknown:false,query:'',location:null,locations:[],savedProfileId:''});
 function readSavedPeople() {
@@ -255,6 +270,17 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
       <button className="astro-calculate-button" type="button" disabled={calculating||Boolean(searching)} onClick={calculate}><Sparkles size={16}/>{calculating?'Рассчитываем две карты…':'Рассчитать совместимость'}</button>
       <p className="astro-privacy-note"><ShieldCheck size={13}/> Даты и время рождения обрабатываются на устройстве. Для поиска отправляется только название города.</p>
     </>:<>
+      <section className="lunora-share-card">
+        <span className="eyebrow">LUNORA · YOUR PERSONAL COSMOS</span>
+        <div className="lunora-share-orbit"><Heart size={24}/><i/></div>
+        <small>ВАША АСТРОЛОГИЧЕСКАЯ СОВМЕСТИМОСТЬ</small>
+        <h3>Две карты. Один диалог.</h3>
+        <p>{summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ")}</p>
+        <div className="lunora-share-footer">Символический астрологический разбор · Не прогноз отношений</div>
+        <button className="lunora-share-button" type="button" onClick={()=>shareLunoraContent('Совместимость в LUNORA',summary.slice(0,3).map(item=>item.title+': '+item.text).join('\n\n')+'\n\nМежкартных аспектов найдено: '+pair.aspects.length)}>
+          <Share2 size={16}/> Поделиться совместимостью
+        </button>
+      </section>
       <section className="astro-compat-summary">
         <span className="eyebrow">СРАВНЕНИЕ ДВУХ НАТАЛЬНЫХ КАРТ</span>
         <div className="astro-compat-names"><div><b>Человек 1</b><small>{pair.a.date} · {pair.a.city}</small></div><Heart size={18}/><div><b>Человек 2</b><small>{pair.b.date} · {pair.b.city}</small></div></div>

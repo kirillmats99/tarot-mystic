@@ -13,6 +13,20 @@ import MyPeople from './MyPeople.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
+async function shareLunoraContent(title, text) {
+  const fullText = title + '\n\n' + text + '\n\nLUNORA · Your Personal Cosmos';
+  const shareUrl = 'https://t.me/share/url?' + new URLSearchParams({ url: window.location.href, text: fullText });
+  if (navigator.share) {
+    try { await navigator.share({ title, text: fullText, url: window.location.href }); return; }
+    catch (error) { if (error?.name === 'AbortError') return; }
+  }
+  const tg = window.Telegram?.WebApp;
+  if (tg?.openTelegramLink) { tg.openTelegramLink(shareUrl); return; }
+  try { await navigator.clipboard.writeText(fullText); alert('Текст карточки скопирован. Теперь его можно отправить друзьям.'); }
+  catch { window.prompt('Скопируй текст карточки:', fullText); }
+}
+
+
 const SpreadIcon = ({ name, size = 22 }) => {
   const icons = { moon: Moon, heart: Heart, sparkles: Sparkles, briefcase: BriefcaseBusiness, scale: Scale, cross: Cross };
   const Icon = icons[name] || Sparkles;
@@ -826,6 +840,17 @@ function App() {
         {activeReading.tier >= 99 && <section className="tier-insight-block"><span className="eyebrow">СВЯЗИ И ПОВТОРЯЮЩИЕСЯ ТЕМЫ</span>{getTierInsights(activeReading).patterns.map((item,index)=><p key={index}>{item}</p>)}{getTierInsights(activeReading).connections.length > 0 && <><b>Как карты взаимодействуют</b>{getTierInsights(activeReading).connections.map((item,index)=><p key={index}>{item}</p>)}</>}</section>}
         {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
         <small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание. Расклад не предсказывает гарантированный исход и не заменяет проверку фактов.</small></div>
+      <section className="lunora-share-card">
+        <span className="eyebrow">LUNORA · YOUR PERSONAL COSMOS</span>
+        <div className="lunora-share-orbit"><Moon size={25}/><i/></div>
+        <small>МОЙ РАСКЛАД · {activeReading.title}</small>
+        <h3>{activeReading.cards.slice(0,3).map(card=>card.name).join(' · ')}</h3>
+        <p>{getReadingSummary(activeReading).theme}</p>
+        <div className="lunora-share-footer">Символическая подсказка для самоанализа</div>
+        <button className="lunora-share-button" onClick={()=>shareLunoraContent('Мой расклад в LUNORA',activeReading.title+'\n'+activeReading.cards.map((card,index)=>(positions[index]||('Карта '+(index+1)))+': '+card.name).join('\n')+'\n\n'+getReadingSummary(activeReading).theme+'\nСовет: '+getReadingSummary(activeReading).advice)}>
+          <Share2 size={16}/> Поделиться результатом
+        </button>
+      </section>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <section className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p><textarea value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>

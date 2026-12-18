@@ -149,3 +149,15 @@ body,button,textarea{font-family:var(--font-ui)}
 .streak-milestone.reached{border-color:#8c6b59;background:linear-gradient(100deg,#38252e,#171219)}
 .streak-milestone.reached small{color:#dfbd91}
 @media(max-width:370px){.streak-calendar-grid{gap:5px}.streak-day{font-size:9px}.streak-milestone{gap:6px;padding:10px 6px}.streak-milestone b{min-width:45px;font-size:15px}.streak-milestone span{font-size:9px}}
+
+/* LUNORA share cards */
+.lunora-share-card{position:relative;overflow:hidden;margin:22px 0;padding:22px 18px;border:1px solid rgba(217,179,106,.42);border-radius:20px;background:radial-gradient(circle at 85% 12%,rgba(124,77,255,.2),transparent 36%),linear-gradient(145deg,#11152f,#171225 72%,#0b0d1d);box-shadow:0 16px 38px rgba(0,0,0,.2);color:#f8f4ec}
+.lunora-share-card:before{content:"";position:absolute;width:170px;height:170px;border:1px solid rgba(217,179,106,.12);border-radius:50%;right:-75px;top:-85px;box-shadow:0 0 0 16px rgba(217,179,106,.025),0 0 0 34px rgba(217,179,106,.02)}
+.lunora-share-card>.eyebrow{color:#d9b36a;letter-spacing:2px;font-size:9px}
+.lunora-share-orbit{position:relative;display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:18px 0;border:1px solid rgba(217,179,106,.55);border-radius:50%;color:#e5c27e}
+.lunora-share-orbit i{position:absolute;width:8px;height:8px;right:1px;top:7px;border-radius:50%;background:#e5c27e;box-shadow:0 0 13px #e5c27e}
+.lunora-share-card>small{display:block;color:#b9a8d7;font-size:9px;letter-spacing:1.5px}
+.lunora-share-card h3{position:relative;margin:10px 0;color:#f4dfb1;font-family:'Playfair Display',serif;font-size:23px;line-height:1.25}
+.lunora-share-card p{position:relative;color:#e3deea;font-size:13px;line-height:1.65}
+.lunora-share-footer{margin-top:17px;padding-top:12px;border-top:1px solid rgba(217,179,106,.2);color:#a9a2b6;font-size:10px}
+.lunora-share-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:17px;padding:13px;border:1px solid rgba(217,179,106,.55);border-radius:12px;background:rgba(217,179,106,.1);color:#f1d69f;font:inherit;font-size:13px;font-weight:600;cursor:pointer}

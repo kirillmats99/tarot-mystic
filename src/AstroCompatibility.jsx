@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
-import { downloadLunoraStory, shareLunoraStory } from './shareCard.js';
+import { shareLunoraStory } from './shareCard.js';
 import { ArrowLeft, Search, Sparkles, MapPin, Heart, ShieldCheck } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
@@ -268,7 +268,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         <p>{summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ")}</p>
         <div className="lunora-share-footer">Символический астрологический разбор · Не прогноз отношений</div>
         <div className="lunora-share-actions">
-          <button className="lunora-share-button" type="button" onClick={()=>downloadLunoraStory({
+          <button className="lunora-share-button" type="button" onClick={()=>shareLunoraStory({
           type: 'compatibility',
           eyebrow: 'ВАША АСТРОЛОГИЧЕСКАЯ СОВМЕСТИМОСТЬ',
           title: 'Две карты. Один диалог.',
@@ -277,18 +277,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
           message: 'Межкартных аспектов найдено: ' + pair.aspects.length + '. Отношения раскрываются через диалог, выбор и реальные поступки.',
           footer: 'Символический астрологический разбор · Не прогноз отношений'
         })}>
-            <Share2 size={16}/> Скачать сторис-карточку 9:16
-          </button>
-          <button className="lunora-share-button secondary" type="button" onClick={()=>shareLunoraStory({
-          type: 'compatibility',
-          eyebrow: 'ВАША АСТРОЛОГИЧЕСКАЯ СОВМЕСТИМОСТЬ',
-          title: 'Две карты. Один диалог.',
-          subtitle: pair.a.date + ' · ' + pair.b.date,
-          points: summary.slice(0, 4).map(item => ({ label: item.title, value: item.text })),
-          message: 'Межкартных аспектов найдено: ' + pair.aspects.length + '. Отношения раскрываются через диалог, выбор и реальные поступки.',
-          footer: 'Символический астрологический разбор · Не прогноз отношений'
-        })}>
-            <Share2 size={16}/> Отправить изображение
+            <Share2 size={16}/> Поделиться
           </button>
         </div>
       </section>

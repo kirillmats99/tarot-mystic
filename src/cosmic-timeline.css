@@ -27,3 +27,8 @@
 .cosmic-timeline-privacy { margin: 18px 3px 0; color: var(--text-muted, #aaa1a9); font-size: 10px; line-height: 1.6; text-align: center; opacity: .8; }
 @media (max-width: 360px) { .cosmic-timeline-heading h2 { font-size: 28px; } .cosmic-timeline-filters { gap: 5px; } .cosmic-timeline-filters button { padding: 7px 10px; } }
 @media (prefers-reduced-motion: reduce) { .cosmic-timeline-page * { scroll-behavior: auto !important; } }
+
+.cosmic-timeline-event-open { display: block; width: 100%; padding: 1px 14px 13px; border: 0; border-bottom: 1px solid rgba(255,255,255,.065); border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cosmic-timeline-event-open:focus-visible { outline: 2px solid rgba(211,181,125,.8); outline-offset: 4px; border-radius: 6px; }
+.cosmic-timeline-open-label { display: inline-flex; align-items: center; gap: 3px; margin-top: 9px; color: #d7bd8a; font-size: 11px; }
+.cosmic-timeline-event-open:hover .cosmic-timeline-open-label { color: #f0d7a3; }

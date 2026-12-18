@@ -12,6 +12,7 @@ import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
 import CosmicQuests from './CosmicQuests.jsx';
 import CosmicTimeline from './CosmicTimeline.jsx';
+import ReadingCollections from './ReadingCollections.jsx';
 import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
 import './experience-polish.css';
@@ -228,6 +229,7 @@ function App() {
   const [journalInsights, setJournalInsights] = useState(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
+  const [favoriteSavingId, setFavoriteSavingId] = useState('');
   const [readingTier, setReadingTier] = useState(50);
   const [readingClaimToken, setReadingClaimToken] = useState('');
 
@@ -410,7 +412,7 @@ function App() {
     const next = [...revealed, index];
     setRevealed(next);
     if (next.length === spread.count) {
-      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily' };
+      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
       if (spread.id === 'daily') { localStorage.setItem('tarot-daily-date', getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
@@ -635,6 +637,31 @@ function App() {
     }
   };
 
+  const toggleReadingFavorite = async (reading) => {
+    if (!reading || !telegramInitData || !/^[0-9]+$/.test(String(reading.id)) || String(reading.id).length >= 13) {
+      alert('Сначала дождись сохранения расклада в личный архив.');
+      return;
+    }
+    if (favoriteSavingId) return;
+    const favorite = !Boolean(reading.isFavorite);
+    setFavoriteSavingId(String(reading.id));
+    try {
+      const response = await fetch(`${API_BASE}/api/readings/${encodeURIComponent(reading.id)}/favorite`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: telegramInitData, favorite }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось обновить избранное.');
+      setHistoryItems((items) => {
+        const updated = items.map((item) => String(item.id) === String(reading.id) ? { ...item, isFavorite: data.isFavorite } : item);
+        localStorage.setItem('tarot-history', JSON.stringify(updated));
+        return updated;
+      });
+      setActiveReading((current) => current && String(current.id) === String(reading.id) ? { ...current, isFavorite: data.isFavorite } : current);
+    } catch (error) { alert(error.message || 'Не удалось обновить избранное.'); }
+    finally { setFavoriteSavingId(''); }
+  };
+
   const refreshStreak = async () => {
     if (!telegramInitData) return;
     try {
@@ -759,6 +786,7 @@ function App() {
           <button className="quick-card moon-calendar-quick-card" onClick={()=>setPage('moon')}><span className="quick-icon"><Moon size={23}/></span><b>Лунный календарь</b><small>Фазы, лунные дни и ритм месяца</small></button>
           <button className="quick-card my-people-quick-card" onClick={()=>setPage('people')}><span className="quick-icon"><Users size={23}/></span><b>MY PEOPLE</b><small>Сохрани профили близких людей</small></button>
           <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
+          <button className="quick-card collection-quick-card" onClick={()=>setPage('collections')}><span className="quick-icon"><Star size={23}/></span><b>Избранное</b><small>{historyItems.filter((item)=>item.isFavorite).length} сохранённых раскладов</small></button>
           <button className="quick-card cosmic-quests-quick-card" onClick={()=>setPage('quests')}><span className="quick-icon"><Compass size={23}/></span><b>Космические миссии</b><small>Ежедневные ритуалы и достижения</small></button>
           <button className="quick-card cosmic-timeline-quick-card" onClick={()=>setPage('timeline')}><span className="quick-icon"><Clock3 size={23}/></span><b>Моя космическая история</b><small>Все важные моменты в одной хронологии</small></button>
           <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
@@ -775,6 +803,7 @@ function App() {
     {page === 'people' && <MyPeople onBack={()=>setPage('home')} initData={telegramInitData}/> }
     {page === 'quests' && <CosmicQuests onBack={()=>setPage('home')} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onMood={()=>{setPage('home');window.setTimeout(()=>{const target=document.querySelector('.today-mood-card');target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);}} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
     {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}} historyItems={historyItems} profile={userProfile}/>}
+    {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 
@@ -925,6 +954,7 @@ function App() {
           </button>
         </div>
       </section>
+      <button className="secondary-btn full" onClick={()=>toggleReadingFavorite(activeReading)} disabled={favoriteSavingId===String(activeReading.id) || String(activeReading.id).length >= 13 || !telegramInitData}><Star size={16}/>{favoriteSavingId===String(activeReading.id) ? 'Сохраняем…' : activeReading.isFavorite ? 'Убрать из избранного' : 'Сохранить в избранное'}</button>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
       <section className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p><textarea value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
@@ -958,6 +988,7 @@ function App() {
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>Дневник <span>Таро</span></h2>
       <p className="muted intro">История твоих раскладов, повторяющиеся символы и личные наблюдения.</p>
+      <button className="secondary-btn full" onClick={()=>setPage('collections')}><Star size={15}/> Открыть избранные расклады · {historyItems.filter((item)=>item.isFavorite).length}</button>
       <div className="journal-stats">
         <div><strong>{journalInsights?.total ?? historyItems.length}</strong><small>Всего раскладов</small></div>
         <div><strong>{journalInsights?.lastSevenDays ?? '—'}</strong><small>За 7 дней</small></div>

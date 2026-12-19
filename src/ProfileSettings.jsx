@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, UserRound, CalendarDays, Bell, ShieldCheck, Stars, Crown, Save, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, UserRound, CalendarDays, Bell, ShieldCheck, Stars, Save, CheckCircle2 } from 'lucide-react';
 import './profile-settings.css';
 
 function formatBirthDate(value) {

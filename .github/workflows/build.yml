@@ -30,6 +30,7 @@ jobs:
           node --check server/astro.js
           node --check server/people.js
           node --check server/rateLimit.js
+          node --check server/reminders.js
           node --check server/subscriptionStatus.js
       - name: Run unit tests
         run: npm test

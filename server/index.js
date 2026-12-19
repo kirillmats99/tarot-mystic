@@ -30,6 +30,7 @@ import { createRateLimiter } from './rateLimit.js';
 import { buildPersonalReminder } from './reminders.js';
 import { normalizeNatalChart } from './natalCharts.js';
 import { STORY_IMAGE_MAX_BYTES, STORY_IMAGE_TTL_MS, isValidPngImage } from './storyMedia.js';
+import { normalizeCustomSpread, normalizeLearningProgress } from './tarotAcademy.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -449,10 +450,16 @@ const server = createServer(async (req, res) => {
 
       const allowedSpreads = new Set(['love', 'past', 'money', 'choice', 'cross']);
       const spreadId = body.spreadId;
+      const customMatch = typeof spreadId === 'string' ? spreadId.match(/^custom_([0-9a-f-]{36})$/i) : null;
+      let customSpreadAllowed = false;
+      if (customMatch) {
+        const owned = await pool.query('SELECT id FROM custom_spreads WHERE id = $1 AND telegram_user_id = $2', [customMatch[1], String(user.id)]);
+        customSpreadAllowed = owned.rowCount > 0;
+      }
       const tier = Number(body.tier);
       const preferPaidCredit = body.preferPaidCredit === true;
       const useSubscriptionDaily = body.useSubscriptionDaily === true;
-      if (!allowedSpreads.has(spreadId) || ![50, 99, 149].includes(tier)) {
+      if (!(allowedSpreads.has(spreadId) || customSpreadAllowed) || ![50, 99, 149].includes(tier)) {
         return send(res, 400, { error: 'Invalid reading selection' });
       }
       if (tier > 50 && !preferPaidCredit && !(tier === 99 && useSubscriptionDaily)) {
@@ -575,6 +582,104 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Credit use failed:', error.message);
       return send(res, 503, { error: 'Could not activate this reading' });
+    }
+  }
+
+
+  if (req.method === 'GET' && url.pathname === '/api/tarot/learning') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        'SELECT learned_cards, quiz_correct, quiz_attempts FROM tarot_learning_progress WHERE telegram_user_id = $1',
+        [String(user.id)],
+      );
+      const row = result.rows[0] || {};
+      return send(res, 200, { ok: true, progress: {
+        learnedCards: Array.isArray(row.learned_cards) ? row.learned_cards : [],
+        quizCorrect: Number(row.quiz_correct) || 0,
+        quizAttempts: Number(row.quiz_attempts) || 0,
+      }});
+    } catch (error) {
+      console.error('Tarot learning progress load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить прогресс обучения.' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/tarot/learning') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    const user = verifyTelegramInitData(body.initData);
+    if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+    let progress;
+    try { progress = normalizeLearningProgress(body); }
+    catch (error) { return send(res, 400, { error: error.message || 'Проверь прогресс обучения.' }); }
+    try {
+      await pool.query(
+        `INSERT INTO tarot_learning_progress (telegram_user_id, learned_cards, quiz_correct, quiz_attempts, updated_at)
+         VALUES ($1, $2::jsonb, $3, $4, NOW())
+         ON CONFLICT (telegram_user_id) DO UPDATE SET learned_cards = EXCLUDED.learned_cards,
+           quiz_correct = EXCLUDED.quiz_correct, quiz_attempts = EXCLUDED.quiz_attempts, updated_at = NOW()`,
+        [String(user.id), JSON.stringify(progress.learnedCards), progress.quizCorrect, progress.quizAttempts],
+      );
+      return send(res, 200, { ok: true, progress });
+    } catch (error) {
+      console.error('Tarot learning progress save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить прогресс обучения.' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/tarot/spreads') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        'SELECT id, title, positions, created_at FROM custom_spreads WHERE telegram_user_id = $1 ORDER BY created_at DESC LIMIT 20',
+        [String(user.id)],
+      );
+      return send(res, 200, { ok: true, spreads: result.rows.map((row) => ({ id: row.id, title: row.title, positions: row.positions, createdAt: row.created_at })) });
+    } catch (error) {
+      console.error('Custom tarot spreads load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить авторские расклады.' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/tarot/spreads') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    const user = verifyTelegramInitData(body.initData);
+    if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+    let spread;
+    try { spread = normalizeCustomSpread(body); }
+    catch (error) { return send(res, 400, { error: error.message || 'Проверь параметры расклада.' }); }
+    try {
+      const count = await pool.query('SELECT COUNT(*)::int AS total FROM custom_spreads WHERE telegram_user_id = $1', [String(user.id)]);
+      if (Number(count.rows[0]?.total || 0) >= 20) return send(res, 409, { error: 'Можно сохранить не более 20 авторских раскладов.' });
+      const result = await pool.query(
+        'INSERT INTO custom_spreads (id, telegram_user_id, title, positions) VALUES ($1, $2, $3, $4::jsonb) RETURNING id, title, positions, created_at',
+        [randomUUID(), String(user.id), spread.title, JSON.stringify(spread.positions)],
+      );
+      const row = result.rows[0];
+      return send(res, 201, { ok: true, spread: { id: row.id, title: row.title, positions: row.positions, createdAt: row.created_at } });
+    } catch (error) {
+      console.error('Custom tarot spread save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить авторский расклад.' });
+    }
+  }
+
+  if (req.method === 'DELETE' && /^\/api\/tarot\/spreads\/[0-9a-f-]{36}$/i.test(url.pathname)) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    const user = verifyTelegramInitData(body.initData);
+    if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+    try {
+      const id = url.pathname.split('/').pop();
+      const result = await pool.query('DELETE FROM custom_spreads WHERE id = $1 AND telegram_user_id = $2 RETURNING id', [id, String(user.id)]);
+      if (!result.rowCount) return send(res, 404, { error: 'Расклад не найден.' });
+      return send(res, 200, { ok: true, deleted: true });
+    } catch (error) {
+      console.error('Custom tarot spread delete failed:', error.message);
+      return send(res, 503, { error: 'Не удалось удалить авторский расклад.' });
     }
   }
 
@@ -1029,6 +1134,11 @@ const server = createServer(async (req, res) => {
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const expectedCardCounts = { daily: 1, love: 3, past: 3, money: 3, choice: 3, cross: 10 };
       const { reading } = body;
+      const customMatch = typeof reading?.spreadId === 'string' ? reading.spreadId.match(/^custom_([0-9a-f-]{36})$/i) : null;
+      if (customMatch) {
+        const owned = await pool.query('SELECT positions FROM custom_spreads WHERE id = $1 AND telegram_user_id = $2', [customMatch[1], String(user.id)]);
+        if (owned.rowCount) expectedCardCounts[reading.spreadId] = Array.isArray(owned.rows[0].positions) ? owned.rows[0].positions.length : 0;
+      }
       const isDaily = reading?.spreadId === 'daily';
       const isAdmin = Boolean(process.env.ADMIN_TELEGRAM_ID && String(user.id) === String(process.env.ADMIN_TELEGRAM_ID));
       const validTier = isDaily ? reading?.tier === 0 : [50, 99, 149].includes(reading?.tier);
@@ -1044,6 +1154,8 @@ const server = createServer(async (req, res) => {
         image: typeof card?.image === 'string' && card.image.startsWith('https://cdn.jsdelivr.net/')
           ? card.image.slice(0, 500) : '',
         position: Number.isInteger(card?.position) ? card.position : 0,
+        positionLabel: typeof card?.positionLabel === 'string' ? card.positionLabel.slice(0, 32) : '',
+        positionPrompt: typeof card?.positionPrompt === 'string' ? card.positionPrompt.slice(0, 160) : '',
       }));
       if (cards.some((card) => !card.name)) return send(res, 400, { error: 'Invalid card data' });
       const question = typeof reading.question === 'string' ? reading.question.slice(0, 500) : '';

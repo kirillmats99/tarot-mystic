@@ -54,3 +54,8 @@ test('supports charts calculated without an exact birth time', () => {
   assert.equal(chart.birthTime, null);
   assert.equal(chart.ascendant, null);
 });
+
+test('requires a valid time when the birth time is known', () => {
+  assert.throws(() => normalizeNatalChart({ ...validChart(), birthTime: null, timeUnknown: false }));
+  assert.throws(() => normalizeNatalChart({ ...validChart(), birthTime: '25:70' }));
+});

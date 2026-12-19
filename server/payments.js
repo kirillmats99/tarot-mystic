@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
 import { awardReferralReward } from './referrals.js';
 import { buildSubscriptionStatus } from './subscriptionStatus.js';
+import { isValidPreCheckoutOrder, matchesSuccessfulPaymentOrder, isValidSubscriptionPayment, isValidSubscriptionRenewal } from './paymentValidation.js';
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const PRODUCTS = {
@@ -131,11 +132,7 @@ export async function handlePreCheckoutQuery(query) {
     [query.invoice_payload],
   );
   const payment = result.rows[0];
-  const valid = payment &&
-    String(payment.telegram_user_id) === String(query.from?.id) &&
-    Number(payment.amount) === Number(query.total_amount) &&
-    payment.currency === query.currency &&
-    payment.status === 'pending';
+  const valid = isValidPreCheckoutOrder(payment, query);
   await telegram('answerPreCheckoutQuery', {
     pre_checkout_query_id: query.id,
     ok: Boolean(valid),
@@ -150,8 +147,7 @@ export async function handleSuccessfulPayment(userId, payment) {
 
     // Telegram sends a new successful_payment for every automatic renewal.
     if (payment.is_recurring && !payment.is_first_recurring) {
-      if (payment.currency !== 'XTR' || Number(payment.total_amount) !== 299 ||
-          !payment.telegram_payment_charge_id || !payment.subscription_expiration_date) {
+      if (!isValidSubscriptionRenewal(payment)) {
         throw new Error('Invalid MYSTIC PLUS renewal payment');
       }
       const subResult = await client.query(
@@ -192,9 +188,7 @@ export async function handleSuccessfulPayment(userId, payment) {
       [payment.invoice_payload],
     );
     const order = result.rows[0];
-    if (!order || String(order.telegram_user_id) !== String(userId) ||
-        Number(order.amount) !== Number(payment.total_amount) ||
-        order.currency !== payment.currency) {
+    if (!matchesSuccessfulPaymentOrder(order, payment, userId)) {
       throw new Error('Successful payment does not match an order');
     }
     if (order.status === 'paid') {
@@ -228,8 +222,7 @@ export async function handleSuccessfulPayment(userId, payment) {
     }
 
     if (product.subscription) {
-      if (!payment.is_recurring || !payment.subscription_expiration_date ||
-          !payment.telegram_payment_charge_id) {
+      if (!isValidSubscriptionPayment(payment)) {
         throw new Error('Telegram did not confirm a recurring MYSTIC PLUS subscription');
       }
       const expiresAt = new Date(Number(payment.subscription_expiration_date) * 1000);

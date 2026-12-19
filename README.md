@@ -14,7 +14,8 @@ LUNORA is a Telegram Mini App for symbolic Tarot readings and astrology tools.
 
 ## Current product areas
 
-- Rider–Waite Tarot with six spreads and Standard / Deep / Premium interpretation tiers.
+- Rider–Waite Tarot with built-in spreads, personal custom spreads (2–10 positions, up to 20 saved per user), and Standard / Deep / Premium interpretation tiers.
+- Tarot Academy for all 78 cards, searchable study, learned-card tracking, and quiz practice with account-synced progress.
 - Free daily card with server-side once-per-local-day protection.
 - Reading history, journal notes, recurring-card insights.
 - Telegram Stars reading credits and bundles.
@@ -25,7 +26,9 @@ LUNORA is a Telegram Mini App for symbolic Tarot readings and astrology tools.
 - Compatibility reports with permanent paid access.
 - Moon Calendar and account-synced MY PEOPLE profiles.
 - Private saved-reading collections with server-backed favorites.
-- Telegram Story share cards.
+- Mood Journal with on-device 30-day insights.
+- Tarot Academy and account-synced custom spreads.
+- Telegram Story share cards stored in PostgreSQL with a 15-minute temporary URL lifetime.
 
 ## Local development
 
@@ -73,7 +76,8 @@ The GitHub Build check validates server JavaScript syntax, unit tests, and the V
 ## Data and product limitations
 
 - MY PEOPLE profiles are stored in the user's private Telegram account and cached locally on the device. Existing local profiles are migrated to the account on first successful sync.
-- The current natal chart is held in the active app session; users need to calculate it again after reopening the natal-chart screen.
+- Natal chart data is stored in PostgreSQL only after user consent; users can remove the saved chart from settings.
 - Moon phase/calendar guidance is approximate and labeled as such.
 - Tarot and astrology content is symbolic and should not be presented as scientific or guaranteed prediction.
-- Story image URLs are temporary and stored in API process memory; an API restart can invalidate an unexpired story URL.
+- Telegram Story image URLs are temporary (15 minutes); image bytes are stored in PostgreSQL so API restarts do not invalidate an unexpired URL.
+- Tarot Academy progress and custom spreads are account-synced; custom spreads are limited to 20 per user.

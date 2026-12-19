@@ -652,18 +652,29 @@ const server = createServer(async (req, res) => {
     let spread;
     try { spread = normalizeCustomSpread(body); }
     catch (error) { return send(res, 400, { error: error.message || 'Проверь параметры расклада.' }); }
+    const client = await pool.connect();
     try {
-      const count = await pool.query('SELECT COUNT(*)::int AS total FROM custom_spreads WHERE telegram_user_id = $1', [String(user.id)]);
-      if (Number(count.rows[0]?.total || 0) >= 20) return send(res, 409, { error: 'Можно сохранить не более 20 авторских раскладов.' });
-      const result = await pool.query(
+      await client.query('BEGIN');
+      // Serialize per-user inserts so parallel requests cannot exceed the 20-spread limit.
+      await client.query('SELECT pg_advisory_xact_lock(73190422, hashtext($1))', [String(user.id)]);
+      const count = await client.query('SELECT COUNT(*)::int AS total FROM custom_spreads WHERE telegram_user_id = $1', [String(user.id)]);
+      if (Number(count.rows[0]?.total || 0) >= 20) {
+        await client.query('ROLLBACK');
+        return send(res, 409, { error: 'Можно сохранить не более 20 авторских раскладов.' });
+      }
+      const result = await client.query(
         'INSERT INTO custom_spreads (id, telegram_user_id, title, positions) VALUES ($1, $2, $3, $4::jsonb) RETURNING id, title, positions, created_at',
         [randomUUID(), String(user.id), spread.title, JSON.stringify(spread.positions)],
       );
+      await client.query('COMMIT');
       const row = result.rows[0];
       return send(res, 201, { ok: true, spread: { id: row.id, title: row.title, positions: row.positions, createdAt: row.created_at } });
     } catch (error) {
+      await client.query('ROLLBACK').catch(() => {});
       console.error('Custom tarot spread save failed:', error.message);
       return send(res, 503, { error: 'Не удалось сохранить авторский расклад.' });
+    } finally {
+      client.release();
     }
   }
 

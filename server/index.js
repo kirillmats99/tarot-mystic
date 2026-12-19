@@ -29,15 +29,12 @@ import { normalizePeopleProfiles } from './people.js';
 import { createRateLimiter } from './rateLimit.js';
 import { buildPersonalReminder } from './reminders.js';
 import { normalizeNatalChart } from './natalCharts.js';
+import { STORY_IMAGE_MAX_BYTES, STORY_IMAGE_TTL_MS, isValidPngImage } from './storyMedia.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
-const STORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-const STORY_IMAGE_TTL_MS = 15 * 60 * 1000;
-const STORY_IMAGE_MAX_ENTRIES = 200;
-const storyImages = new Map();
 const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
@@ -196,20 +193,35 @@ const server = createServer(async (req, res) => {
       }
       const image = await readRawBody(req, res, STORY_IMAGE_MAX_BYTES);
       if (!image) return;
-      if (image.length < 8 || image.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') {
+      if (!isValidPngImage(image)) {
         return send(res, 400, { error: 'Invalid PNG image' });
       }
-      const now = Date.now();
-      for (const [key, item] of storyImages) {
-        if (item.expiresAt <= now) storyImages.delete(key);
-      }
-      while (storyImages.size >= STORY_IMAGE_MAX_ENTRIES) {
-        const oldestKey = storyImages.keys().next().value;
-        if (!oldestKey) break;
-        storyImages.delete(oldestKey);
-      }
       const id = randomUUID();
-      storyImages.set(id, { image, expiresAt: now + STORY_IMAGE_TTL_MS, ownerId: String(user.id) });
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(73190421)');
+        await client.query('DELETE FROM story_media WHERE expires_at <= NOW()');
+        await client.query(
+          `DELETE FROM story_media
+           WHERE id IN (
+             SELECT id FROM story_media
+             ORDER BY created_at DESC
+             OFFSET 199
+           )`,
+        );
+        await client.query(
+          `INSERT INTO story_media (id, telegram_user_id, image, expires_at)
+           VALUES ($1, $2, $3, NOW() + ($4 * INTERVAL '1 millisecond'))`,
+          [id, String(user.id), image, STORY_IMAGE_TTL_MS],
+        );
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
       return send(res, 201, { ok: true, mediaUrl: API_PUBLIC_ORIGIN + '/api/share/story/' + id });
     } catch (error) {
       console.error('Story image upload failed:', error.message);
@@ -219,19 +231,29 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && /^\/api\/share\/story\/[a-f0-9-]{36}$/i.test(url.pathname)) {
     const id = url.pathname.split('/').pop();
-    const item = storyImages.get(id);
-    if (!item || item.expiresAt <= Date.now()) {
-      storyImages.delete(id);
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-      return res.end('Story image expired');
+    try {
+      const result = await pool.query(
+        'SELECT image FROM story_media WHERE id = $1 AND expires_at > NOW()',
+        [id],
+      );
+      const item = result.rows[0];
+      if (!item) {
+        await pool.query('DELETE FROM story_media WHERE id = $1 AND expires_at <= NOW()', [id]);
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end('Story image expired');
+      }
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Content-Length': item.image.length,
+        'Cache-Control': 'public, max-age=900',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(item.image);
+    } catch (error) {
+      console.error('Story image retrieval failed:', error.message);
+      res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('Story image temporarily unavailable');
     }
-    res.writeHead(200, {
-      'Content-Type': 'image/png',
-      'Content-Length': item.image.length,
-      'Cache-Control': 'public, max-age=900',
-      'X-Content-Type-Options': 'nosniff'
-    });
-    return res.end(item.image);
   }
 
 

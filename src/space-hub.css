@@ -59,3 +59,19 @@
 .bottom-nav button span{font-size:9px;white-space:nowrap}
 .bottom-nav button.active{background:rgba(216,183,124,.075)}
 @media(max-width:360px){.bottom-nav{padding-left:3px;padding-right:3px}.bottom-nav button span{font-size:8px}.bottom-nav button svg{width:17px;height:17px}}
+
+.today-insight-details{margin-top:11px;padding:0 12px;border:1px solid rgba(166,190,181,.12);border-radius:13px;background:rgba(7,15,18,.2)}
+.today-insight-details summary{display:flex;align-items:center;justify-content:space-between;min-height:39px;color:#d4bd8e;font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+.today-insight-details summary::-webkit-details-marker{display:none}
+.today-insight-details summary:after{content:"＋";color:#b99f70;font-size:14px}
+.today-insight-details[open] summary:after{content:"−"}
+.today-insight-details>p{margin:0 0 10px;color:#b5c3ba;font-size:11px;line-height:1.55}
+.today-insight-details>div{display:grid;grid-template-columns:1fr;gap:4px;padding:0 0 10px}
+.today-insight-details>div b{margin-top:6px;color:#cbb587;font-size:9px}
+.today-insight-details>div span{color:#aab9b1;font-size:10px;line-height:1.5}
+.today-insight-details>small{display:block;padding:0 0 10px;color:#7f938a;font-size:9px;line-height:1.45}
+.today-moon-details{margin-top:8px}
+.today-mood-history{margin-top:8px}
+.today-mood-history .today-mood-week{margin:2px 0 10px}
+.today-mood-history>p{color:#aab9b1;font-size:10px}
+.today-mood-compact .today-mood-footer>span{color:#8fa198;font-size:9px}

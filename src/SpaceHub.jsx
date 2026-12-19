@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Sparkles, Heart, BookOpen, Star, Orbit, Moon, Users, Clock3, Compass, Gift, Crown, History, RotateCcw, Flame, Settings, UserRound } from 'lucide-react';
+import { ArrowLeft, Sparkles, Heart, BookOpen, Star, Orbit, Moon, Users, Clock3, Compass, Gift, Crown, History, RotateCcw, Flame, Settings, UserRound, Library } from 'lucide-react';
 import './space-hub.css';
 
 const spaces = {
@@ -10,6 +10,7 @@ const spaces = {
     groups: [
       { title: 'РАСКЛАДЫ', items: [
         ['spreads', Sparkles, 'Новый расклад', 'Любовь, выбор, работа и карта дня'],
+        ['library', Library, 'Библиотека 78 карт', 'Изучай символы, значения и масти Таро'],
         ['offers', Crown, 'Тематические расклады', 'Особые темы и расширенные форматы'],
       ]},
       { title: 'ТВОЯ ИСТОРИЯ', items: [
@@ -48,6 +49,7 @@ const spaces = {
       { title: 'НАВИГАЦИЯ', items: [
         ['moon', Moon, 'Лунный календарь', 'Фазы Луны и ориентиры месяца'],
         ['history', History, 'История', 'Все сохранённые расклады'],
+        ['settings', Settings, 'Профиль и настройки', 'Личные данные, напоминания и приватность'],
       ]},
     ],
   },

@@ -14,6 +14,8 @@ import CosmicQuests from './CosmicQuests.jsx';
 import CosmicTimeline from './CosmicTimeline.jsx';
 import ReadingCollections from './ReadingCollections.jsx';
 import SpaceHub from './SpaceHub.jsx';
+import TarotLibrary from './TarotLibrary.jsx';
+import ProfileSettings from './ProfileSettings.jsx';
 import './space-hub.css';
 import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
@@ -753,6 +755,32 @@ function App() {
     } catch (error) { setProfileError(error.message || 'Не удалось сохранить профиль. Попробуй ещё раз.'); }
     finally { setProfileSaving(false); }
   };
+  const cancelMysticPlus = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') throw new Error('Открой LUNORA через Telegram, чтобы управлять подпиской.');
+    const response = await fetch(API_BASE + '/api/subscription/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: telegramInitData }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.subscription) throw new Error(data.error || 'Не удалось отключить автопродление.');
+    setSubscription(data.subscription);
+    return data.subscription;
+  };
+  const saveProfileSettings = async (name, birthDate) => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') throw new Error('Открой LUNORA через Telegram, чтобы сохранить профиль.');
+    const response = await fetch(`${API_BASE}/api/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: telegramInitData, name, birthDate }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.profile?.completed) throw new Error(data.error || 'Не удалось сохранить профиль.');
+    setUserProfile(data.profile);
+    setProfileName(data.profile.name);
+    setProfileBirthDate(data.profile.birthDate);
+    return data.profile;
+  };
   const positions = spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1));
 
   if (!splashFinished) return <SplashScreen />;
@@ -780,6 +808,9 @@ function App() {
     {page === 'quests' && <CosmicQuests onBack={()=>setPage('home')} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onMood={()=>{setPage('home');window.setTimeout(()=>{const target=document.querySelector('.today-mood-card');target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);}} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
     {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}} historyItems={historyItems} profile={userProfile}/>}
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
+    {page === 'library' && <TarotLibrary deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
+    {page === 'settings' && <ProfileSettings profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
+
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 
@@ -980,10 +1011,10 @@ function App() {
 
     {page !== 'admin' && <><nav className="bottom-nav" aria-label="Основная навигация">
       <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>Сегодня</span></button>
-      <button className={['tarot','spreads','question','draw','result','history','collections','journal'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
+      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
       <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
       <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
-      <button className={['more','offers','referral','wheel','moon'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+      <button className={['more','offers','referral','wheel','moon','settings'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
   </div>;

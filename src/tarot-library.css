@@ -1,0 +1,42 @@
+.tarot-library-page{padding-bottom:30px}
+.tarot-library-heading{padding:10px 0 15px}
+.tarot-library-heading h2{margin:8px 0}
+.tarot-library-heading .intro{margin-top:7px;max-width:480px}
+.tarot-library-search{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid rgba(166,190,181,.2);border-radius:14px;background:rgba(7,15,18,.5);color:#cdb482}
+.tarot-library-search input{flex:1;min-width:0;height:44px;padding:0;border:0!important;outline:0!important;background:transparent!important;color:#f2eee5;font-size:12px}
+.tarot-library-search input:focus{box-shadow:none}
+.tarot-library-search button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:9px;background:rgba(216,183,124,.1);color:#d8bd8c}
+.tarot-library-filter-label{display:flex;align-items:center;gap:6px;margin:17px 0 8px;color:#91a69c;font-size:8px;font-weight:800;letter-spacing:1.6px}
+.tarot-library-filters{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none}
+.tarot-library-filters::-webkit-scrollbar{display:none}
+.tarot-library-filters button{flex:none;min-height:36px;padding:0 12px;border:1px solid rgba(166,190,181,.17);border-radius:99px;background:rgba(255,255,255,.025);color:#aab9b1;font-size:10px;font-weight:600;white-space:nowrap}
+.tarot-library-filters button.active{border-color:rgba(216,183,124,.55);background:rgba(216,183,124,.12);color:#f0d7a3}
+.tarot-library-result-count{margin:8px 1px 11px;color:#80948b;font-size:9px}
+.tarot-library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tarot-library-card{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:6px;padding:7px;border:1px solid rgba(166,190,181,.14);border-radius:13px;background:linear-gradient(145deg,rgba(27,44,46,.78),rgba(15,26,30,.96));color:#eee;text-align:left}
+.tarot-library-card:active{border-color:rgba(216,183,124,.5);transform:scale(.985)}
+.tarot-library-card-art{position:relative;display:grid;place-items:center;overflow:hidden;aspect-ratio:2/3;border-radius:8px;background:radial-gradient(ellipse at 50% 30%,rgba(216,183,124,.16),rgba(12,21,25,.95) 75%)}
+.tarot-library-card-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tarot-card-placeholder{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;width:100%;height:100%;padding:10px;color:#cbb587;text-align:center}
+.tarot-library-card-art .tarot-card-placeholder{position:absolute;inset:0}
+.tarot-library-card>b{overflow:hidden;color:#f1eee5;font:600 12px/1.2 var(--font-display);text-overflow:ellipsis;white-space:nowrap}
+.tarot-library-card>small{overflow:hidden;color:#9eafa7;font-size:8px;text-overflow:ellipsis;white-space:nowrap}
+.tarot-card-detail{display:grid;grid-template-columns:minmax(105px,.72fr) minmax(0,1.3fr);gap:15px;align-items:start;margin-top:12px;padding:13px;border:1px solid rgba(216,183,124,.22);border-radius:18px;background:linear-gradient(145deg,rgba(27,44,46,.88),rgba(12,21,25,.98))}
+.tarot-card-detail-art{position:relative;overflow:hidden;aspect-ratio:2/3;border-radius:10px;background:radial-gradient(ellipse at 50% 30%,rgba(216,183,124,.16),rgba(12,21,25,.95) 75%)}
+.tarot-card-detail-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tarot-card-detail-art .tarot-card-placeholder{position:absolute;inset:0}
+.tarot-card-category{color:#c7a975;font-size:8px;font-weight:800;letter-spacing:1.1px;line-height:1.4}
+.tarot-card-detail-copy h3{margin:7px 0 2px;color:#f2eee5;font:500 clamp(19px,5vw,25px)/1.12 var(--font-display)}
+.tarot-card-english{margin:0 0 13px;color:#84978e;font-size:8px;letter-spacing:1px}
+.tarot-card-meaning b{color:#e4d1aa;font-size:10px}
+.tarot-card-meaning p,.tarot-card-reflection p{margin:5px 0 0;color:#b4c1ba;font-size:10px;line-height:1.65}
+.tarot-card-reflection{margin-top:13px;padding:10px;border:1px solid rgba(216,183,124,.15);border-radius:11px;background:rgba(216,183,124,.045)}
+.tarot-card-reflection>span{color:#c7a975;font-size:7px;font-weight:800;letter-spacing:1.2px}
+.tarot-card-theme{display:flex;align-items:center;gap:7px;margin-top:12px;color:#d8bd8c;font-size:9px}
+.tarot-library-note{display:block;margin-top:13px;color:#788b82;font-size:8px;line-height:1.5}
+.tarot-library-empty{display:flex;align-items:center;flex-direction:column;gap:9px;padding:34px 18px;border:1px dashed rgba(166,190,181,.2);border-radius:17px;color:#aab9b1;text-align:center}
+.tarot-library-empty>b{color:#f1eee5;font:500 19px var(--font-display)}
+.tarot-library-empty>span{font-size:10px;line-height:1.5}
+.tarot-library-empty button{min-height:38px;margin-top:5px;padding:0 14px;border:1px solid rgba(216,183,124,.3);border-radius:10px;background:rgba(216,183,124,.08);color:#e0c18c;font-size:10px}
+@media(min-width:520px){.tarot-library-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.tarot-card-detail{grid-template-columns:minmax(150px,.72fr) minmax(0,1.3fr);gap:20px;padding:18px}}
+@media(max-width:360px){.tarot-library-grid{gap:7px}.tarot-library-card{padding:5px}.tarot-library-card>b{font-size:10px}.tarot-card-detail{grid-template-columns:104px minmax(0,1fr);gap:10px;padding:10px}.tarot-card-detail-copy h3{font-size:18px}}

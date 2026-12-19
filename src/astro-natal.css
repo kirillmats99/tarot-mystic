@@ -173,3 +173,33 @@
   .astro-compat-names { gap:5px; }
   .astro-compat-names>div { padding:8px; }
 }
+
+
+.astro-chart-storage {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  margin:12px 0 18px;
+  padding:15px;
+  border:1px solid rgba(201,178,142,.24);
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(201,178,142,.08),rgba(255,255,255,.025));
+}
+.astro-chart-storage>div:first-child>b { color:#f0e5d7; font-size:13px; }
+.astro-chart-storage p { margin:6px 0 0; color:#b9aaa9; font-size:11px; line-height:1.65; }
+.astro-chart-storage small { color:#b9aaa9; font-size:10px; }
+.astro-chart-storage-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.astro-chart-storage-actions>button,.astro-chart-delete-confirm button {
+  min-height:38px; padding:0 13px; border:1px solid rgba(201,178,142,.42);
+  border-radius:9px; background:rgba(201,178,142,.13); color:#f0dfc5;
+  font:600 11px 'Onest',sans-serif;
+}
+.astro-chart-storage-actions>button.secondary,.astro-chart-delete-confirm button.secondary {
+  background:transparent; border-color:rgba(255,255,255,.16); color:#c8b9bd;
+}
+.astro-chart-delete-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; }
+.astro-chart-delete-confirm span { flex-basis:100%; color:#e7d9d5; font-size:11px; }
+.astro-chart-storage-actions button.danger,.astro-chart-delete-confirm button.danger {
+  border-color:rgba(190,92,102,.45); background:rgba(190,92,102,.12); color:#efb9bd;
+}
+.astro-chart-storage button:disabled { opacity:.55; cursor:not-allowed; }

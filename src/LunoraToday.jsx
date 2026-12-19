@@ -74,7 +74,7 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
    <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>
    <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
-   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? 'Вернуться к карте дня' : 'Открыть карту дня бесплатно'}</span><ChevronRight size={17}/></button>
+   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? 'Открыть историю раскладов' : 'Открыть карту дня бесплатно'}</span><ChevronRight size={17}/></button>
   </article>
   <div className="today-compact-grid">
    <button className="today-compact-card" type="button" onClick={onMoonCalendar}>

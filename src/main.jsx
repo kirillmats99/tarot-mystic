@@ -755,6 +755,18 @@ function App() {
     } catch (error) { setProfileError(error.message || 'Не удалось сохранить профиль. Попробуй ещё раз.'); }
     finally { setProfileSaving(false); }
   };
+  const cancelMysticPlus = async () => {
+    if (!telegramInitData || telegramAuthStatus !== 'authenticated') throw new Error('Открой LUNORA через Telegram, чтобы управлять подпиской.');
+    const response = await fetch(API_BASE + '/api/subscription/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: telegramInitData }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !data.subscription) throw new Error(data.error || 'Не удалось отключить автопродление.');
+    setSubscription(data.subscription);
+    return data.subscription;
+  };
   const saveProfileSettings = async (name, birthDate) => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') throw new Error('Открой LUNORA через Telegram, чтобы сохранить профиль.');
     const response = await fetch(`${API_BASE}/api/profile`, {
@@ -797,7 +809,7 @@ function App() {
     {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}} historyItems={historyItems} profile={userProfile}/>}
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
     {page === 'library' && <TarotLibrary deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
-    {page === 'settings' && <ProfileSettings profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onBack={()=>setPage('more')}/>}
+    {page === 'settings' && <ProfileSettings profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 

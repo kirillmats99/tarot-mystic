@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { filterTarotCards, getTarotCardMeta } from '../src/tarotLibrary.js';
 
 const majors = ['Шут','Маг','Верховная Жрица','Императрица','Император','Иерофант','Влюблённые','Колесница','Сила','Отшельник','Колесо Фортуны','Справедливость','Повешенный','Смерть','Умеренность','Дьявол','Башня','Звезда','Луна','Солнце','Суд','Мир'];
-const ranks = ['Туз','Двойка','Тройка','Четвёрка','Пятёрка','Шестёрка','Семёрка','Восьмёрка','Девятка','Десятка','Паж','Рыцарь','Королева','Король'];
-const suits = ['Кубков','Пентаклей','Мечей','Жезлов'];
+const ranks = [['Туз','ACE'],['Двойка','TWO'],['Тройка','THREE'],['Четвёрка','FOUR'],['Пятёрка','FIVE'],['Шестёрка','SIX'],['Семёрка','SEVEN'],['Восьмёрка','EIGHT'],['Девятка','NINE'],['Десятка','TEN'],['Паж','PAGE'],['Рыцарь','KNIGHT'],['Королева','QUEEN'],['Король','KING']];
+const suits = [['Кубков','CUPS'],['Пентаклей','PENTACLES'],['Мечей','SWORDS'],['Жезлов','WANDS']];
 const deck = [
   ...majors.map((name) => [name, name.toUpperCase(), '']),
-  ...suits.flatMap((suit) => ranks.map((rank) => [rank + ' ' + suit, rank.toUpperCase() + ' OF ' + suit.toUpperCase(), '', suit + '.jpg'])),
+  ...suits.flatMap(([suit, englishSuit]) => ranks.map(([rank, englishRank]) => [rank + ' ' + suit, englishRank + ' OF ' + englishSuit, '', suit + '.jpg'])),
 ];
 const entries = deck.map((card, index) => getTarotCardMeta(card, index, { 'Шут': '00_Fool.jpg' }));
 
@@ -27,13 +27,13 @@ test('major and minor arcana are classified correctly', () => {
 
 test('filters return one complete suit or the major arcana', () => {
   assert.equal(filterTarotCards(entries, '', 'major').length, 22);
-  for (const suit of suits) assert.equal(filterTarotCards(entries, '', suit).length, 14);
+  for (const [suit] of suits) assert.equal(filterTarotCards(entries, '', suit).length, 14);
   assert.equal(filterTarotCards(entries).length, 78);
 });
 
 test('search matches Russian and English names without changing card order', () => {
   assert.deepEqual(filterTarotCards(entries, 'шут').map((card) => card.name), ['Шут']);
-  assert.deepEqual(filterTarotCards(entries, 'KING OF ЖЕЗЛОВ').map((card) => card.name), ['Король Жезлов']);
+  assert.deepEqual(filterTarotCards(entries, 'KING OF WANDS').map((card) => card.name), ['Король Жезлов']);
   assert.equal(filterTarotCards(entries, 'no-such-card').length, 0);
 });
 

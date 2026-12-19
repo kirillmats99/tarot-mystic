@@ -8,7 +8,8 @@ const validIsoDate = (value) => {
     && date.getTime() <= Date.now();
 };
 
-const finite = (value, min, max) => Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
+const finite = (value, min, max) => value !== null && value !== '' && typeof value !== 'boolean'
+  && Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
 
 function normalizePlanet(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

@@ -41,3 +41,17 @@
 .profile-settings-privacy li::marker{color:#c7a975}
 .profile-settings-privacy>p{margin:13px 0 0;padding-top:11px;border-top:1px solid rgba(166,190,181,.1);color:#81948b;font-size:9px;line-height:1.6}
 @media(max-width:360px){.profile-settings-form,.profile-settings-panel,.profile-settings-privacy{padding:13px}.profile-settings-section-title b{font-size:15px}}
+
+.profile-settings-cancel{margin-top:12px;padding-top:12px;border-top:1px solid rgba(166,190,181,.1)}
+.profile-settings-cancel>p{margin:0 0 9px;color:#9eafa7;font-size:9px;line-height:1.55}
+.profile-settings-cancel>button{min-height:38px;padding:0 12px;border:1px solid rgba(216,183,124,.28);border-radius:10px;background:rgba(216,183,124,.07);color:#e2c58d;font-size:10px;font-weight:700}
+.profile-settings-cancel-confirm{padding:10px;border:1px solid rgba(216,183,124,.24);border-radius:11px;background:rgba(216,183,124,.045)}
+.profile-settings-cancel-confirm>b{color:#e8dfcc;font-size:10px}
+.profile-settings-cancel-confirm>div{display:flex;gap:8px;margin-top:10px}
+.profile-settings-cancel-confirm button{flex:1;min-height:38px;padding:0 9px;border:1px solid rgba(166,190,181,.2);border-radius:9px;background:rgba(255,255,255,.035);color:#b9c8c0;font-size:10px}
+.profile-settings-cancel-confirm button.danger{border-color:rgba(201,128,112,.35);background:rgba(201,128,112,.1);color:#e8b3a5}
+.profile-settings-cancel-confirm button:disabled{opacity:.55}
+.profile-settings-cancel-confirm>small{display:block;margin-top:8px;color:#f0a8a8;font-size:9px;line-height:1.5}
+.profile-settings-cancelled{display:grid;gap:6px;margin-top:12px;padding:11px;border:1px solid rgba(129,185,148,.22);border-radius:11px;background:rgba(129,185,148,.055)}
+.profile-settings-cancelled>b{display:flex;align-items:center;gap:6px;color:#a8d1b4;font-size:10px}
+.profile-settings-cancelled>span{color:#9eafa7;font-size:9px;line-height:1.5}

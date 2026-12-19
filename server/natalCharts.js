@@ -53,7 +53,8 @@ export function normalizeNatalChart(value) {
     || !Array.isArray(value.aspects) || value.aspects.length > 100) {
     throw new Error('Данные натальной карты заполнены некорректно.');
   }
-  if (value.birthTime != null && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.birthTime)) {
+  if ((value.timeUnknown && value.birthTime != null)
+    || (!value.timeUnknown && (typeof value.birthTime !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.birthTime)))) {
     throw new Error('Проверь время рождения.');
   }
   const planets = value.planets.map(normalizePlanet);

@@ -28,6 +28,7 @@ import { searchBirthPlaces } from './astro.js';
 import { normalizePeopleProfiles } from './people.js';
 import { createRateLimiter } from './rateLimit.js';
 import { buildPersonalReminder } from './reminders.js';
+import { normalizeNatalChart } from './natalCharts.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
@@ -37,7 +38,7 @@ const STORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const STORY_IMAGE_TTL_MS = 15 * 60 * 1000;
 const STORY_IMAGE_MAX_ENTRIES = 200;
 const storyImages = new Map();
-const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }) };
+const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -177,7 +178,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Telegram-Init-Data');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   }
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -687,6 +688,62 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Astro compatibility access check failed:', error.message);
       return send(res, 503, { error: 'Compatibility access is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/astro/natal-chart') {
+    try {
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.natalCharts, user.id, 'Слишком много запросов. Попробуй позже.')) return;
+      const result = await pool.query(
+        'SELECT chart_data, updated_at FROM natal_charts WHERE telegram_user_id = $1 LIMIT 1',
+        [String(user.id)],
+      );
+      const row = result.rows[0];
+      return send(res, 200, { ok: true, chart: row?.chart_data || null, updatedAt: row?.updated_at || null });
+    } catch (error) {
+      console.error('Natal chart load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить сохранённую натальную карту.' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/astro/natal-chart') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.natalCharts, user.id, 'Слишком много запросов. Попробуй позже.')) return;
+      let chart;
+      try { chart = normalizeNatalChart(body.chart); }
+      catch (error) { return send(res, 400, { error: error.message || 'Проверь данные натальной карты.' }); }
+      const result = await pool.query(
+        `INSERT INTO natal_charts (telegram_user_id, chart_data, updated_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (telegram_user_id) DO UPDATE SET chart_data = EXCLUDED.chart_data, updated_at = NOW()
+         RETURNING updated_at`,
+        [String(user.id), JSON.stringify(chart)],
+      );
+      return send(res, 200, { ok: true, chart, updatedAt: result.rows[0]?.updated_at || null });
+    } catch (error) {
+      console.error('Natal chart save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить натальную карту. Попробуй ещё раз.' });
+    }
+  }
+
+  if (req.method === 'DELETE' && url.pathname === '/api/astro/natal-chart') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.natalCharts, user.id, 'Слишком много запросов. Попробуй позже.')) return;
+      await pool.query('DELETE FROM natal_charts WHERE telegram_user_id = $1', [String(user.id)]);
+      return send(res, 200, { ok: true, deleted: true });
+    } catch (error) {
+      console.error('Natal chart delete failed:', error.message);
+      return send(res, 503, { error: 'Не удалось удалить сохранённую натальную карту.' });
     }
   }
 

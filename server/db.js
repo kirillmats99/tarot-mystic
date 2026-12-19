@@ -52,6 +52,12 @@ export async function initializeDatabase() {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS next_reminder_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS users_due_reminders_idx ON users (next_reminder_at) WHERE reminder_enabled = TRUE;
 
+    CREATE TABLE IF NOT EXISTS natal_charts (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+      chart_data JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS readings (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

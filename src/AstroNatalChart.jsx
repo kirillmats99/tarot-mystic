@@ -191,11 +191,52 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState('');
   const [chart, setChart] = useState(null);
+  const [chartSaved, setChartSaved] = useState(false);
+  const [hasSavedChart, setHasSavedChart] = useState(false);
+  const [chartStorageLoading, setChartStorageLoading] = useState(true);
+  const [chartSaving, setChartSaving] = useState(false);
+  const [chartDeleting, setChartDeleting] = useState(false);
+  const [chartStorageError, setChartStorageError] = useState('');
+  const [confirmDeleteChart, setConfirmDeleteChart] = useState(false);
   const [reportUnlocked, setReportUnlocked] = useState(Boolean(adminAllowed));
   const [reportAccessLoading, setReportAccessLoading] = useState(true);
   const [transits, setTransits] = useState(null);
   const [transitsLoading, setTransitsLoading] = useState(false);
   const [transitsError, setTransitsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!initData) {
+      setChartStorageLoading(false);
+      return () => { active = false; };
+    }
+    setChartStorageLoading(true);
+    fetch(API_BASE + '/api/astro/natal-chart', { headers: { 'X-Telegram-Init-Data': initData } })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить сохранённую карту.');
+        if (!active || !data.chart) return;
+        setChart(data.chart);
+        setBirthDate(data.chart.birthDate || '');
+        setBirthTime(data.chart.birthTime || '');
+        setTimeUnknown(Boolean(data.chart.timeUnknown));
+        setPlaceQuery(data.chart.city || '');
+        setLocation({
+          name: data.chart.city || '',
+          displayName: data.chart.city || '',
+          latitude: data.chart.latitude,
+          longitude: data.chart.longitude,
+        });
+        setChartSaved(true);
+        setHasSavedChart(true);
+      })
+      .catch((loadError) => {
+        console.warn('LUNORA natal chart load:', loadError.message);
+        if (active) setChartStorageError(loadError.message || 'Не удалось загрузить сохранённую карту.');
+      })
+      .finally(() => { if (active) setChartStorageLoading(false); });
+    return () => { active = false; };
+  }, [initData]);
 
   useEffect(() => {
     let active = true;
@@ -345,6 +386,8 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         birthDate, birthTime: timeUnknown ? null : birthTime,
         timeUnknown, highLatitude, latitude: location.latitude, longitude: location.longitude,
       });
+      setChartSaved(false);
+      setChartStorageError('');
       setReportUnlocked(false);
       setTransits(null);
       setTransitsError('');
@@ -353,6 +396,54 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       setError(calculationError.message || 'Не удалось рассчитать натальную карту.');
     } finally {
       setCalculating(false);
+    }
+  };
+
+  const saveNatalChart = async () => {
+    if (!chart || !initData || chartSaving) return;
+    setChartSaving(true);
+    setChartStorageError('');
+    try {
+      const response = await fetch(API_BASE + '/api/astro/natal-chart', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData, chart }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось сохранить натальную карту.');
+      setChart(data.chart);
+      setChartSaved(true);
+      setHasSavedChart(true);
+      setConfirmDeleteChart(false);
+    } catch (saveError) {
+      setChartStorageError(saveError.message || 'Не удалось сохранить натальную карту.');
+    } finally {
+      setChartSaving(false);
+    }
+  };
+
+  const deleteNatalChart = async () => {
+    if (!initData || chartDeleting) return;
+    setChartDeleting(true);
+    setChartStorageError('');
+    try {
+      const response = await fetch(API_BASE + '/api/astro/natal-chart', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось удалить сохранённую карту.');
+      setChart(null);
+      setChartSaved(false);
+      setHasSavedChart(false);
+      setConfirmDeleteChart(false);
+      setTransits(null);
+      setTransitsError('');
+    } catch (deleteError) {
+      setChartStorageError(deleteError.message || 'Не удалось удалить сохранённую карту.');
+    } finally {
+      setChartDeleting(false);
     }
   };
 
@@ -417,10 +508,12 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         </div>}
         {location && <div className="astro-location-selected"><MapPin size={15}/><span>Выбран город: {location.displayName}</span></div>}
         {error && <p className="astro-form-error">{error}</p>}
-        <button type="button" className="astro-calculate-button" onClick={calculateChart} disabled={calculating || searching || !location}>
+        {chartStorageLoading && <p className="astro-privacy-note">Проверяем, есть ли сохранённая карта…</p>}
+        {chartStorageError && <p className="astro-form-error" role="alert">{chartStorageError}</p>}
+        <button type="button" className="astro-calculate-button" onClick={calculateChart} disabled={chartStorageLoading || calculating || searching || !location}>
           <Sparkles size={16}/>{calculating ? 'Рассчитываем карту…' : 'Рассчитать натальную карту'}
         </button>
-        <p className="astro-privacy-note"><Clock3 size={13}/> Данные рождения не сохраняются в LUNORA. Для поиска города отправляется только его название.</p>
+        <p className="astro-privacy-note"><Clock3 size={13}/> Данные рождения сохраняются только если ты отдельно нажмёшь «Сохранить карту». Для поиска города отправляется только его название.</p>
       </section>
       <p className="astro-source">Поиск городов: OpenStreetMap contributors. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Условия и атрибуция</a>.</p>
     </> : <>
@@ -432,6 +525,28 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
           <div><small>Асцендент</small><b>{chart.ascendant.sign}</b><em>{chart.ascendant.degree}</em></div>
           <div><small>Середина неба</small><b>{chart.midheaven.sign}</b><em>{chart.midheaven.degree}</em></div>
         </div>}
+      </section>
+      <section className="astro-chart-storage" aria-live="polite">
+        <div>
+          <b>{chartSaved ? 'Карта сохранена в аккаунте' : 'Сохранить натальную карту?'}</b>
+          <p>{chartSaved
+            ? 'Карта доступна при следующем открытии LUNORA на любом устройстве с твоим Telegram-аккаунтом.'
+            : 'По умолчанию данные рождения не сохраняются. Сохрани карту отдельно, чтобы вернуться к ней позже.'}</p>
+        </div>
+        <div className="astro-chart-storage-actions">
+          {!chartSaved && <button type="button" onClick={saveNatalChart} disabled={chartSaving || !initData}>
+            {chartSaving ? 'Сохраняем…' : 'Сохранить карту'}
+          </button>}
+          {hasSavedChart && !confirmDeleteChart && <button type="button" className="secondary" onClick={() => setConfirmDeleteChart(true)}>Удалить сохранённую</button>}
+          {hasSavedChart && confirmDeleteChart && <div className="astro-chart-delete-confirm">
+            <span>Удалить сохранённую карту из аккаунта?</span>
+            <button type="button" className="secondary" disabled={chartDeleting} onClick={() => setConfirmDeleteChart(false)}>Отмена</button>
+            <button type="button" className="danger" disabled={chartDeleting} onClick={deleteNatalChart}>{chartDeleting ? 'Удаляем…' : 'Да, удалить'}</button>
+          </div>}
+        </div>
+        {chartStorageLoading && <small>Проверяем сохранённую карту…</small>}
+        {chartStorageError && <p className="astro-form-error" role="alert">{chartStorageError}</p>}
+        {!initData && <small>Сохранение доступно при открытии Mini App через Telegram.</small>}
       </section>
       {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты рассчитаны для условного местного полудня; Луна и планеты рядом с границей знака могут иметь другое положение. Асцендент и дома не отображаются.</div>}
       {chart.highLatitude && <div className="astro-result-warning">Широта места рождения выше 60°. Система Плацидуса в таких широтах может давать нестабильные дома, поэтому дома не показываются.</div>}

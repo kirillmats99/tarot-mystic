@@ -773,7 +773,7 @@ function App() {
       <LunoraToday showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
     {page === 'tarot' && <SpaceHub kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
-    {page === 'world' && <SpaceHub kind="world" onNavigate={setPage} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}
+    {page === 'world' && <SpaceHub kind="world" onNavigate={(target)=>{if(target==='mood'){setPage('home');window.setTimeout(()=>document.querySelector('.today-mood-card')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'}),120);return;}setPage(target);}} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}
     {page === 'more' && <SpaceHub kind="more" onNavigate={(target)=>{if(target==='wheel'){setWheelResult(null);refreshWheel();}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} adminAllowed={adminAllowed}/>}
     {page === 'moon' && <MoonCalendar onBack={()=>setPage('home')}/>}
     {page === 'people' && <MyPeople onBack={()=>setPage('home')} initData={telegramInitData}/> }
@@ -982,7 +982,7 @@ function App() {
       <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>Сегодня</span></button>
       <button className={['tarot','spreads','question','draw','result','history','collections','journal'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
       <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
-      <button className={['world','people','timeline','quests','streak'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
+      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
       <button className={['more','offers','referral','wheel','moon'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}

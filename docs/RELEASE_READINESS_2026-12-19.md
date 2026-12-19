@@ -26,6 +26,6 @@ Date: 19 December 2026
 
 ## Still required before public launch
 A green CI run proves syntax checks, unit tests, and frontend production compilation; it does not prove live Telegram payment/webhook behavior, production database migration execution, cross-device sync in the deployed Mini App, Telegram Story delivery, or Android/iOS rendering. Those need the final deployed smoke-test pass.
-- MYSTIC PLUS cancellation and refund UX remains an operational follow-up.
+- MYSTIC PLUS auto-renewal cancellation is implemented in this release; refund handling and the customer-facing refund policy still require a documented operational process.
 - Story PNG URLs remain process-memory-backed and can be invalidated by an API restart before their TTL expires.
 - The natal chart form/result is still session-scoped; the paid entitlement itself is persistent.

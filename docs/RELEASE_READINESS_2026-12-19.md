@@ -15,6 +15,15 @@ Date: 19 December 2026
 - If synchronization is unavailable, edits remain in local storage and the UI indicates that the cloud copy is not current.
 - Rate limits are process-local and reset when the API process restarts or is redeployed. They are abuse-friction controls, not a distributed quota system.
 
+## Launch-quality UX and product improvements
+- Searchable Tarot encyclopedia covering the 22 Major and 56 Minor Arcana, with suit/arcana filters, concise card meaning and a reflection prompt.
+- Profile/settings screen for editing the account display name and birth date, managing reminder time and enablement, and viewing current credits and MYSTIC PLUS status.
+- MYSTIC PLUS auto-renewal can now be cancelled from the Mini App. The backend calls Telegram Bot API editUserStarSubscription using the original subscription charge identifier, records the auto-renewal state, and keeps access available until the already-paid expiry date.
+- Additive database fields: subscriptions.auto_renew and subscriptions.auto_renew_disabled_at.
+- Rate-limited authenticated cancellation endpoint: POST /api/subscription/cancel.
+- Unit tests cover Tarot library metadata/search/filtering and active/expired/cancelled subscription states.
+- Competitor review and remaining product priorities: docs/COMPETITIVE_PRODUCT_AUDIT_2026-12-19.md.
+
 ## Still required before public launch
 A green CI run proves syntax checks, unit tests, and frontend production compilation; it does not prove live Telegram payment/webhook behavior, production database migration execution, cross-device sync in the deployed Mini App, Telegram Story delivery, or Android/iOS rendering. Those need the final deployed smoke-test pass.
 - MYSTIC PLUS cancellation and refund UX remains an operational follow-up.

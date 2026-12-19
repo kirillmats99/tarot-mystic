@@ -19,6 +19,18 @@ export async function initializeDatabase() {
   if (!pool) return false;
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS story_media (
+      id UUID PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL,
+      image BYTEA NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS story_media_expiry_idx
+      ON story_media (expires_at);
+    CREATE INDEX IF NOT EXISTS story_media_created_idx
+      ON story_media (created_at DESC);
+
     CREATE TABLE IF NOT EXISTS users (
       telegram_id BIGINT PRIMARY KEY,
       first_name TEXT NOT NULL DEFAULT '',

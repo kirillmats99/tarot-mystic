@@ -124,6 +124,8 @@ export async function initializeDatabase() {
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_daily_credit_date DATE;
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS last_payment_at TIMESTAMPTZ;
     ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS auto_renew BOOLEAN NOT NULL DEFAULT TRUE;
+    ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS auto_renew_disabled_at TIMESTAMPTZ;
     CREATE TABLE IF NOT EXISTS subscription_payments (
       id BIGSERIAL PRIMARY KEY,
       subscription_id BIGINT NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,

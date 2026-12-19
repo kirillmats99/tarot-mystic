@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from './db.js';
 import { awardReferralReward } from './referrals.js';
+import { buildSubscriptionStatus } from './subscriptionStatus.js';
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const PRODUCTS = {
@@ -305,27 +306,42 @@ export async function getCreditBalance(userId) {
 
 export async function getSubscriptionStatus(userId) {
   const result = await pool.query(
-    `SELECT status, starts_at, expires_at, last_daily_credit_date, telegram_payment_charge_id
+    `SELECT status, starts_at, expires_at, last_daily_credit_date,
+            telegram_payment_charge_id, auto_renew, auto_renew_disabled_at
+     FROM subscriptions
+     WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+     ORDER BY created_at DESC LIMIT 1`,
+    [String(userId)],
+  );
+  return buildSubscriptionStatus(result.rows[0], new Date());
+}
+
+export async function cancelMysticPlusAutoRenewal(userId) {
+  const result = await pool.query(
+    `SELECT id, status, expires_at, telegram_payment_charge_id, auto_renew
      FROM subscriptions
      WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
      ORDER BY created_at DESC LIMIT 1`,
     [String(userId)],
   );
   const row = result.rows[0];
-  const active = Boolean(row && row.status === 'active' && new Date(row.expires_at) > new Date());
-  const dailyAvailable = Boolean(active && (
-    !row.last_daily_credit_date ||
-    new Date(row.last_daily_credit_date).toISOString().slice(0, 10) <
-      new Date().toISOString().slice(0, 10)
-  ));
-  return row ? {
-    active,
-    status: active ? 'active' : 'expired',
-    expiresAt: row.expires_at,
-    dailyAvailable,
-    dailyAllowance: 1,
-    autoRenew: active,
-  } : { active: false, status: 'inactive', expiresAt: null, dailyAvailable: false, dailyAllowance: 1, autoRenew: false };
+  const currentStatus = await getSubscriptionStatus(userId);
+  if (!currentStatus.active) return currentStatus;
+  if (!row?.telegram_payment_charge_id) throw new Error('MYSTIC PLUS subscription charge is unavailable');
+  if (row.auto_renew === false) return currentStatus;
+
+  await telegram('editUserStarSubscription', {
+    user_id: Number(userId),
+    telegram_payment_charge_id: row.telegram_payment_charge_id,
+    is_canceled: true,
+  });
+  await pool.query(
+    `UPDATE subscriptions
+     SET auto_renew = FALSE, auto_renew_disabled_at = NOW(), updated_at = NOW()
+     WHERE id = $1 AND telegram_user_id = $2`,
+    [row.id, String(userId)],
+  );
+  return getSubscriptionStatus(userId);
 }
 
 export async function configureTelegramWebhook() {

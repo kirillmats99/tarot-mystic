@@ -200,13 +200,14 @@ const server = createServer(async (req, res) => {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(73190421)');
         await client.query('DELETE FROM story_media WHERE expires_at <= NOW()');
         await client.query(
           `DELETE FROM story_media
            WHERE id IN (
              SELECT id FROM story_media
-             ORDER BY created_at ASC
-             OFFSET GREATEST((SELECT COUNT(*) FROM story_media) - 199, 0)
+             ORDER BY created_at DESC
+             OFFSET 199
            )`,
         );
         await client.query(

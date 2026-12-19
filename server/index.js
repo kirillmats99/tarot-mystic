@@ -19,6 +19,7 @@ import {
   getCreditBalance,
   getPaymentStatus,
   getSubscriptionStatus,
+  cancelMysticPlusAutoRenewal,
   configureTelegramWebhook,
 } from './payments.js';
 import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
@@ -35,7 +36,7 @@ const STORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const STORY_IMAGE_TTL_MS = 15 * 60 * 1000;
 const STORY_IMAGE_MAX_ENTRIES = 200;
 const storyImages = new Map();
-const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -572,6 +573,21 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Subscription status load failed:', error.message);
       return send(res, 503, { error: 'Subscription status is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/subscription/cancel') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.subscriptions, user.id, 'Слишком много запросов. Подожди минуту.')) return;
+      const subscription = await cancelMysticPlusAutoRenewal(user.id);
+      return send(res, 200, { ok: true, subscription });
+    } catch (error) {
+      console.error('MYSTIC PLUS cancellation failed:', error.message);
+      return send(res, 503, { error: 'Не удалось отключить автопродление. Попробуй ещё раз или обратись в поддержку Telegram.' });
     }
   }
 

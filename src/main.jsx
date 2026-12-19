@@ -13,6 +13,8 @@ import MyPeople from './MyPeople.jsx';
 import CosmicQuests from './CosmicQuests.jsx';
 import CosmicTimeline from './CosmicTimeline.jsx';
 import ReadingCollections from './ReadingCollections.jsx';
+import SpaceHub from './SpaceHub.jsx';
+import './space-hub.css';
 import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
 import './experience-polish.css';
@@ -760,45 +762,19 @@ function App() {
   return <div className="app-shell">
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
-      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · JOURNAL</small></span></button>
+      <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · MY WORLD</small></span></button>
       {telegramAuthStatus === 'error' ? <button className="telegram-session" type="button" onClick={() => setTelegramAuthRetry((value) => value + 1)} title={telegramAuthError || 'Повторить подключение'}>Повторить подключение ↻</button> : <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : 'Открой в Telegram'}</span>}
       {telegramAuthStatus === 'error' && <span className="sr-only" role="alert">{telegramAuthError}</span>}
-      {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}<button className="history-shortcut" onClick={()=>setPage('history')} aria-label="История"><History size={19}/></button>
+      {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}
     </header>
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
       <LunoraToday showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
-      <div className="hero">
-        <div className="moon-art"><div className="moon-ring"></div><Moon className="moon-main-icon" size={100} strokeWidth={0.9}/><i><Star size={19}/></i><em><Sparkles size={17}/></em></div>
-        <p className="eyebrow">ПРОСТРАНСТВО СИМВОЛОВ И ТАЙН</p>
-        <h1>Услышь, что<br/><span>говорят карты</span></h1>
-        <p className="hero-copy">Остановись на мгновение. Сформулируй вопрос. Позволь древним символам подсветить то, что скрыто в глубине.</p>
-        <button className="primary-btn" onClick={()=>setPage('spreads')}><Sparkles size={17}/> Начать расклад <ChevronRight size={17}/></button>
-        <div className="price-note"><Stars size={13}/> Обычный расклад · от 50 Telegram Stars</div>
-        <button className="daily-free-btn" onClick={beginDaily} disabled={dailyUsed}><CalendarDays size={16}/>{dailyUsed ? 'Карта дня уже открыта' : 'Получить карту дня бесплатно'}</button>
-      </div>
-      <section className="home-bottom">
-        <div className="section-heading"><span>ВАШЕ ПРОСТРАНСТВО</span><div className="heading-line"/></div>
-        <div className="quick-grid">
-          <button className="quick-card" onClick={()=>setPage('spreads')}><span className="quick-icon"><Sparkles size={23}/></span><b>Новый расклад</b><small>Открой свой вопрос</small></button>
-          <button className="quick-card astro-quick-card" onClick={()=>setPage('astro')}><span className="quick-icon"><Orbit size={23}/></span><b>LUNORA ASTRO</b><small>Исследуй планеты и космос</small></button>
-          <button className="quick-card moon-calendar-quick-card" onClick={()=>setPage('moon')}><span className="quick-icon"><Moon size={23}/></span><b>Лунный календарь</b><small>Фазы, лунные дни и ритм месяца</small></button>
-          <button className="quick-card my-people-quick-card" onClick={()=>setPage('people')}><span className="quick-icon"><Users size={23}/></span><b>MY PEOPLE</b><small>Сохрани профили близких людей</small></button>
-          <button className="quick-card" onClick={()=>setPage('history')}><span className="quick-icon"><History size={23}/></span><b>Моя история</b><small>{historyItems.length} раскладов сохранено</small></button>
-          <button className="quick-card collection-quick-card" onClick={()=>setPage('collections')}><span className="quick-icon"><Star size={23}/></span><b>Избранное</b><small>{historyItems.filter((item)=>item.isFavorite).length} сохранённых раскладов</small></button>
-          <button className="quick-card cosmic-quests-quick-card" onClick={()=>setPage('quests')}><span className="quick-icon"><Compass size={23}/></span><b>Космические миссии</b><small>Ежедневные ритуалы и достижения</small></button>
-          <button className="quick-card cosmic-timeline-quick-card" onClick={()=>setPage('timeline')}><span className="quick-icon"><Clock3 size={23}/></span><b>Моя космическая история</b><small>Все важные моменты в одной хронологии</small></button>
-          <button className="quick-card" onClick={()=>setPage('referral')}><span className="quick-icon"><Gift size={23}/></span><b>Пригласи друга</b><small>Получай бесплатные расклады</small></button>
-          <button className="quick-card" onClick={()=>setPage('offers')}><span className="quick-icon"><Crown size={23}/></span><b>MYSTIC PLUS</b><small>Пакеты и расширенные расклады</small></button>
-          {spread?.id !== 'daily' && wheelData.rewards.some((reward)=>reward.type==='discount') && <p className="wheel-discount-note">У тебя есть скидка с колеса удачи. Она автоматически применится к счёту на этот расклад.</p>}
-       <button className="quick-card wheel-quick-card" onClick={()=>{setWheelResult(null);refreshWheel();setPage('wheel')}}><span className="quick-icon"><RotateCcw size={23}/></span><b>Колесо удачи</b><small>Ежедневные призы и бонусные попытки</small></button>
-          <button className="quick-card streak-quick-card" onClick={()=>{refreshStreak();setPage('streak')}}><span className="quick-icon"><Flame size={23}/></span><b>Серия посещений</b><small>{streakData.currentStreak} дней подряд · ежедневные награды</small></button>
-          <button className="quick-card streak-daily-claim-card" onClick={claimStreakReward} disabled={streakLoading || streakData.claimedToday || telegramAuthStatus !== 'authenticated'}><span className="quick-icon"><Gift size={23}/></span><b>{streakData.claimedToday ? 'Награда получена' : streakLoading ? 'Получаем награду…' : 'Забрать награду дня'}</b><small>{streakData.claimedToday ? 'Возвращайся завтра за следующей' : '+1 попытка колеса удачи каждый день'}</small></button>
-        </div>
-      </section>
     </main>}
-
+    {page === 'tarot' && <SpaceHub kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
+    {page === 'world' && <SpaceHub kind="world" onNavigate={(target)=>{if(target==='mood'){setPage('home');window.setTimeout(()=>document.querySelector('.today-mood-card')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'}),120);return;}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}
+    {page === 'more' && <SpaceHub kind="more" onNavigate={(target)=>{if(target==='wheel'){setWheelResult(null);refreshWheel();}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} adminAllowed={adminAllowed}/>}
     {page === 'moon' && <MoonCalendar onBack={()=>setPage('home')}/>}
     {page === 'people' && <MyPeople onBack={()=>setPage('home')} initData={telegramInitData}/> }
     {page === 'quests' && <CosmicQuests onBack={()=>setPage('home')} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onMood={()=>{setPage('home');window.setTimeout(()=>{const target=document.querySelector('.today-mood-card');target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);}} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
@@ -1002,7 +978,13 @@ function App() {
 
     </div>
 
-    {page !== 'admin' && <><nav className="bottom-nav"><button className={page==='home'?'active':''} onClick={()=>setPage('home')}><Moon size={18}/><span>Главная</span></button><button className={['spreads','question','draw'].includes(page)?'active':''} onClick={()=>setPage('spreads')}><Stars size={18}/><span>Расклад</span></button><button className={page==='offers'?'active':''} onClick={()=>setPage('offers')}><Crown size={18}/><span>PLUS</span></button><button className={page==='history'?'active':''} onClick={()=>setPage('history')}><History size={18}/><span>История</span></button><button className={page==='referral'?'active':''} onClick={()=>setPage('referral')}><Gift size={18}/><span>Друзья</span></button></nav>
+    {page !== 'admin' && <><nav className="bottom-nav" aria-label="Основная навигация">
+      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>Сегодня</span></button>
+      <button className={['tarot','spreads','question','draw','result','history','collections','journal'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
+      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
+      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
+      <button className={['more','offers','referral','wheel','moon'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+    </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
   </div>;
 }

@@ -66,60 +66,42 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
  useEffect(()=>{saveMoodEntries(moodEntries);},[moodEntries]);
  const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
  const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
- return <section className="today-dashboard">
+ return <section className="today-dashboard today-dashboard-compact">
   <div className="today-heading"><div><span className="eyebrow">ТВОЙ ЛИЧНЫЙ КОСМОС</span><h2>Сегодня в <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
-  <div className="today-grid">
-   <article className="today-card today-card-feature"><div className="today-card-kicker"><Moon size={15}/> ЛУННЫЙ РИТМ</div><div className="today-moon-row"><div className="today-moon-visual"><span style={{'--moon-phase':moon.phase}}/></div><div><h3>{moon.name}</h3><p>{moon.illumination}% освещённости</p></div></div><p className="today-card-copy">{moon.note}</p><div className="today-progress"><span style={{width:(moon.phase*100)+'%'}}/></div><small className="today-disclaimer">Фаза рассчитана приближённо по среднему синодическому месяцу.</small><button className="today-action" onClick={onMoonCalendar}><span>Открыть лунный календарь</span><ChevronRight size={16}/></button></article>
-   <article className="today-card"><div className="today-card-kicker"><Sparkles size={15}/> КАРТА ДНЯ</div><h3>{dailyUsed?'Твоя подсказка уже открыта':'Открой символ дня'}</h3><p className="today-card-copy">{dailyUsed?'Вернись к сегодняшнему раскладу в истории или продолжи исследовать свой путь.':'Одна бесплатная карта, чтобы настроиться на день и взглянуть на ситуацию под новым углом.'}</p><button className="today-action" onClick={onDaily}><span>{dailyUsed?'Открыть историю':'Получить карту бесплатно'}</span><ChevronRight size={16}/></button></article>
-   <article className="today-card"><div className="today-card-kicker"><Sparkles size={15}/> МАЛЕНЬКИЙ ШАГ</div><h3>{horoscope?.title || "Меньше спешки. Больше ясности."}</h3><p className="today-card-copy">{horoscope?.prompt || "Выбери одно важное дело и удели ему внимание без необходимости решить всё сразу."}</p><small className="today-disclaimer">Небольшая идея для размышления — не обязательное предписание.</small></article>
-   <article className="today-card today-horoscope-card"><div className="today-card-kicker"><Sparkles size={15}/> ПЕРСОНАЛЬНЫЙ ГОРОСКОП</div>
-    {horoscope ? <>
-      <div className="personal-horoscope-sign"><span className="personal-horoscope-symbol">{horoscope.symbol}</span><span><b>{profile?.name ? 'Для '+profile.name : 'Твой знак'} · {profile.zodiacSign}</b><small>{horoscope.element} · СОЛНЕЧНЫЙ ЗНАК</small></span></div>
-      <h3>{horoscope.title}</h3><p className="today-card-copy personal-horoscope-focus">{horoscope.focus}</p><p className="today-card-copy">{horoscope.message}</p>
-      <div className="personal-horoscope-details"><div><b>Отношения</b><p>{horoscope.love}</p></div><div><b>Дела и деньги</b><p>{horoscope.work}</p></div><div><b>Внутреннее состояние</b><p>{horoscope.inner}</p></div></div>
-      <div className="personal-horoscope-theme"><b>Тема дня: {horoscope.title}</b><p>{horoscope.prompt}</p></div>
-    </> : <>
-      <h3>Открой свой персональный прогноз</h3><p className="today-card-copy">Укажи дату рождения в профиле LUNORA — мы определим твой знак и подготовим ежедневный гороскоп с отдельными подсказками для отношений, дел и внутреннего состояния.</p>
-    </>}
-    <small className="today-disclaimer">Символический прогноз по солнечному знаку, рассчитанному по дате рождения. Это не персональный транзитный расчёт и не предсказание неизбежных событий.</small>
-   </article>
+  <article className="today-welcome-card">
+   <div className="today-card-kicker"><Sparkles size={15}/> ТВОЙ ДЕНЬ</div>
+   <h3>{horoscope ? horoscope.title : 'Момент для себя'}</h3>
+   <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>
+   <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
+   {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
+   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? 'Открыть историю раскладов' : 'Открыть карту дня бесплатно'}</span><ChevronRight size={17}/></button>
+  </article>
+  <div className="today-compact-grid">
+   <button className="today-compact-card" type="button" onClick={onMoonCalendar}>
+    <span className="today-compact-icon"><Moon size={19}/></span><small>ЛУННЫЙ РИТМ</small><b>{moon.name}</b><span>{moon.illumination}% освещённости</span><i>Календарь Луны <ChevronRight size={14}/></i>
+   </button>
+   <button className="today-compact-card" type="button" onClick={onAstro}>
+    <span className="today-compact-icon"><Orbit size={19}/></span><small>АСТРОЛОГИЯ</small><b>Моя натальная карта</b><span>Планеты и личные символы</span><i>Исследовать <ChevronRight size={14}/></i>
+   </button>
   </div>
-  <article className="today-card today-mood-card">
+  <details className="today-insight-details today-moon-details"><summary>О лунном ритме</summary><p>{moon.note}</p><small>Фаза и освещённость рассчитаны приблизительно по среднему синодическому месяцу.</small></details>
+  <article className="today-card today-mood-card today-mood-compact">
    <div className="today-card-kicker"><Sparkles size={15}/> МОЁ СОСТОЯНИЕ</div>
-   <h3>{todayMood ? "Ты отметил(а) своё состояние" : "Как ты себя чувствуешь сегодня?"}</h3>
-   <p className="today-card-copy">Один короткий чек-ин поможет замечать собственные изменения со временем. Выбери то, что ближе именно сейчас.</p>
+   <div className="today-mood-compact-heading"><h3>{todayMood ? 'Состояние отмечено' : 'Как ты себя чувствуешь?'}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
    <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
     {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
    </div>
-   <div className="today-mood-week" aria-label="Настроение за последние семь дней">
-    {moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}
-   </div>
-   <section className="today-mood-insights" aria-label="Сводка отметок настроения за 30 дней">
-    <div className="today-mood-insights-heading"><b>ТВОИ НАБЛЮДЕНИЯ</b><span>{moodInsights.recordedDays} из 30 дней</span></div>
-    {moodInsights.recordedDays ? <>
-      <p className="today-mood-insights-summary">{moodInsights.dominantMood ? `Чаще всего ты отмечал(а): ${moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()}.` : 'Отметки появятся здесь по мере заполнения дневника.'}</p>
-      <div className="today-mood-distribution">
-       {moodInsights.counts.map((item)=> <div className="today-mood-distribution-row" key={item.id}>
-        <span><i aria-hidden="true">{item.emoji}</i>{item.label}</span>
-        <div className="today-mood-bar" role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={moodInsights.recordedDays} aria-valuenow={item.count}><i style={{width:(item.count/moodInsights.recordedDays*100)+'%'}}/></div>
-        <b>{item.count}</b>
-       </div>)}
-      </div>
-    </> : <p className="today-mood-insights-empty">Здесь появится спокойная сводка твоих отметок за последние 30 дней. Заполняй дневник в своём темпе.</p>}
-   </section>
-   <div className="today-mood-footer"><small>История хранится только на этом устройстве. Можно изменить отметку за сегодня.</small>{onJournal && <button type="button" onClick={onJournal}>Открыть дневник →</button>}</div>
+   <div className="today-mood-footer"><small>Отметка хранится только на этом устройстве.</small><span>{moodInsights.recordedDays} из 30 дней отмечено</span></div>
+   <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>
   </article>
-  <article className="today-card today-reminder-card">
-   <div className="today-card-kicker"><Sparkles size={15}/> РИТУАЛ КАЖДОГО ДНЯ</div>
-   <h3>{reminder.enabled ? 'Твоё напоминание включено' : 'Не пропускай свой момент'}</h3>
-   <p className="today-card-copy">{reminder.enabled ? 'LUNORA будет присылать тебе короткое приглашение вернуться в свой личный космос.' : 'Получай одно бережное сообщение в Telegram каждый день: гороскоп, лунный ритм и карта дня.'}</p>
+  <article className="today-card today-reminder-card today-reminder-compact">
+   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> ЕЖЕДНЕВНЫЙ РИТУАЛ</div><h3>{reminder.enabled ? 'Напоминание включено' : 'Возвращайся в свой космос'}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : 'Одно бережное сообщение в Telegram — гороскоп, лунный ритм и карта дня.'}</p></div>
    <div className="today-reminder-controls">
     <label className="today-reminder-time"><span>Время</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
-    <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить напоминание'}</span><ChevronRight size={16}/></button>
+    <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить'}</span><ChevronRight size={16}/></button>
    </div>
-    {showReminderTest && <button className="today-action today-reminder-test" disabled={reminderTestSending || !onReminderTest} onClick={onReminderTest}><span>{reminderTestSending ? "Отправляем тест…" : "Отправить тестовое сообщение сейчас"}</span><ChevronRight size={16}/></button>}
+   {showReminderTest && <button className="today-action today-reminder-test" disabled={reminderTestSending || !onReminderTest} onClick={onReminderTest}><span>{reminderTestSending ? 'Отправляем тест…' : 'Отправить тестовое сообщение'}</span><ChevronRight size={16}/></button>}
    <small className="today-disclaimer">Время указано по часовому поясу устройства. Можно отключить в любой момент.</small>
   </article>
-  <button className="today-astro-link" onClick={onAstro}><span><Orbit size={19}/></span><span><b>Исследовать свою натальную карту</b><small>Планеты, знаки и личные астрологические символы</small></span><ChevronRight size={18}/></button>
  </section>;
 }

@@ -17,12 +17,15 @@ function parseBirthDate(value) {
   return iso;
 }
 
-export default function ProfileSettings({ profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onBack }) {
+export default function ProfileSettings({ profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack }) {
   const [name, setName] = useState(profile?.name || '');
   const [birthDateText, setBirthDateText] = useState(formatBirthDate(profile?.birthDate));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelSaving, setCancelSaving] = useState(false);
+  const [cancelError, setCancelError] = useState('');
   useEffect(() => {
     setName(profile?.name || '');
     setBirthDateText(formatBirthDate(profile?.birthDate));
@@ -93,6 +96,15 @@ export default function ProfileSettings({ profile, telegramUser, authStatus, cre
       <div className="profile-settings-stat-row"><span>Баланс раскладов</span><b>{creditBalance}</b></div>
       <div className="profile-settings-stat-row"><span>MYSTIC PLUS</span><b>{subscription?.active ? 'Активна' : 'Не подключена'}</b></div>
       {subscription?.active && subscription.expiresAt && <small>Доступ до {new Date(subscription.expiresAt).toLocaleDateString('ru-RU')}</small>}
+      {subscription?.active && subscription.autoRenew && <div className="profile-settings-cancel">
+        <p>Подписка продлевается автоматически. Если отключить продление, доступ останется до конца уже оплаченного периода — новых списаний не будет.</p>
+        {!confirmCancel ? <button type="button" onClick={() => { setConfirmCancel(true); setCancelError(''); }}>Отключить автопродление</button> : <div className="profile-settings-cancel-confirm">
+          <b>Точно отключить автопродление?</b>
+          <div><button type="button" disabled={cancelSaving} onClick={() => setConfirmCancel(false)}>Оставить</button><button type="button" className="danger" disabled={cancelSaving} onClick={async () => { if (!onCancelSubscription || cancelSaving) return; setCancelSaving(true); setCancelError(''); try { await onCancelSubscription(); setConfirmCancel(false); } catch (error) { setCancelError(error.message || 'Не удалось отключить автопродление.'); } finally { setCancelSaving(false); } }}>{cancelSaving ? 'Отключаем…' : 'Да, отключить'}</button></div>
+          {cancelError && <small role="alert">{cancelError}</small>}
+        </div>}
+      </div>}
+      {subscription?.active && subscription.autoRenew === false && <div className="profile-settings-cancelled"><b><CheckCircle2 size={14}/> Автопродление отключено</b><span>Подписка продолжает действовать до {subscription.expiresAt ? new Date(subscription.expiresAt).toLocaleDateString('ru-RU') : 'конца оплаченного периода'}. Новых списаний не будет.</span></div>}
     </section>
 
     <section className="profile-settings-privacy">

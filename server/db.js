@@ -87,6 +87,24 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS readings_user_created_idx
       ON readings (telegram_user_id, created_at DESC);
 
+    CREATE TABLE IF NOT EXISTS tarot_learning_progress (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
+      learned_cards JSONB NOT NULL DEFAULT '[]'::jsonb,
+      quiz_correct INTEGER NOT NULL DEFAULT 0 CHECK (quiz_correct >= 0),
+      quiz_attempts INTEGER NOT NULL DEFAULT 0 CHECK (quiz_attempts >= quiz_correct),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS custom_spreads (
+      id UUID PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      positions JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS custom_spreads_user_created_idx
+      ON custom_spreads (telegram_user_id, created_at DESC);
+
     CREATE TABLE IF NOT EXISTS referral_codes (
       id BIGSERIAL PRIMARY KEY,
       owner_telegram_id BIGINT NOT NULL UNIQUE REFERENCES users(telegram_id) ON DELETE CASCADE,

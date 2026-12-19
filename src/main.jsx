@@ -15,6 +15,7 @@ import CosmicTimeline from './CosmicTimeline.jsx';
 import ReadingCollections from './ReadingCollections.jsx';
 import SpaceHub from './SpaceHub.jsx';
 import TarotLibrary from './TarotLibrary.jsx';
+import TarotAcademy from './TarotAcademy.jsx';
 import ProfileSettings from './ProfileSettings.jsx';
 import './space-hub.css';
 import { shareLunoraStory } from './shareCard.js';
@@ -407,7 +408,7 @@ function App() {
   };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
-    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i })));
+    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i, positionLabel: spread.positions?.[i]?.label || '', positionPrompt: spread.positions?.[i]?.prompt || '' })));
     setRevealed([]);
     setPage('draw');
   };
@@ -781,7 +782,7 @@ function App() {
     setProfileBirthDate(data.profile.birthDate);
     return data.profile;
   };
-  const positions = spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1));
+  const positions = spread?.positions?.map((item) => item.label) || (spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1)));
 
   if (!splashFinished) return <SplashScreen />;
   if (telegramAuthStatus === 'authenticated' && profileLoaded && !userProfile?.completed) {
@@ -809,6 +810,7 @@ function App() {
     {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}} historyItems={historyItems} profile={userProfile}/>}
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
     {page === 'library' && <TarotLibrary deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
+    {page === 'academy' && <TarotAcademy deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('tarot')} onUseCustomSpread={(item)=>{begin(item);}}/>}
     {page === 'settings' && <ProfileSettings profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
@@ -935,7 +937,7 @@ function App() {
       <p className="eyebrow">ТВОЁ ПОСЛАНИЕ</p><h2>Символы <span>раскрыты</span></h2>
       <p className="muted intro">{activeReading.title} · {activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{c.name}</small></>}</div><div className="result-card-copy"><small className="position-label">{c.positionLabel || positions[i] || 'Позиция '+(i+1)}</small><b>{c.name}</b><p className="card-meaning">{getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
       <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div>
         {activeReading.tier >= 99 && <section className="tier-insight-block"><span className="eyebrow">СВЯЗИ И ПОВТОРЯЮЩИЕСЯ ТЕМЫ</span>{getTierInsights(activeReading).patterns.map((item,index)=><p key={index}>{item}</p>)}{getTierInsights(activeReading).connections.length > 0 && <><b>Как карты взаимодействуют</b>{getTierInsights(activeReading).connections.map((item,index)=><p key={index}>{item}</p>)}</>}</section>}
         {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
@@ -1091,6 +1093,7 @@ function getPositionMeaning(card, spreadId, index) {
     choice:['Карта показывает суть вопроса и то, что важно учесть перед выбором.','Этот путь может привести к описанному опыту, если ты выберешь его и будешь действовать соответствующим образом.','Альтернативный вариант показывает другой набор возможностей и сложностей.'],
     cross:['Это центральная тема ситуации — то, что лежит на поверхности.','Это препятствие или фактор, который пересекает твой путь.','Эта карта описывает основу ситуации и её глубинный фон.','Она указывает на недавний опыт, который привёл к нынешнему моменту.','Это то, к чему ситуация может двигаться в ближайшей перспективе.','Карта показывает твоё отношение, ожидания или внутреннее состояние.','Она описывает влияние окружения и обстоятельств вокруг тебя.','Здесь отражаются надежды, опасения и то, чего ты ждёшь от ситуации.','Карта показывает внешнюю динамику или то, что может проявиться дальше.','Это вероятный итог при сохранении нынешнего курса, а не неизбежное предсказание.']
   };
+  if (card.positionPrompt) return card.positionPrompt;
   const line = Array.isArray(context[spreadId]) ? context[spreadId][index] : context[spreadId];
   return line || ('В этой позиции карта помогает рассмотреть ' + (suit ? suitMeaning[suit] : 'главную тему ситуации') + ' с дополнительной стороны.');
 }

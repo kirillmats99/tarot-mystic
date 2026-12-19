@@ -508,7 +508,9 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         </div>}
         {location && <div className="astro-location-selected"><MapPin size={15}/><span>Выбран город: {location.displayName}</span></div>}
         {error && <p className="astro-form-error">{error}</p>}
-        <button type="button" className="astro-calculate-button" onClick={calculateChart} disabled={calculating || searching || !location}>
+        {chartStorageLoading && <p className="astro-privacy-note">Проверяем, есть ли сохранённая карта…</p>}
+        {chartStorageError && <p className="astro-form-error" role="alert">{chartStorageError}</p>}
+        <button type="button" className="astro-calculate-button" onClick={calculateChart} disabled={chartStorageLoading || calculating || searching || !location}>
           <Sparkles size={16}/>{calculating ? 'Рассчитываем карту…' : 'Рассчитать натальную карту'}
         </button>
         <p className="astro-privacy-note"><Clock3 size={13}/> Данные рождения сохраняются только если ты отдельно нажмёшь «Сохранить карту». Для поиска города отправляется только его название.</p>

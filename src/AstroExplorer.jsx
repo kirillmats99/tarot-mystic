@@ -7,13 +7,13 @@ import { getAstroExplorerCopy } from './astroExplorerTranslations.js';
 
 function buildPlanets(copy) { return [
  {id:'mercury',name:copy.planetNames[0],en:'MERCURY',orbit:.16,angle:-78,size:9,color:'#aaa39a',type:copy.types[0],fact:copy.facts[0] || 'Ближайшая к Солнцу планета. У Меркурия почти нет атмосферы, способной удерживать тепло.',day:'58,6 земных суток',year:'88 земных суток'},
- {id:'venus',name:copy.planetNames[1],en:'VENUS',orbit:.25,angle:-22,size:13,color:'#e4c28e',type:'Каменистая планета',fact:copy.facts[1] || 'Плотная атмосфера Венеры создаёт мощный парниковый эффект. Это самая горячая планета системы.',day:'243 земных суток',year:'225 земных суток'},
+ {id:'venus',name:copy.planetNames[1],en:'VENUS',orbit:.25,angle:-22,size:13,color:'#e4c28e',type:copy.types[0],fact:copy.facts[1] || 'Плотная атмосфера Венеры создаёт мощный парниковый эффект. Это самая горячая планета системы.',day:'243 земных суток',year:'225 земных суток'},
  {id:'earth',name:copy.planetNames[2],en:'EARTH',orbit:.34,angle:48,size:14,color:'#5b9fd2',type:'Каменистая планета',fact:copy.facts[2] || 'Единственный известный мир с устойчивой поверхностной жидкой водой и жизнью.',day:'23 ч 56 мин',year:'365,25 суток'},
  {id:'mars',name:copy.planetNames[3],en:'MARS',orbit:.43,angle:145,size:11,color:'#c56e4d',type:'Каменистая планета',fact:copy.facts[3] || 'Красный оттенок Марса связан с оксидами железа в пыли и породах. На планете есть вулканы и древние речные долины.',day:'24 ч 37 мин',year:'687 земных суток'},
  {id:'jupiter',name:copy.planetNames[4],en:'JUPITER',orbit:.57,angle:205,size:25,color:'#d5ad84',type:copy.types[4],fact:copy.facts[4] || 'Крупнейшая планета Солнечной системы. Большое красное пятно — гигантский атмосферный вихрь.',day:'9 ч 56 мин',year:'11,86 года',image:'https://images-assets.nasa.gov/image/PIA22946/PIA22946~orig.jpg',credit:'NASA/JPL-Caltech/SwRI/MSSS'},
- {id:'saturn',name:copy.planetNames[5],en:'SATURN',orbit:.70,angle:265,size:22,color:'#d7c18e',type:'Газовый гигант',fact:copy.facts[5] || 'Сатурн знаменит системой ледяных и каменных колец. Его средняя плотность меньше плотности воды.',day:'10 ч 33 мин',year:'29,4 года'},
+ {id:'saturn',name:copy.planetNames[5],en:'SATURN',orbit:.70,angle:265,size:22,color:'#d7c18e',type:copy.types[4],fact:copy.facts[5] || 'Сатурн знаменит системой ледяных и каменных колец. Его средняя плотность меньше плотности воды.',day:'10 ч 33 мин',year:'29,4 года'},
  {id:'uranus',name:copy.planetNames[6],en:'URANUS',orbit:.83,angle:320,size:17,color:'#8bcbd0',type:copy.types[6],fact:copy.facts[6] || 'Ось вращения Урана сильно наклонена: планета словно вращается, лёжа на боку.',day:'17 ч 14 мин',year:'84 года'},
- {id:'neptune',name:copy.planetNames[7],en:'NEPTUNE',orbit:.96,angle:18,size:17,color:'#5279d5',type:'Ледяной гигант',fact:copy.facts[7] || 'Самая дальняя от Солнца планета. В атмосфере Нептуна наблюдаются чрезвычайно быстрые ветры.',day:'16 ч 6 мин',year:'164,8 года'}
+ {id:'neptune',name:copy.planetNames[7],en:'NEPTUNE',orbit:.96,angle:18,size:17,color:'#5279d5',type:copy.types[6],fact:copy.facts[7] || 'Самая дальняя от Солнца планета. В атмосфере Нептуна наблюдаются чрезвычайно быстрые ветры.',day:'16 ч 6 мин',year:'164,8 года'}
 ]; }
 
 export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAllowed,initData,locale='ru'}) {
@@ -35,7 +35,7 @@ export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAll
    <div className="astro-map-viewport"><div className="astro-map" style={{'--astro-zoom':zoom/100}}>
     {planets.map(p=><div key={p.id} className="astro-orbit" style={{'--orbit':p.orbit}}/>)}
     <div className="astro-sun"/>
-    {planets.map(p=>{const a=p.angle*Math.PI/180;const x=50+Math.cos(a)*p.orbit*43;const y=50+Math.sin(a)*p.orbit*39;return <button key={p.id} className={'astro-planet-button '+(selectedId===p.id?'selected':'')} style={{left:x+'%',top:y+'%','--planet-color':p.color,'--planet-size':p.size+'px'}} onClick={()=>setSelectedId(p.id)} aria-label={'Выбрать планету '+p.name}><span className={'astro-planet astro-'+p.id}>{p.id==='saturn'&&<i/>}</span><small>{p.name}</small></button>})}
+    {planets.map(p=>{const a=p.angle*Math.PI/180;const x=50+Math.cos(a)*p.orbit*43;const y=50+Math.sin(a)*p.orbit*39;return <button key={p.id} className={'astro-planet-button '+(selectedId===p.id?'selected':'')} style={{left:x+'%',top:y+'%','--planet-color':p.color,'--planet-size':p.size+'px'}} onClick={()=>setSelectedId(p.id)} aria-label={(locale==='ru'?'Выбрать планету ':'Select planet ')+p.name}><span className={'astro-planet astro-'+p.id}>{p.id==='saturn'&&<i/>}</span><small>{p.name}</small></button>})}
    </div></div>
    <div className="astro-zoom"><span>{copy.scale}</span><button onClick={()=>setZoom(v=>Math.max(75,v-10))}><Minus size={15}/></button><input type="range" min="75" max="125" step="5" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button onClick={()=>setZoom(v=>Math.min(125,v+10))}><Plus size={15}/></button><b>{zoom}%</b></div>
   </section>

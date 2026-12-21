@@ -6,6 +6,8 @@ test('astrology explorer has first-wave copy and all eight planet names', () => 
   for (const locale of ['ru', 'en', 'es', 'pt-BR']) {
     const copy = getAstroExplorerCopy(locale);
     assert.equal(copy.planetNames.length, 8);
+    assert.equal(copy.days.length, 8);
+    assert.equal(copy.years.length, 8);
     assert.ok(copy.title.length > 3);
     assert.ok(copy.intro.length > 20);
     assert.ok(copy.nextText.length > 30);

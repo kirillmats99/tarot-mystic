@@ -81,3 +81,7 @@ The GitHub Build check validates server JavaScript syntax, unit tests, and the V
 - Tarot and astrology content is symbolic and should not be presented as scientific or guaranteed prediction.
 - Telegram Story image URLs are temporary (15 minutes); image bytes are stored in PostgreSQL so API restarts do not invalidate an unexpired URL.
 - Tarot Academy progress and custom spreads are account-synced; custom spreads are limited to 20 per user.
+
+## Localization
+
+LUNORA locale selection and the current translation rollout are documented in [`docs/LOCALIZATION_ROLLOUT.md`](docs/LOCALIZATION_ROLLOUT.md). The first implementation adds automatic Telegram/browser language detection, manual language selection, and Russian/English/Spanish/Brazilian Portuguese translations for profile settings. Other planned locales currently fall back to English; full product localization is still in progress.

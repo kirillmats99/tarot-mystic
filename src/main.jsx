@@ -22,7 +22,7 @@ import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
 import './experience-polish.css';
 import './cosmic-timeline.css';
-import { getInitialLocale } from './i18n.js';
+import { getInitialLocale, translate as t } from './i18n.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -128,23 +128,23 @@ function LunoraMark({ large = false }) {
   </svg>;
 }
 
-function SplashScreen() {
+function SplashScreen({ locale = 'en' }) {
   return <main className="lunora-splash">
     <div className="splash-stars" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></div>
     <div className="splash-center">
       <div className="splash-moon-orbit"><div className="splash-moon"><span/></div><i/><b/></div>
       <LunoraMark large />
       <h1>LUNORA</h1>
-      <p className="splash-tagline">ТВОЙ ЛИЧНЫЙ КОСМОС</p>
-      <div className="splash-services"><span>ТАРО</span><i/> <span>АСТРОЛОГИЯ</span><i/> <span>СОВМЕСТИМОСТЬ</span><i/> <span>ГОРОСКОПЫ</span></div>
+      <p className="splash-tagline">{t(locale, 'tagline')}</p>
+      <div className="splash-services">{t(locale, 'services')}</div>
       <div className="splash-loading"><span/></div>
     </div>
-    <small className="splash-caption">ПРИСЛУШАЙСЯ К СВОЕЙ ВСЕЛЕННОЙ</small>
+    <small className="splash-caption">{t(locale, 'listen')}</small>
     <small className="splash-credit">By VIKRILL 2026</small>
   </main>;
 }
 
-function WorldEntryScreen() {
+function WorldEntryScreen({ locale = 'en' }) {
   const [phase, setPhase] = useState(0);
   useEffect(() => {
     const timers = [
@@ -153,7 +153,7 @@ function WorldEntryScreen() {
     ];
     return () => timers.forEach(window.clearTimeout);
   }, []);
-  const messages = ['Пробуждаем звёзды…', 'Соединяем нити твоей судьбы…', 'Твой личный космос готов'];
+  const messages = [t(locale, 'awakening'), t(locale, 'threads'), t(locale, 'ready')];
   return <main className="lunora-world-entry" role="status" aria-live="polite">
     <div className="world-entry-nebula world-entry-nebula-one"/>
     <div className="world-entry-nebula world-entry-nebula-two"/>
@@ -168,16 +168,16 @@ function WorldEntryScreen() {
     </div>
     <div className="world-entry-copy">
       <LunoraMark large/>
-      <p className="world-entry-eyebrow">LUNORA · ТВОЙ ЛИЧНЫЙ КОСМОС</p>
+      <p className="world-entry-eyebrow">{t(locale, 'worldEyebrow')}</p>
       <h1>{messages[phase]}</h1>
-      <p>Таро, астрология и тайны звёзд<br/>собираются в твою вселенную</p>
+      <p>{t(locale, 'worldCopy')}</p>
       <div className="world-entry-progress"><span key={phase}/></div>
     </div>
-    <small className="world-entry-foot">СЛЕДУЙ ЗА СВОЕЙ ЗВЕЗДОЙ</small>
+    <small className="world-entry-foot">{t(locale, 'worldFoot')}</small>
   </main>;
 }
 
-function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
+function ProfileOnboarding({ locale = 'en', name, setName, birthDate, setBirthDate, onSubmit, saving, error }) {
   const [birthDateText, setBirthDateText] = useState(() => birthDate ? birthDate.split('-').reverse().join('.') : '');
   const zodiac = birthDate && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? zodiacForDate(birthDate) : '';
   const handleBirthDateChange = (value) => {
@@ -198,18 +198,18 @@ function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, s
     <div className="onboarding-top"><LunoraMark/><span>LUNORA</span><small>ТВОЙ ЛИЧНЫЙ КОСМОС</small></div>
     <div className="onboarding-orbit" aria-hidden="true"><div className="onboarding-moon"/><i/><b/></div>
     <section className="onboarding-panel">
-      <p className="onboarding-eyebrow">НАЧАЛО ТВОЕГО ПУТИ</p>
-      <h1>Давай знакомиться,<br/><em>путник звёзд</em></h1>
-      <p className="onboarding-copy">Сохраним немного информации, чтобы LUNORA могла обращаться к тебе по имени и готовить персональные астрологические подсказки.</p>
-      <label htmlFor="lunora-profile-name">Как тебя называть?</label>
-      <input id="lunora-profile-name" type="text" autoComplete="given-name" maxLength="40" placeholder="Твоё имя" value={name} onChange={(event) => setName(event.target.value)} />
-      <label htmlFor="lunora-profile-birth">Дата рождения</label>
-      <input id="lunora-profile-birth" type="text" inputMode="numeric" autoComplete="bday" maxLength={10} placeholder="ДД.ММ.ГГГГ" value={birthDateText} onChange={(event) => handleBirthDateChange(event.target.value)} aria-describedby="lunora-birth-hint" />
-      <small id="lunora-birth-hint" className="onboarding-privacy">Введи дату цифрами, например 24.08.1995</small>
-      {zodiac && <div className="zodiac-preview"><span>ТВОЙ ЗНАК ЗОДИАКА</span><b>{zodiac}</b></div>}
+      <p className="onboarding-eyebrow">{t(locale, 'onboardingEyebrow')}</p>
+      <h1>{t(locale, 'onboardingTitle')}</h1>
+      <p className="onboarding-copy">{t(locale, 'onboardingCopy')}</p>
+      <label htmlFor="lunora-profile-name">{t(locale, 'nameQuestion')}</label>
+      <input id="lunora-profile-name" type="text" autoComplete="given-name" maxLength="40" placeholder={t(locale, 'namePlaceholder')} value={name} onChange={(event) => setName(event.target.value)} />
+      <label htmlFor="lunora-profile-birth">{t(locale, 'birthDate')}</label>
+      <input id="lunora-profile-birth" type="text" inputMode="numeric" autoComplete="bday" maxLength={10} placeholder={t(locale, 'birthPlaceholder')} value={birthDateText} onChange={(event) => handleBirthDateChange(event.target.value)} aria-describedby="lunora-birth-hint" />
+      <small id="lunora-birth-hint" className="onboarding-privacy">{t(locale, 'birthHint')}</small>
+      {zodiac && <div className="zodiac-preview"><span>{t(locale, 'zodiac')}</span><b>{zodiac}</b></div>}
       {error && <p className="onboarding-error" role="alert">{error}</p>}
-      <button className="onboarding-submit" onClick={onSubmit} disabled={saving || !name.trim() || !birthDate}>{saving ? 'СОХРАНЯЕМ…' : 'ОТКРЫТЬ МОЙ МИР'} <span>✦</span></button>
-      <small className="onboarding-privacy">Данные сохраняются в твоём профиле LUNORA и не отображаются другим пользователям.</small>
+      <button className="onboarding-submit" onClick={onSubmit} disabled={saving || !name.trim() || !birthDate}>{saving ? t(locale, 'saving') : t(locale, 'enter')} <span>✦</span></button>
+      <small className="onboarding-privacy">{t(locale, 'privacy')}</small>
     </section>
   </main>;
 }
@@ -791,9 +791,9 @@ function App() {
   };
   const positions = spread?.positions?.map((item) => item.label) || (spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1)));
 
-  if (!splashFinished) return <SplashScreen />;
+  if (!splashFinished) return <SplashScreen locale={locale} />;
   if (telegramAuthStatus === 'authenticated' && profileLoaded && !userProfile?.completed) {
-    return <ProfileOnboarding name={profileName} setName={setProfileName} birthDate={profileBirthDate} setBirthDate={setProfileBirthDate} onSubmit={saveUserProfile} saving={profileSaving} error={profileError} />;
+    return <ProfileOnboarding locale={locale} name={profileName} setName={setProfileName} birthDate={profileBirthDate} setBirthDate={setProfileBirthDate} onSubmit={saveUserProfile} saving={profileSaving} error={profileError} />;
   }
   return <div className="app-shell">
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
@@ -806,7 +806,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
+      <LunoraToday locale={locale} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
     {page === 'tarot' && <SpaceHub kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
     {page === 'world' && <SpaceHub kind="world" onNavigate={(target)=>{if(target==='mood'){setPage('home');window.setTimeout(()=>document.querySelector('.today-mood-card')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'}),120);return;}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}

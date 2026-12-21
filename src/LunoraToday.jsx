@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Moon, Sparkles, Orbit, ChevronRight } from 'lucide-react';
 import './lunora-today.css';
 import { getLocalDateKey, getMoodInsights, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
+import { translate as t } from './i18n.js';
 const SYNODIC_MONTH = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 function getMoonData(now) {
@@ -52,7 +53,7 @@ function getPersonalHoroscope(sign, date) {
  return { ...entry, ...theme };
 }
 
-export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false}) {
+export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -67,27 +68,27 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
  const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
  const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
  return <section className="today-dashboard today-dashboard-compact">
-  <div className="today-heading"><div><span className="eyebrow">ТВОЙ ЛИЧНЫЙ КОСМОС</span><h2>Сегодня в <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
+  <div className="today-heading"><div><span className="eyebrow">{t(locale, 'todayEyebrow')}</span><h2>{t(locale, 'todayTitle')} <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
   <article className="today-welcome-card">
-   <div className="today-card-kicker"><Sparkles size={15}/> ТВОЙ ДЕНЬ</div>
+   <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'day')}</div>
    <h3>{horoscope ? horoscope.title : 'Момент для себя'}</h3>
    <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>
    <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
-   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? 'Открыть историю раскладов' : 'Открыть карту дня бесплатно'}</span><ChevronRight size={17}/></button>
+   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? '{t(locale, 'dailyHistory')}' : '{t(locale, 'dailyOpen')}'}</span><ChevronRight size={17}/></button>
   </article>
   <div className="today-compact-grid">
    <button className="today-compact-card" type="button" onClick={onMoonCalendar}>
-    <span className="today-compact-icon"><Moon size={19}/></span><small>ЛУННЫЙ РИТМ</small><b>{moon.name}</b><span>{moon.illumination}% освещённости</span><i>Календарь Луны <ChevronRight size={14}/></i>
+    <span className="today-compact-icon"><Moon size={19}/></span><small>{t(locale, 'moon')}</small><b>{moon.name}</b><span>{moon.illumination}% освещённости</span><i>{t(locale, 'moonCalendar')} <ChevronRight size={14}/></i>
    </button>
    <button className="today-compact-card" type="button" onClick={onAstro}>
-    <span className="today-compact-icon"><Orbit size={19}/></span><small>АСТРОЛОГИЯ</small><b>Моя натальная карта</b><span>Планеты и личные символы</span><i>Исследовать <ChevronRight size={14}/></i>
+    <span className="today-compact-icon"><Orbit size={19}/></span><small>{t(locale, 'astrology')}</small><b>{t(locale, 'natal')}</b><span>{t(locale, 'planets')}</span><i>{t(locale, 'explore')} <ChevronRight size={14}/></i>
    </button>
   </div>
   <details className="today-insight-details today-moon-details"><summary>О лунном ритме</summary><p>{moon.note}</p><small>Фаза и освещённость рассчитаны приблизительно по среднему синодическому месяцу.</small></details>
   <article className="today-card today-mood-card today-mood-compact">
-   <div className="today-card-kicker"><Sparkles size={15}/> МОЁ СОСТОЯНИЕ</div>
-   <div className="today-mood-compact-heading"><h3>{todayMood ? 'Состояние отмечено' : 'Как ты себя чувствуешь?'}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
+   <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'mood')}</div>
+   <div className="today-mood-compact-heading"><h3>{todayMood ? '{t(locale, 'moodSaved')}' : '{t(locale, 'moodQuestion')}'}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
    <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
     {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
    </div>
@@ -95,7 +96,7 @@ export default function LunoraToday({dailyUsed,onDaily,onAstro,onJournal,onMoonC
    <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>
   </article>
   <article className="today-card today-reminder-card today-reminder-compact">
-   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> ЕЖЕДНЕВНЫЙ РИТУАЛ</div><h3>{reminder.enabled ? 'Напоминание включено' : 'Возвращайся в свой космос'}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : 'Одно бережное сообщение в Telegram — гороскоп, лунный ритм и карта дня.'}</p></div>
+   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'reminder')}</div><h3>{reminder.enabled ? 'Напоминание включено' : '{t(locale, 'reminderTitle')}'}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : '{t(locale, 'reminderBody')}'}</p></div>
    <div className="today-reminder-controls">
     <label className="today-reminder-time"><span>Время</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
     <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить'}</span><ChevronRight size={16}/></button>

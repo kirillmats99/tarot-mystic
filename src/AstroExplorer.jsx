@@ -5,7 +5,7 @@ import AstroNatalChart from './AstroNatalChart.jsx';
 import AstroCompatibility from './AstroCompatibility.jsx';
 import { getAstroExplorerCopy } from './astroExplorerTranslations.js';
 
-const planets = [
+function buildPlanets(copy) { return [
  {id:'mercury',name:copy.planetNames[0],en:'MERCURY',orbit:.16,angle:-78,size:9,color:'#aaa39a',type:copy.types[0],fact:copy.facts[0] || 'Ближайшая к Солнцу планета. У Меркурия почти нет атмосферы, способной удерживать тепло.',day:'58,6 земных суток',year:'88 земных суток'},
  {id:'venus',name:copy.planetNames[1],en:'VENUS',orbit:.25,angle:-22,size:13,color:'#e4c28e',type:'Каменистая планета',fact:copy.facts[1] || 'Плотная атмосфера Венеры создаёт мощный парниковый эффект. Это самая горячая планета системы.',day:'243 земных суток',year:'225 земных суток'},
  {id:'earth',name:copy.planetNames[2],en:'EARTH',orbit:.34,angle:48,size:14,color:'#5b9fd2',type:'Каменистая планета',fact:copy.facts[2] || 'Единственный известный мир с устойчивой поверхностной жидкой водой и жизнью.',day:'23 ч 56 мин',year:'365,25 суток'},
@@ -14,10 +14,11 @@ const planets = [
  {id:'saturn',name:copy.planetNames[5],en:'SATURN',orbit:.70,angle:265,size:22,color:'#d7c18e',type:'Газовый гигант',fact:copy.facts[5] || 'Сатурн знаменит системой ледяных и каменных колец. Его средняя плотность меньше плотности воды.',day:'10 ч 33 мин',year:'29,4 года'},
  {id:'uranus',name:copy.planetNames[6],en:'URANUS',orbit:.83,angle:320,size:17,color:'#8bcbd0',type:copy.types[6],fact:copy.facts[6] || 'Ось вращения Урана сильно наклонена: планета словно вращается, лёжа на боку.',day:'17 ч 14 мин',year:'84 года'},
  {id:'neptune',name:copy.planetNames[7],en:'NEPTUNE',orbit:.96,angle:18,size:17,color:'#5279d5',type:'Ледяной гигант',fact:copy.facts[7] || 'Самая дальняя от Солнца планета. В атмосфере Нептуна наблюдаются чрезвычайно быстрые ветры.',day:'16 ч 6 мин',year:'164,8 года'}
-];
+]; }
 
 export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAllowed,initData,locale='ru'}) {
  const copy=getAstroExplorerCopy(locale);
+ const planets=buildPlanets(copy);
  const [selectedId,setSelectedId]=useState('earth');
  const [zoom,setZoom]=useState(100);
  const [showNatal,setShowNatal]=useState(false);

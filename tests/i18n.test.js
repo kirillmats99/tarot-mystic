@@ -32,3 +32,14 @@ test('returns localized profile settings strings for first-wave languages', () =
 test('uses English fallback for languages awaiting translation', () => {
   assert.equal(translate('de', 'language'), 'App language');
 });
+
+test('provides first-wave translations for onboarding and daily dashboard', () => {
+  for (const locale of ['ru', 'en', 'es', 'pt-BR']) {
+    assert.ok(translate(locale, 'onboardingTitle').length > 5);
+    assert.ok(translate(locale, 'nameQuestion').length > 5);
+    assert.ok(translate(locale, 'dailyOpen').length > 5);
+    assert.ok(translate(locale, 'moonCalendar').length > 3);
+    assert.ok(translate(locale, 'reminderBody').length > 10);
+  }
+  assert.equal(translate('de', 'onboardingTitle'), translate('en', 'onboardingTitle'));
+});

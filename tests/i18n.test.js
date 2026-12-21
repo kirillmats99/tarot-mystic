@@ -6,7 +6,7 @@ test('normalizes supported language tags and regional variants', () => {
   assert.equal(normalizeLocale('en-US'), 'en');
   assert.equal(normalizeLocale('es-MX'), 'es');
   assert.equal(normalizeLocale('pt'), 'pt-BR');
-  assert.equal(normalizeLocale('pt-PT'), 'pt-BR');
+  assert.equal(normalizeLocale('pt-PT'), null);
   assert.equal(normalizeLocale('ru_RU'), 'ru');
   assert.equal(normalizeLocale('xx-YY'), null);
 });

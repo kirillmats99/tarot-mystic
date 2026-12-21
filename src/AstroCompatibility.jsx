@@ -4,6 +4,7 @@ import { shareLunoraStory } from './shareCard.js';
 import { ArrowLeft, Search, Sparkles, MapPin, Heart, ShieldCheck } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
+import { getAstroUi } from './astroUiTranslations.js';
 
 const { Origin, Horoscope } = astrologyLibrary;
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
@@ -156,7 +157,8 @@ function makeReport(aspects) {
   });
 }
 
-export default function AstroCompatibility({onBack,onPurchase,paymentLoading=false,adminAllowed=false,initData=''}) {
+export default function AstroCompatibility({onBack,onPurchase,paymentLoading=false,adminAllowed=false,initData='',locale='ru'}) {
+  const copy = getAstroUi(locale);
   const [people,setPeople]=useState({a:emptyPerson(),b:emptyPerson()});
   const [savedPeople]=useState(readSavedPeople);
   const [searching,setSearching]=useState('');
@@ -192,7 +194,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
   };
   const findCity=async(key)=>{
     const person=people[key];
-    if(person.query.trim().length<2){setError('Введи название города рождения.');return;}
+    if(person.query.trim().length<2){setError(locale==='ru'?'Введи название города рождения.':copy.cityCountry);return;}
     setSearching(key);setError('');
     try{
       let locations=[];
@@ -235,38 +237,38 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
   },[pair]);
   return <main className="content-page astro-page astro-compat-page">
     <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> Назад к ASTRO</button>
-    <div className="astro-heading"><span className="eyebrow">LUNORA · ASTRO</span><h2>Совместимость <span>двух карт</span></h2><p>Сравним реальные положения планет двух людей — без случайных процентов и обещаний судьбы.</p></div>
+    <div className="astro-heading"><span className="eyebrow">LUNORA · ASTRO</span><h2>{copy.compatibilityTitle} <span>{copy.compatibilityAccent}</span></h2><p>{copy.compatibilityIntro}</p></div>
     {!pair?<>
-      <div className="astro-mode-note"><Heart size={15}/><span>Западная астрология · тропический зодиак · планетные аспекты между картами.</span></div>
+      <div className="astro-mode-note"><Heart size={15}/><span>{copy.westernPair}</span></div>
       {['a','b'].map((key,index)=>{
-        const person=people[key],label=index===0?'Первый человек':'Второй человек';
+        const person=people[key],label=index===0?copy.personOne:copy.personTwo;
         return <section className="astro-natal-form astro-compat-person" key={key}>
-          <span className="eyebrow">{index===0?'КАРТА №1':'КАРТА №2'}</span><h3>{label}</h3>
-          {savedPeople.length>0&&<label className="astro-saved-person-label">Выбрать из MY PEOPLE
+          <span className="eyebrow">{index===0?copy.cardOne:copy.cardTwo}</span><h3>{label}</h3>
+          {savedPeople.length>0&&<label className="astro-saved-person-label">{copy.savedPeople}
             <select className="astro-saved-person-select" value={person.savedProfileId||''} onChange={e=>selectSavedPerson(key,e.target.value)}>
-              <option value="">Заполнить вручную</option>
+              <option value="">{copy.manual}</option>
               {savedPeople.map(saved=><option key={saved.id} value={saved.id}>{saved.name} · {saved.relation||'Профиль'}</option>)}
             </select>
           </label>}
-          <label>Дата рождения<input type="date" value={person.date} max={new Date().toISOString().slice(0,10)} onChange={e=>update(key,{date:e.target.value})}/></label>
-          <label className={person.unknown?'is-muted':''}>Время рождения<input type="time" value={person.time} disabled={person.unknown} onChange={e=>update(key,{time:e.target.value})}/></label>
-          <label className="astro-unknown-time"><input type="checkbox" checked={person.unknown} onChange={e=>update(key,{unknown:e.target.checked,time:e.target.checked?'':person.time})}/> Точное время неизвестно</label>
-          <div className="astro-place-search"><label>Город и страна рождения<input type="text" value={person.query} onChange={e=>update(key,{query:e.target.value,location:null,locations:[]})} placeholder="Например, Москва, Россия" maxLength={120}/></label><button type="button" disabled={searching===key} onClick={()=>findCity(key)}><Search size={15}/>{searching===key?'Ищем…':'Найти город'}</button></div>
+          <label{copy.birthDate}<input type="date" value={person.date} max={new Date().toISOString().slice(0,10)} onChange={e=>update(key,{date:e.target.value})}/></label>
+          <label className={person.unknown?'is-muted':''}{copy.birthTime}<input type="time" value={person.time} disabled={person.unknown} onChange={e=>update(key,{time:e.target.value})}/></label>
+          <label className="astro-unknown-time"><input type="checkbox" checked={person.unknown} onChange={e=>update(key,{unknown:e.target.checked,time:e.target.checked?'':person.time})}/> {copy.unknownTime}</label>
+          <div className="astro-place-search"><label{copy.cityCountry}<input type="text" value={person.query} onChange={e=>update(key,{query:e.target.value,location:null,locations:[]})} placeholder={copy.cityPlaceholder} maxLength={120}/></label><button type="button" disabled={searching===key} onClick={()=>findCity(key)}><Search size={15}/>{searching===key?copy.searching:copy.findCity}</button></div>
           {person.locations.length>0&&<div className="astro-location-results">{person.locations.map((loc,i)=><button type="button" key={loc.displayName+i} onClick={()=>{update(key,{location:loc,locations:[],query:loc.displayName});setError('');}}><MapPin size={14}/><span>{loc.displayName}</span></button>)}</div>}
           {person.location&&<div className="astro-location-selected"><MapPin size={14}/><span>Выбран город: {person.location.displayName}</span></div>}
         </section>;
       })}
       {error&&<p className="astro-form-error">{error}</p>}
-      <button className="astro-calculate-button" type="button" disabled={calculating||Boolean(searching)} onClick={calculate}><Sparkles size={16}/>{calculating?'Рассчитываем две карты…':'Рассчитать совместимость'}</button>
-      <p className="astro-privacy-note"><ShieldCheck size={13}/> Даты и время рождения обрабатываются на устройстве. Для поиска отправляется только название города.</p>
+      <button className="astro-calculate-button" type="button" disabled={calculating||Boolean(searching)} onClick={calculate}><Sparkles size={16}/>{calculating?copy.calculatingPair:copy.calculatePair}</button>
+      <p className="astro-privacy-note"><ShieldCheck size={13}/> {copy.pairPrivacy}</p>
     </>:<>
       <section className="lunora-share-card">
         <span className="eyebrow">LUNORA · YOUR PERSONAL COSMOS</span>
         <div className="lunora-share-orbit"><Heart size={24}/><i/></div>
-        <small>ВАША АСТРОЛОГИЧЕСКАЯ СОВМЕСТИМОСТЬ</small>
-        <h3>Две карты. Один диалог.</h3>
+        <small{copy.shareEyebrow}</small>
+        <h3>{copy.shareTitle}</h3>
         <p>{summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ")}</p>
-        <div className="lunora-share-footer">Символический астрологический разбор · Не прогноз отношений</div>
+        <div className="lunora-share-footer"{copy.symbolic}</div>
         <div className="lunora-share-actions">
           <button className="lunora-share-button" type="button" onClick={()=>shareLunoraStory({
           type: 'compatibility',
@@ -277,13 +279,13 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
           message: 'Межкартных аспектов найдено: ' + pair.aspects.length + '. Отношения раскрываются через диалог, выбор и реальные поступки.',
           footer: 'Символический астрологический разбор · Не прогноз отношений'
         })}>
-            <Share2 size={16}/> В историю Telegram
+            <Share2 size={16}/> {copy.shareButton}
           </button>
         </div>
       </section>
       <section className="astro-compat-summary">
-        <span className="eyebrow">СРАВНЕНИЕ ДВУХ НАТАЛЬНЫХ КАРТ</span>
-        <div className="astro-compat-names"><div><b>Человек 1</b><small>{pair.a.date} · {pair.a.city}</small></div><Heart size={18}/><div><b>Человек 2</b><small>{pair.b.date} · {pair.b.city}</small></div></div>
+        <span className="eyebrow"{copy.compareTitle}</span>
+        <div className="astro-compat-names"><div><b>{copy.personLabelOne}</b><small>{pair.a.date} · {pair.a.city}</small></div><Heart size={18}/><div><b>{copy.personLabelTwo}</b><small>{pair.b.date} · {pair.b.city}</small></div></div>
         {(pair.a.unknown||pair.b.unknown)&&<p className="astro-result-warning">Для одной или обеих карт время рождения неизвестно: положения рассчитаны на условный местный полдень. Луна и планеты рядом с границами знаков могут отличаться.</p>}
         {(pair.a.highLatitude||pair.b.highLatitude)&&<p className="astro-result-warning">Для одного из мест рождения широта выше 60°. Дома не используются в этом сравнении.</p>}
       </section>

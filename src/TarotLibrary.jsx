@@ -56,7 +56,7 @@ export default function TarotLibrary({ locale = 'en', deck = [], cardArt = {}, a
       <label className="tarot-library-search"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, 'searchCard')} aria-label={t(locale, 'searchAria')}/>{query && <button type="button" onClick={() => setQuery('')} aria-label="Очистить поиск"><X size={16}/></button>}</label>
       <div className="tarot-library-filter-label"><Filter size={13}/> {t(locale, 'filters')}</div>
       <div className="tarot-library-filters" role="group" aria-label={t(locale, 'filterAria')}>
-        {FILTERS.map((item) => <button key={item.id} type="button" className={filter === item.id ? 'active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>)}
+        {FILTERS.map((item) => <button key={item.id} type="button" className={filter === item.id ? 'active' : ''} aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} >{t(locale, item.key)}</button>)}
       </div>
       <div className="tarot-library-result-count" aria-live="polite">{t(locale, 'shown')} {visible.length} {t(locale, 'of')} {entries.length} {t(locale, 'cards')}</div>
       {visible.length ? <div className="tarot-library-grid">

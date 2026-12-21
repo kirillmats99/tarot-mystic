@@ -1,4 +1,5 @@
 const COPY = {
+ ru: { back:'На главную',title:'Путешествие по',cosmos:'космосу',intro:'Исследуй планеты, выбирай их на карте и открывай интересные факты.',note:'Интерактивная иллюстрация. Размеры и расстояния условные.',system:'СОЛНЕЧНАЯ СИСТЕМА',planets:'8 планет',scale:'МАСШТАБ',day:'Сутки',year:'Год',image:'Изображение',next:'Следующий шаг — твоя натальная карта',nextText:'Построим её по дате, времени и месту рождения. Планетные позиции будут рассчитаны отдельно, а не взяты с этой иллюстрации.',create:'Создать карту',compat:'Совместимость двух натальных карт',compatText:'Сравним эмоциональный ритм, притяжение, общение и взаимные аспекты планет.',compare:'Проверить пару',source:'Факты и изображение Юпитера: NASA. Карта не показывает текущие астрономические координаты.',types:['Каменистая планета','Каменистая планета','Каменистая планета','Каменистая планета','Газовый гигант','Газовый гигант','Ледяной гигант','Ледяной гигант'],facts:[] },
  en: {
   back:'Home',title:'Explore the',cosmos:'cosmos',intro:'Explore the planets, select them on the map and discover fascinating facts.',note:'Interactive illustration. Sizes and distances are not to scale.',system:'SOLAR SYSTEM',planets:'8 planets',scale:'ZOOM',day:'Day',year:'Year',image:'Image',next:'Next step — your natal chart',nextText:'Build it from your birth date, time and place. Planetary positions are calculated separately, not taken from this illustration.',create:'Create chart',compat:'Compare two natal charts',compatText:'Explore emotional rhythm, attraction, communication and planetary aspects.',compare:'Compare couple',source:'Facts and image of Jupiter: NASA. This map does not show current astronomical coordinates.',
   types:['Rocky planet','Rocky planet','Rocky planet','Rocky planet','Gas giant','Gas giant','Ice giant','Ice giant'],
@@ -25,6 +26,7 @@ const COPY = {
  }
 };
 const PLANETS = {
+ ru:['Меркурий','Венера','Земля','Марс','Юпитер','Сатурн','Уран','Нептун'],
  en:['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'],
  es:['Mercurio','Venus','Tierra','Marte','Júpiter','Saturno','Urano','Neptuno'],
  'pt-BR':['Mercúrio','Vênus','Terra','Marte','Júpiter','Saturno','Urano','Netuno']

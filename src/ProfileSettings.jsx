@@ -98,12 +98,12 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
       <div className="profile-settings-section-title"><Stars size={16}/><b>{t('balanceTitle')}</b></div>
       <div className="profile-settings-stat-row"><span>{t('credits')}</span><b>{creditBalance}</b></div>
       <div className="profile-settings-stat-row"><span>MYSTIC PLUS</span><b>{subscription?.active ? t('active') : t('inactive')}</b></div>
-      {subscription?.active && subscription.expiresAt && <small>Доступ до {new Date(subscription.expiresAt).toLocaleDateString('ru-RU')}</small>}
+      {subscription?.active && subscription.expiresAt && <small>{t('subscriptionUntil')} ({new Date(subscription.expiresAt).toLocaleDateString(locale)})</small>}
       {subscription?.active && subscription.autoRenew && <div className="profile-settings-cancel">
         <p>{t('autoRenewInfo')}</p>
         {!confirmCancel ? <button type="button" onClick={() => { setConfirmCancel(true); setCancelError(''); }}>{t('cancelRenew')}</button> : <div className="profile-settings-cancel-confirm">
           <b>{t('cancelQuestion')}</b>
-          <div><button type="button" disabled={cancelSaving} onClick={() => setConfirmCancel(false)} >{t('keep')}</button><button type="button" className="danger" disabled={cancelSaving} onClick={async () => { if (!onCancelSubscription || cancelSaving) return; setCancelSaving(true); setCancelError(''); try { await onCancelSubscription(); setConfirmCancel(false); } catch (error) { setCancelError(error.message || t('cancelError')); } finally { setCancelSaving(false); } }}>{cancelSaving ? 'Отключаем…' : '{t('confirmCancel')}'}</button></div>
+          <div><button type="button" disabled={cancelSaving} onClick={() => setConfirmCancel(false)} >{t('keep')}</button><button type="button" className="danger" disabled={cancelSaving} onClick={async () => { if (!onCancelSubscription || cancelSaving) return; setCancelSaving(true); setCancelError(''); try { await onCancelSubscription(); setConfirmCancel(false); } catch (error) { setCancelError(error.message || t('cancelError')); } finally { setCancelSaving(false); } }}>{cancelSaving ? t('cancelling') : t('confirmCancel')}</button></div>
           {cancelError && <small role="alert">{cancelError}</small>}
         </div>}
       </div>}

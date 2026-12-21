@@ -18,7 +18,8 @@ function parseBirthDate(value) {
   return iso;
 }
 
-export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack }) {\n  const t = (key) => translate(locale, key);
+export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack }) {
+  const t = (key) => translate(locale, key);
   const [name, setName] = useState(profile?.name || '');
   const [birthDateText, setBirthDateText] = useState(formatBirthDate(profile?.birthDate));
   const [saving, setSaving] = useState(false);
@@ -59,7 +60,9 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
     <h2>{t('profileTitle')}</h2>
     <p className="muted intro">{t('intro')}</p>
 
-    <section className="profile-settings-panel profile-settings-language"><div className="profile-settings-section-title"><b>{t('language')}</b></div><select aria-label={t('language')} value={locale} onChange={(event) => onLocaleChange?.(event.target.value)}>{SUPPORTED_LOCALES.map((item) => <option key={item.code} value={item.code}>{item.nativeLabel}</option>)}</select></section>\n\n    <section className="profile-settings-account">
+    <section className="profile-settings-panel profile-settings-language"><div className="profile-settings-section-title"><b>{t('language')}</b></div><select aria-label={t('language')} value={locale} onChange={(event) => onLocaleChange?.(event.target.value)}>{SUPPORTED_LOCALES.map((item) => <option key={item.code} value={item.code}>{item.nativeLabel}</option>)}</select></section>
+
+    <section className="profile-settings-account">
       <div className="profile-settings-avatar"><UserRound size={25}/></div>
       <div><b>{profile?.name || telegramUser?.first_name || t('profileFallback')}</b><small>{authStatus === 'authenticated' ? t('authConnected') : t('authWaiting')}</small></div>
       <span className="profile-settings-status"><ShieldCheck size={16}/></span>

@@ -250,10 +250,10 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
               {savedPeople.map(saved=><option key={saved.id} value={saved.id}>{saved.name} · {saved.relation||'Профиль'}</option>)}
             </select>
           </label>}
-          <label{copy.birthDate}<input type="date" value={person.date} max={new Date().toISOString().slice(0,10)} onChange={e=>update(key,{date:e.target.value})}/></label>
-          <label className={person.unknown?'is-muted':''}{copy.birthTime}<input type="time" value={person.time} disabled={person.unknown} onChange={e=>update(key,{time:e.target.value})}/></label>
+          <label>{copy.birthDate}<input type="date" value={person.date} max={new Date().toISOString().slice(0,10)} onChange={e=>update(key,{date:e.target.value})}/></label>
+          <label className={person.unknown?'is-muted':''}>{copy.birthTime}<input type="time" value={person.time} disabled={person.unknown} onChange={e=>update(key,{time:e.target.value})}/></label>
           <label className="astro-unknown-time"><input type="checkbox" checked={person.unknown} onChange={e=>update(key,{unknown:e.target.checked,time:e.target.checked?'':person.time})}/> {copy.unknownTime}</label>
-          <div className="astro-place-search"><label{copy.cityCountry}<input type="text" value={person.query} onChange={e=>update(key,{query:e.target.value,location:null,locations:[]})} placeholder={copy.cityPlaceholder} maxLength={120}/></label><button type="button" disabled={searching===key} onClick={()=>findCity(key)}><Search size={15}/>{searching===key?copy.searching:copy.findCity}</button></div>
+          <div className="astro-place-search"><label>{copy.cityCountry}<input type="text" value={person.query} onChange={e=>update(key,{query:e.target.value,location:null,locations:[]})} placeholder={copy.cityPlaceholder} maxLength={120}/></label><button type="button" disabled={searching===key} onClick={()=>findCity(key)}><Search size={15}/>{searching===key?copy.searching:copy.findCity}</button></div>
           {person.locations.length>0&&<div className="astro-location-results">{person.locations.map((loc,i)=><button type="button" key={loc.displayName+i} onClick={()=>{update(key,{location:loc,locations:[],query:loc.displayName});setError('');}}><MapPin size={14}/><span>{loc.displayName}</span></button>)}</div>}
           {person.location&&<div className="astro-location-selected"><MapPin size={14}/><span>Выбран город: {person.location.displayName}</span></div>}
         </section>;
@@ -265,10 +265,10 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
       <section className="lunora-share-card">
         <span className="eyebrow">LUNORA · YOUR PERSONAL COSMOS</span>
         <div className="lunora-share-orbit"><Heart size={24}/><i/></div>
-        <small{copy.shareEyebrow}</small>
+        <small>{copy.shareEyebrow}</small>
         <h3>{copy.shareTitle}</h3>
         <p>{summary.slice(0,2).map(item=>item.title+": "+item.text).join(" ")}</p>
-        <div className="lunora-share-footer"{copy.symbolic}</div>
+        <div className="lunora-share-footer">{copy.symbolic}</div>
         <div className="lunora-share-actions">
           <button className="lunora-share-button" type="button" onClick={()=>shareLunoraStory({
           type: 'compatibility',
@@ -284,7 +284,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
         </div>
       </section>
       <section className="astro-compat-summary">
-        <span className="eyebrow"{copy.compareTitle}</span>
+        <span className="eyebrow">{copy.compareTitle}</span>
         <div className="astro-compat-names"><div><b>{copy.personLabelOne}</b><small>{pair.a.date} · {pair.a.city}</small></div><Heart size={18}/><div><b>{copy.personLabelTwo}</b><small>{pair.b.date} · {pair.b.city}</small></div></div>
         {(pair.a.unknown||pair.b.unknown)&&<p className="astro-result-warning">Для одной или обеих карт время рождения неизвестно: положения рассчитаны на условный местный полдень. Луна и планеты рядом с границами знаков могут отличаться.</p>}
         {(pair.a.highLatitude||pair.b.highLatitude)&&<p className="astro-result-warning">Для одного из мест рождения широта выше 60°. Дома не используются в этом сравнении.</p>}

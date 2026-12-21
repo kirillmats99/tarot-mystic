@@ -5,12 +5,9 @@ import './tarot-library.css';
 import { translate as t } from './i18n.js';
 
 const FILTERS = [
-  { id: 'all', label: t(locale, 'cardsTitle') },
-  { id: 'major', label: t(locale, 'major') },
-  { id: 'Кубков', label: 'Кубки' },
-  { id: 'Пентаклей', label: 'Пентакли' },
-  { id: 'Мечей', label: 'Мечи' },
-  { id: 'Жезлов', label: 'Жезлы' },
+  { id: 'all', key: 'cardsTitle' }, { id: 'major', key: 'major' },
+  { id: 'Кубков', key: 'cups' }, { id: 'Пентаклей', key: 'pentacles' },
+  { id: 'Мечей', key: 'swords' }, { id: 'Жезлов', key: 'wands' },
 ];
 
 const SUIT_CONTEXT = {

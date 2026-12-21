@@ -22,6 +22,7 @@ import { shareLunoraStory } from './shareCard.js';
 import './design-system.css';
 import './experience-polish.css';
 import './cosmic-timeline.css';
+import { getInitialLocale } from './i18n.js';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -214,6 +215,12 @@ function ProfileOnboarding({ name, setName, birthDate, setBirthDate, onSubmit, s
 }
 
 function App() {
+  const [locale, setLocale] = useState(getInitialLocale);
+  const changeLocale = (nextLocale) => {
+    setLocale(nextLocale);
+    try { localStorage.setItem('lunora-locale', nextLocale); } catch {}
+  };
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   const [page, setPage] = useState('home');
   const [splashFinished, setSplashFinished] = useState(false);
   const [enteringWorld, setEnteringWorld] = useState(false);
@@ -811,7 +818,7 @@ function App() {
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
     {page === 'library' && <TarotLibrary deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
     {page === 'academy' && <TarotAcademy deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('tarot')} onUseCustomSpread={(item)=>{begin(item);}}/>}
-    {page === 'settings' && <ProfileSettings profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
+    {page === 'settings' && <ProfileSettings locale={locale} onLocaleChange={changeLocale} profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
     {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 

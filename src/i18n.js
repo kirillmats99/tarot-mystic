@@ -101,7 +101,7 @@ export function normalizeLocale(value) {
   const raw = String(value || '').trim().replace('_', '-');
   if (!raw) return null;
   const lower = raw.toLowerCase();
-  if (lower === 'pt' || lower.startsWith('pt-')) return 'pt-BR';
+  if (lower === 'pt' || lower === 'pt-br' || lower.startsWith('pt-br-')) return 'pt-BR';
   const base = lower.split('-')[0];
   return SUPPORTED_LOCALES.some((item) => item.code.toLowerCase() === lower) ? SUPPORTED_LOCALES.find((item) => item.code.toLowerCase() === lower).code
     : SUPPORTED_LOCALES.some((item) => item.code.toLowerCase() === base) ? SUPPORTED_LOCALES.find((item) => item.code.toLowerCase() === base).code : null;

@@ -75,7 +75,7 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
    <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>
    <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
-   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? '{t(locale, 'dailyHistory')}' : '{t(locale, 'dailyOpen')}'}</span><ChevronRight size={17}/></button>
+   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? t(locale, 'dailyHistory') : t(locale, 'dailyOpen')}</span><ChevronRight size={17}/></button>
   </article>
   <div className="today-compact-grid">
    <button className="today-compact-card" type="button" onClick={onMoonCalendar}>
@@ -88,7 +88,7 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
   <details className="today-insight-details today-moon-details"><summary>О лунном ритме</summary><p>{moon.note}</p><small>Фаза и освещённость рассчитаны приблизительно по среднему синодическому месяцу.</small></details>
   <article className="today-card today-mood-card today-mood-compact">
    <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'mood')}</div>
-   <div className="today-mood-compact-heading"><h3>{todayMood ? '{t(locale, 'moodSaved')}' : '{t(locale, 'moodQuestion')}'}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
+   <div className="today-mood-compact-heading"><h3>{todayMood ? t(locale, 'moodSaved') : t(locale, 'moodQuestion')}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
    <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
     {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
    </div>
@@ -96,7 +96,7 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
    <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>
   </article>
   <article className="today-card today-reminder-card today-reminder-compact">
-   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'reminder')}</div><h3>{reminder.enabled ? 'Напоминание включено' : '{t(locale, 'reminderTitle')}'}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : '{t(locale, 'reminderBody')}'}</p></div>
+   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'reminder')}</div><h3>{reminder.enabled ? 'Напоминание включено' : t(locale, 'reminderTitle')}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : t(locale, 'reminderBody')}</p></div>
    <div className="today-reminder-controls">
     <label className="today-reminder-time"><span>Время</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
     <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить'}</span><ChevronRight size={16}/></button>

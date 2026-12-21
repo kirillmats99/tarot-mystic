@@ -822,7 +822,7 @@ function App() {
     {page === 'settings' && <ProfileSettings locale={locale} onLocaleChange={changeLocale} profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
-    {page === 'astro' && <AstroExplorer onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
+    {page === 'astro' && <AstroExplorer locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
 
     {page === 'spreads' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>

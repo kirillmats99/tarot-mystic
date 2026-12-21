@@ -107,7 +107,7 @@ export function localizeTarotCardName(name, locale = DEFAULT_LOCALE) {
   const suit = SUITS.ru.indexOf(parts.at(-1));
   const rank = RANKS.ru.indexOf(parts.slice(0, -1).join(' '));
   if (suit < 0 || rank < 0) return name;
-  return lang === 'ru' ? name : RANKS[lang][rank] + ' of ' + SUITS[lang][suit];
+  return lang === 'ru' ? name : lang === 'en' ? RANKS[lang][rank] + ' of ' + SUITS[lang][suit] : RANKS[lang][rank] + ' de ' + SUITS[lang][suit];
 }
 export function localizeTarotCardMeaning(name, locale = DEFAULT_LOCALE) {
   const lang = MAJOR[locale] ? locale : DEFAULT_LOCALE;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
+import { getAstroUi } from './astroUiTranslations.js';
 const { Origin, Horoscope } = astrologyLibrary;
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
@@ -180,7 +181,8 @@ function buildNatalReport(chart) {
  return {bigThree,planetReadings,houseReadings,aspects,deepSections,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
 }
 
-export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false, initData = '' }) {
+export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false, initData = '', locale = 'ru' }) {
+  const copy = getAstroUi(locale);
   const [birthDate, setBirthDate] = useState('');
   const [birthTime, setBirthTime] = useState('');
   const [timeUnknown, setTimeUnknown] = useState(false);
@@ -484,43 +486,43 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
   };
 
   return <main className="content-page astro-page astro-natal-page">
-    <button className="back-link" onClick={chart ? () => setChart(null) : onBack}><ArrowLeft size={16}/> {chart ? 'К данным рождения' : 'Назад к ASTRO'}</button>
+    <button className="back-link" onClick={chart ? () => setChart(null) : onBack}><ArrowLeft size={16}/> {chart ? copy.backBirth : copy.backAstro}</button>
     <div className="astro-heading">
       <span className="eyebrow">LUNORA · ASTRO</span>
-      <h2>Твоя <span>натальная карта</span></h2>
-      <p>Планеты, знаки, дома и аспекты по месту и времени рождения.</p>
+      <h2>{copy.natalTitle} <span>{copy.natalTitleAccent}</span></h2>
+      <p>{copy.natalIntro}</p>
     </div>
 
     {!chart ? <>
-      <div className="astro-mode-note"><Sparkles size={15}/><span>Западная астрология · тропический зодиак · система домов Плацидуса.</span></div>
+      <div className="astro-mode-note"><Sparkles size={15}/><span>{copy.westernNatal}</span></div>
       <section className="astro-natal-form">
-        <label>Дата рождения<input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)}/></label>
-        <label className={timeUnknown ? 'is-muted' : ''}>Время рождения<input type="time" value={birthTime} disabled={timeUnknown} onChange={(event) => setBirthTime(event.target.value)}/></label>
-        <label className="astro-unknown-time"><input type="checkbox" checked={timeUnknown} onChange={(event) => { setTimeUnknown(event.target.checked); if (event.target.checked) setBirthTime(''); }}/> Точное время неизвестно</label>
+        <label>{copy.birthDate}<input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} max={new Date().toISOString().slice(0, 10)}/></label>
+        <label className={timeUnknown ? 'is-muted' : ''}>{copy.birthTime}<input type="time" value={birthTime} disabled={timeUnknown} onChange={(event) => setBirthTime(event.target.value)}/></label>
+        <label className="astro-unknown-time"><input type="checkbox" checked={timeUnknown} onChange={(event) => { setTimeUnknown(event.target.checked); if (event.target.checked) setBirthTime(''); }}/> {copy.unknownTime}</label>
         <div className="astro-place-search">
-          <label>Город и страна рождения<input type="text" value={placeQuery} onChange={(event) => { setPlaceQuery(event.target.value); setLocation(null); setLocations([]); }} placeholder="Например, Amsterdam, Netherlands" maxLength={120}/></label>
-          <button type="button" onClick={searchPlace} disabled={searching}><Search size={16}/>{searching ? 'Ищем…' : 'Найти город'}</button>
+          <label>{copy.cityCountry}<input type="text" value={placeQuery} onChange={(event) => { setPlaceQuery(event.target.value); setLocation(null); setLocations([]); }} placeholder="Например, Amsterdam, Netherlands" maxLength={120}/></label>
+          <button type="button" onClick={searchPlace} disabled={searching}><Search size={16}/>{searching ? copy.searching : copy.findCity}</button>
         </div>
         {locations.length > 0 && <div className="astro-location-results">
           {locations.map((item, index) => <button type="button" key={item.displayName + index} onClick={() => { setLocation(item); setLocations([]); setPlaceQuery(item.displayName); setError(''); }}>
             <MapPin size={15}/><span>{item.displayName}</span>
           </button>)}
         </div>}
-        {location && <div className="astro-location-selected"><MapPin size={15}/><span>Выбран город: {location.displayName}</span></div>}
+        {location && <div className="astro-location-selected"><MapPin size={15}/><span>{copy.selectedCity} {location.displayName}</span></div>}
         {error && <p className="astro-form-error">{error}</p>}
         {chartStorageLoading && <p className="astro-privacy-note">Проверяем, есть ли сохранённая карта…</p>}
         {chartStorageError && <p className="astro-form-error" role="alert">{chartStorageError}</p>}
         <button type="button" className="astro-calculate-button" onClick={calculateChart} disabled={chartStorageLoading || calculating || searching || !location}>
-          <Sparkles size={16}/>{calculating ? 'Рассчитываем карту…' : 'Рассчитать натальную карту'}
+          <Sparkles size={16}/>{calculating ? copy.calculatingNatal : copy.calculateNatal}
         </button>
-        <p className="astro-privacy-note"><Clock3 size={13}/> Данные рождения сохраняются только если ты отдельно нажмёшь «Сохранить карту». Для поиска города отправляется только его название.</p>
+        <p className="astro-privacy-note"><Clock3 size={13}/> {copy.privacyNatal}</p>
       </section>
       <p className="astro-source">Поиск городов: OpenStreetMap contributors. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Условия и атрибуция</a>.</p>
     </> : <>
       <section className="astro-chart-summary">
-        <span className="eyebrow">НАТАЛЬНЫЙ ПРОФИЛЬ</span>
+        <span className="eyebrow">{copy.natalProfile}</span>
         <b>{chart.city}</b>
-        <small>{chart.birthDate}{chart.birthTime ? ' · ' + chart.birthTime : ' · время неизвестно'} · {chart.timezone}</small>
+        <small>{chart.birthDate}{chart.birthTime ? ' · ' + chart.birthTime : ' · ' + copy.unknown} · {chart.timezone}</small>
         {chart.ascendant && <div className="astro-big-three">
           <div><small>Асцендент</small><b>{chart.ascendant.sign}</b><em>{chart.ascendant.degree}</em></div>
           <div><small>Середина неба</small><b>{chart.midheaven.sign}</b><em>{chart.midheaven.degree}</em></div>
@@ -528,31 +530,31 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       </section>
       <section className="astro-chart-storage" aria-live="polite">
         <div>
-          <b>{chartSaved ? 'Карта сохранена в аккаунте' : 'Сохранить натальную карту?'}</b>
+          <b>{chartSaved ? copy.saved : copy.saveQuestion}</b>
           <p>{chartSaved
-            ? 'Карта доступна при следующем открытии LUNORA на любом устройстве с твоим Telegram-аккаунтом.'
-            : 'По умолчанию данные рождения не сохраняются. Сохрани карту отдельно, чтобы вернуться к ней позже.'}</p>
+            ? copy.savedDescription
+            : copy.saveDescription}</p>
         </div>
         <div className="astro-chart-storage-actions">
           {!chartSaved && <button type="button" onClick={saveNatalChart} disabled={chartSaving || !initData}>
-            {chartSaving ? 'Сохраняем…' : 'Сохранить карту'}
+            {chartSaving ? copy.saving : copy.save}
           </button>}
-          {hasSavedChart && !confirmDeleteChart && <button type="button" className="secondary" onClick={() => setConfirmDeleteChart(true)}>Удалить сохранённую</button>}
+          {hasSavedChart && !confirmDeleteChart && <button type="button" className="secondary" onClick={() => setConfirmDeleteChart(true)}>{copy.deleteSaved}</button>}
           {hasSavedChart && confirmDeleteChart && <div className="astro-chart-delete-confirm">
-            <span>Удалить сохранённую карту из аккаунта?</span>
-            <button type="button" className="secondary" disabled={chartDeleting} onClick={() => setConfirmDeleteChart(false)}>Отмена</button>
-            <button type="button" className="danger" disabled={chartDeleting} onClick={deleteNatalChart}>{chartDeleting ? 'Удаляем…' : 'Да, удалить'}</button>
+            <span>{copy.deleteQuestion}</span>
+            <button type="button" className="secondary" disabled={chartDeleting} onClick={() => setConfirmDeleteChart(false)}>{copy.cancel}</button>
+            <button type="button" className="danger" disabled={chartDeleting} onClick={deleteNatalChart}>{chartDeleting ? copy.deleting : copy.yesDelete}</button>
           </div>}
         </div>
-        {chartStorageLoading && <small>Проверяем сохранённую карту…</small>}
+        {chartStorageLoading && <small>{copy.checking}</small>}
         {chartStorageError && <p className="astro-form-error" role="alert">{chartStorageError}</p>}
-        {!initData && <small>Сохранение доступно при открытии Mini App через Telegram.</small>}
+        {!initData && <small>{copy.telegramSave}</small>}
       </section>
       {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты рассчитаны для условного местного полудня; Луна и планеты рядом с границей знака могут иметь другое положение. Асцендент и дома не отображаются.</div>}
       {chart.highLatitude && <div className="astro-result-warning">Широта места рождения выше 60°. Система Плацидуса в таких широтах может давать нестабильные дома, поэтому дома не показываются.</div>}
       <section className="astro-transits-card">
-        <div className="astro-transits-heading"><span className="eyebrow">LUNORA · ASTRO TRANSITS</span><h3>Небо сегодня и твоя карта</h3><p>Сравним текущие положения планет с натальными позициями и покажем активные мажорные аспекты.</p></div>
-        <button type="button" className="astro-transits-button" onClick={calculateCurrentTransits} disabled={transitsLoading}><Sparkles size={16}/>{transitsLoading ? 'Рассчитываем транзиты…' : transits ? 'Обновить транзиты' : 'Рассчитать мои транзиты'}</button>
+        <div className="astro-transits-heading"><span className="eyebrow">LUNORA · ASTRO TRANSITS</span><h3>{copy.transitsTitle}</h3><p>{copy.transitsIntro}</p></div>
+        <button type="button" className="astro-transits-button" onClick={calculateCurrentTransits} disabled={transitsLoading}><Sparkles size={16}/>{transitsLoading ? copy.calculatingTransits : transits ? copy.refreshTransits : copy.calculateTransits}</button>
         {transitsError && <p className="astro-form-error" role="alert">{transitsError}</p>}
         {transits && <div className="astro-transits-results">
           <div className="astro-transits-date">РАСЧЁТ НА {transits.date.toLocaleUpperCase()} · {transits.currentPlanets.length} ПЛАНЕТ</div>
@@ -564,7 +566,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         </div>}
       </section>
       <section className="astro-result-section">
-        <h3>Положения планет</h3>
+        <h3>{copy.planetPositions}</h3>
         <div className="astro-planet-positions">
           {chart.planets.map((planet) => <div key={planet.key}>
             <span>{planet.name}{planet.retrograde ? ' ℞' : ''}</span><b>{planet.sign}</b><small>{planet.degree}{planet.house ? ' · дом ' + planet.house : ''}</small>
@@ -572,36 +574,36 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         </div>
       </section>
       {chart.houses.length > 0 && <section className="astro-result-section">
-        <h3>12 домов · Плацидус</h3>
+        <h3>{copy.houses}</h3>
         <div className="astro-house-grid">{chart.houses.map((house) => <div key={house.number}><small>{house.number} дом</small><b>{house.sign}</b><em>{house.degree}</em></div>)}</div>
       </section>}
       {chart.aspects.length > 0 && <section className="astro-result-section">
-        <h3>Основные аспекты</h3>
+        <h3>{copy.aspects}</h3>
         <div className="astro-aspect-list">{chart.aspects.slice(0, 24).map((aspect, index) => <div key={aspect.first + aspect.second + aspect.name + index}>
           <span>{aspect.first} — {aspect.second}</span><b>{aspect.name}</b><small>{aspect.orb}°</small>
         </div>)}</div>
       </section>}
       {!reportUnlocked ? <section className="astro-report-offer">
-        <span className="eyebrow">LUNORA · ПЕРСОНАЛЬНЫЙ РАЗБОР</span><h3>Хочешь понять, что всё это значит?</h3>
-        <p>Подробная расшифровка простыми словами: характер, эмоции, отношения, таланты, работа, планеты и взаимосвязи в твоей карте.</p>
-        <div className="astro-report-price"><b>{adminAllowed ? 'ТЕСТ' : '99 ⭐'}</b><span>{adminAllowed ? 'бесплатный доступ администратора' : 'Telegram Stars · разовая покупка'}</span></div>
-        <button type="button" className="astro-report-buy" disabled={paymentLoading || reportAccessLoading} onClick={() => onPurchase?.('astro_report_99', () => setReportUnlocked(true))}><Sparkles size={16}/>{reportAccessLoading ? 'Проверяем доступ…' : paymentLoading ? 'Обрабатываем оплату…' : adminAllowed ? 'Открыть расшифровку бесплатно' : 'Купить полную расшифровку · 99 ⭐'}</button>
-        <small>Оплаченный доступ сохраняется в аккаунте и восстанавливается при следующем запуске.</small>
+        <span className="eyebrow">LUNORA · ПЕРСОНАЛЬНЫЙ РАЗБОР</span><h3>{copy.reportQuestion}</h3>
+        <p>{copy.reportIntro}</p>
+        <div className="astro-report-price"><b>{adminAllowed ? copy.test : copy.stars}</b><span>{adminAllowed ? copy.adminFree : copy.oneTime}</span></div>
+        <button type="button" className="astro-report-buy" disabled={paymentLoading || reportAccessLoading} onClick={() => onPurchase?.('astro_report_99', () => setReportUnlocked(true))}><Sparkles size={16}/>{reportAccessLoading ? copy.checkingAccess : paymentLoading ? copy.processing : adminAllowed ? copy.openFree : copy.buyReport}</button>
+        <small>{copy.restoreAccess}</small>
       </section> : <section className="astro-full-report">
-        <span className="eyebrow">ТВОЯ ПЕРСОНАЛЬНАЯ РАСШИФРОВКА</span><h3>Натальная карта простыми словами</h3>
+        <span className="eyebrow">{copy.fullReport}</span><h3>{copy.reportTitle}</h3>
         {(() => { const report=buildNatalReport(chart); return <>
-          <p className="astro-report-intro">Это символическое прочтение рассчитанных положений, а не научный диагноз и не предсказание судьбы. Оставь то, что помогает лучше понять себя.</p>
-          <h4>Твоя основа</h4>{report.bigThree.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}
-          <h4>Глубокие разделы твоей карты</h4>
+          <p className="astro-report-intro">{copy.reportCaveat}</p>
+          <h4>{copy.yourCore}</h4>{report.bigThree.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}
+          <h4>{copy.deepSections}</h4>
           <div className="astro-deep-sections">{report.deepSections.map(section=><article className="astro-deep-card" key={section.id}>
             <h5>{section.title}</h5><p className="astro-deep-intro">{section.intro}</p>
             {section.items.length ? section.items.map((item,index)=><p className="astro-deep-item" key={index}>{item}</p>) : <p className="astro-deep-item">Для этого раздела в карте недостаточно рассчитанных показателей.</p>}
-            <div className="astro-deep-questions"><b>Вопросы для себя</b><ul>{section.questions.map(q=><li key={q}>{q}</li>)}</ul></div>
+            <div className="astro-deep-questions"><b>{copy.questions}</b><ul>{section.questions.map(q=><li key={q}>{q}</li>)}</ul></div>
           </article>)}</div>
-          <h4>Планеты и твои жизненные темы</h4>{report.planetReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p>{x.house&&<small>Планета находится в {x.house} доме — тема: {HOUSE_PLAIN[x.house]}.</small>}</article>)}
-          {report.houseReadings.length>0&&<><h4>Дома натальной карты</h4>{report.houseReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
-          {report.aspects.length>0&&<><h4>Связи между планетами</h4>{report.aspects.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
-          <h4>Как применить это в жизни</h4><ul>{report.practical.map(x=><li key={x}>{x}</li>)}</ul>
+          <h4>{copy.planetsThemes}</h4>{report.planetReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p>{x.house&&<small>Планета находится в {x.house} доме — тема: {HOUSE_PLAIN[x.house]}.</small>}</article>)}
+          {report.houseReadings.length>0&&<><h4>{copy.natalHouses}</h4>{report.houseReadings.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
+          {report.aspects.length>0&&<><h4>{copy.planetLinks}</h4>{report.aspects.map(x=><article key={x.title}><b>{x.title}</b><p>{x.text}</p></article>)}</>}
+          <h4>{copy.applyLife}</h4><ul>{report.practical.map(x=><li key={x}>{x}</li>)}</ul>
           {chart.timeUnknown&&<p className="astro-report-caveat">Поскольку время рождения неизвестно, Асцендент и дома не включены. Положение Луны и планет рядом с границей знака может быть приблизительным.</p>}
           {chart.highLatitude&&<p className="astro-report-caveat">Для этой широты дома не показываются, поскольку система Плацидуса может быть нестабильной.</p>}
         </>; })()}

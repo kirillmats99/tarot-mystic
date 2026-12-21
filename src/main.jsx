@@ -220,7 +220,7 @@ function App() {
     setLocale(nextLocale);
     try { localStorage.setItem('lunora-locale', nextLocale); } catch {}
   };
-  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  useEffect(() => { document.documentElement.lang = locale; document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'; }, [locale]);
   const [page, setPage] = useState('home');
   const [splashFinished, setSplashFinished] = useState(false);
   const [enteringWorld, setEnteringWorld] = useState(false);

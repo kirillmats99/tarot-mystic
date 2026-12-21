@@ -14,8 +14,8 @@ test('localizes all 22 Major Arcana names in the first-wave languages', () => {
 
 test('localizes Minor Arcana names and all four suits', () => {
   assert.equal(localizeTarotCardName('Туз Кубков', 'en'), 'Ace of Cups');
-  assert.equal(localizeTarotCardName('Король Мечей', 'es'), 'Rey of Espadas');
-  assert.equal(localizeTarotCardName('Десятка Жезлов', 'pt-BR'), 'Dez of Paus');
+  assert.equal(localizeTarotCardName('Король Мечей', 'es'), 'Rey de Espadas');
+  assert.equal(localizeTarotCardName('Десятка Жезлов', 'pt-BR'), 'Dez de Paus');
   assert.equal(getLocalizedTarotSuitName('Пентаклей', 'en'), 'Pentacles');
 });
 

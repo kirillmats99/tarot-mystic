@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Brain, Check, ChevronLeft, ChevronRight, CircleHelp, Plus, Save, Sparkles, Trash2, Trophy } from 'lucide-react';
 import './tarot-academy.css';
+import { translate as t } from './i18n.js';
 
 const STORAGE_KEY = 'lunora-tarot-academy-v1';
 const DEFAULT_POSITIONS = [
@@ -16,7 +17,7 @@ function readLocalProgress() {
   } catch { return { learnedCards: [], quizCorrect: 0, quizAttempts: 0 }; }
 }
 
-export default function TarotAcademy({ deck = [], cardArt = {}, assetBase = '', getMeaning, initData = '', apiBase = '', onBack, onUseCustomSpread }) {
+export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, assetBase = '', getMeaning, initData = '', apiBase = '', onBack, onUseCustomSpread }) {
   const [tab, setTab] = useState('learn');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
@@ -129,24 +130,24 @@ export default function TarotAcademy({ deck = [], cardArt = {}, assetBase = '', 
   };
 
   return <main className="content-page tarot-academy-page">
-    <button className="back-link" type="button" onClick={selected ? () => setSelected('') : onBack}><ArrowLeft size={16}/> {selected ? 'Ко всем картам' : 'Назад в Таро'}</button>
-    <header className="academy-heading"><span className="eyebrow">LUNORA · TAROT ACADEMY</span><h2>Учись читать <span>символы</span></h2><p className="muted intro">Изучай 78 карт, тренируй память и создавай расклады под свои вопросы.</p></header>
-    <div className="academy-progress"><div><b>{progress.learnedCards.length} / {cards.length}</b><span>карт изучено</span></div><div className="academy-progress-track"><i style={{ width: (progress.learnedCards.length / Math.max(1, cards.length) * 100) + '%' }}/></div><div><b>{progress.quizCorrect}</b><span>верных ответов</span></div></div>
-    <div className="academy-tabs" role="tablist" aria-label="Разделы Академии Таро">
-      <button type="button" className={tab === 'learn' ? 'active' : ''} onClick={() => { setTab('learn'); setSelected(''); }}><BookOpen size={15}/> Обучение</button>
-      <button type="button" className={tab === 'quiz' ? 'active' : ''} onClick={() => { setTab('quiz'); setSelected(''); if (!quizCard) startQuiz(); }}><Brain size={15}/> Тренировка</button>
-      <button type="button" className={tab === 'custom' || tab === 'create' ? 'active' : ''} onClick={() => { setTab('custom'); setSelected(''); }}><Sparkles size={15}/> Мои расклады</button>
+    <button className="back-link" type="button" onClick={selected ? () => setSelected('') : onBack}><ArrowLeft size={16}/> {selected ? t(locale, 'backCards') : t(locale, 'backTarot')}</button>
+    <header className="academy-heading"><span className="eyebrow">LUNORA · TAROT ACADEMY</span><h2>{t(locale, 'academyTitle')}</h2><p className="muted intro">{t(locale, 'academyIntro')}</p></header>
+    <div className="academy-progress"><div><b>{progress.learnedCards.length} / {cards.length}</b><span>{t(locale, 'learned')}</span></div><div className="academy-progress-track"><i style={{ width: (progress.learnedCards.length / Math.max(1, cards.length) * 100) + '%' }}/></div><div><b>{progress.quizCorrect}</b><span>{t(locale, 'correct')}</span></div></div>
+    <div className="academy-tabs" role="tablist" aria-label={t(locale, 'academySections')}>
+      <button type="button" className={tab === 'learn' ? 'active' : ''} onClick={() => { setTab('learn'); setSelected(''); }}><BookOpen size={15}/>{t(locale, 'learning')}</button>
+      <button type="button" className={tab === 'quiz' ? 'active' : ''} onClick={() => { setTab('quiz'); setSelected(''); if (!quizCard) startQuiz(); }}><Brain size={15}/>{t(locale, 'practice')}</button>
+      <button type="button" className={tab === 'custom' || tab === 'create' ? 'active' : ''} onClick={() => { setTab('custom'); setSelected(''); }}><Sparkles size={15}/>{t(locale, 'mySpreads')}</button>
     </div>
     {error && <p className="academy-error" role="status">{error}</p>}
-    {loading && <p className="muted">Загружаем твой прогресс…</p>}
+    {loading && <p className="muted">{t(locale, 'loadingProgress')}</p>}
     {!loading && tab === 'learn' && <>
       {currentCard ? <section className="academy-card-detail">
         <div className="academy-card-art">{currentCard.image && <img src={assetBase + encodeURIComponent(currentCard.image)} alt={'Карта ' + currentCard.name}/>}<span>{currentCard.name}</span></div>
-        <div className="academy-card-copy"><small>{currentCard.major ? 'СТАРШИЙ АРКАН' : currentCard.suit.toUpperCase()}</small><h3>{currentCard.name}</h3><p className="academy-english">{currentCard.english}</p><b>Ключевой смысл</b><p>{getMeaning(currentCard.name)}</p><b>Вопрос для практики</b><p>Как эта тема может проявляться в моей жизни сейчас? Какие реальные факты подтверждают моё прочтение?</p>
-          <button type="button" className={learned.has(currentCard.name) ? 'academy-learned is-done' : 'academy-learned'} onClick={() => toggleLearned(currentCard.name)}>{learned.has(currentCard.name) ? <><Check size={16}/> Изучено</> : <><BookOpen size={16}/> Отметить изученной</>}</button>
+        <div className="academy-card-copy"><small>{currentCard.major ? 'СТАРШИЙ АРКАН' : currentCard.suit.toUpperCase()}</small><h3>{currentCard.name}</h3><p className="academy-english">{currentCard.english}</p><b >{t(locale, 'keyMeaning')}</b><p>{getMeaning(currentCard.name)}</p><b >{t(locale, 'practiceQuestion')}</b><p>Как эта тема может проявляться в моей жизни сейчас? Какие реальные факты подтверждают моё прочтение?</p>
+          <button type="button" className={learned.has(currentCard.name) ? 'academy-learned is-done' : 'academy-learned'} onClick={() => toggleLearned(currentCard.name)}>{learned.has(currentCard.name) ? <><Check size={16}/ >{t(locale, 'studied')}</> : <><BookOpen size={16}/ >{t(locale, 'markLearned')}</>}</button>
         </div>
       </section> : <>
-        <label className="academy-search"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти карту…" aria-label="Поиск карты"/></label>
+        <label className="academy-search"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(locale, 'findCard')} aria-label="Поиск карты"/></label>
         <div className="academy-card-grid">{filtered.map((card) => <button type="button" key={card.name} className={learned.has(card.name) ? 'academy-card-tile is-done' : 'academy-card-tile'} onClick={() => setSelected(card.name)}><span>{card.image && <img src={assetBase + encodeURIComponent(card.image)} alt=""/>}{learned.has(card.name) && <i><Check size={12}/></i>}</span><b>{card.name}</b><small>{card.major ? 'Старший аркан' : card.suit}</small></button>)}</div>
       </>}
     </>}

@@ -43,3 +43,12 @@ test('provides first-wave translations for onboarding and daily dashboard', () =
   }
   assert.equal(translate('de', 'onboardingTitle'), translate('en', 'onboardingTitle'));
 });
+
+test('provides first-wave Tarot library and navigation translations', () => {
+  for (const locale of ['ru', 'en', 'es', 'pt-BR']) {
+    for (const key of ['libraryEyebrow', 'searchCard', 'notFound', 'academyTitle', 'practice', 'tarotSpace', 'newSpread', 'profileSettings']) {
+      assert.ok(translate(locale, key).length > 2, locale + ':' + key);
+    }
+  }
+  assert.equal(translate('de', 'libraryEyebrow'), translate('en', 'libraryEyebrow'));
+});

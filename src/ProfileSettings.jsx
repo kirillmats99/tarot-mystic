@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, UserRound, CalendarDays, Bell, ShieldCheck, Stars, Save, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, UserRound, CalendarDays, Bell, ShieldCheck, Stars, Save, CheckCircle2, LifeBuoy } from 'lucide-react';
+import SupportCenter from './SupportCenter.jsx';
 import './profile-settings.css';
 import { SUPPORTED_LOCALES, translate } from './i18n.js';
 
@@ -18,7 +19,7 @@ function parseBirthDate(value) {
   return iso;
 }
 
-export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack }) {
+export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack, initData }) {
   const t = (key) => translate(locale, key);
   const [name, setName] = useState(profile?.name || '');
   const [birthDateText, setBirthDateText] = useState(formatBirthDate(profile?.birthDate));
@@ -29,6 +30,7 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
   const [cancelSaving, setCancelSaving] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [showAgreement, setShowAgreement] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
   useEffect(() => {
     setName(profile?.name || '');
     setBirthDateText(formatBirthDate(profile?.birthDate));
@@ -55,6 +57,7 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
   };
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const reminderTimes = [...new Set([reminder?.time || '09:00', '07:00','08:00','09:00','10:00','12:00','18:00','19:00','20:00','21:00','22:00'])].sort();
+  if (showSupport) return <SupportCenter locale={locale} initData={initData} onBack={() => setShowSupport(false)} />;
   if (showAgreement) return <main className="content-page profile-settings-page profile-agreement-page">
     <button className="back-link" type="button" onClick={() => setShowAgreement(false)}><ArrowLeft size={16}/> {t('back')}</button>
     <p className="eyebrow">LUNORA · LEGAL</p>
@@ -157,6 +160,13 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
       <button type="button" onClick={() => { setShowAgreement(true); window.scrollTo({ top: 0, behavior: 'auto' }); }}>
         <span><ShieldCheck size={17}/></span>
         <span><b>{locale === 'ru' ? 'Пользовательское соглашение' : 'User Agreement'}</b><small>{locale === 'ru' ? 'Условия использования LUNORA' : 'Terms for using LUNORA'}</small></span>
+        <span className="profile-settings-legal-arrow">›</span>
+      </button>
+    </section>
+    <section className="profile-settings-support-link">
+      <button type="button" onClick={() => { setShowSupport(true); window.scrollTo({ top: 0, behavior: 'auto' }); }}>
+        <span><LifeBuoy size={17}/></span>
+        <span><b>{locale === 'ru' ? 'Поддержка' : 'Support'}</b><small>{locale === 'ru' ? 'Задать вопрос и отслеживать обращения' : 'Ask a question and track your requests'}</small></span>
         <span className="profile-settings-legal-arrow">›</span>
       </button>
     </section>

@@ -286,6 +286,29 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS promo_redemptions_user_idx
       ON promo_redemptions (telegram_user_id, promo_id, status);
 
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      subject TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_progress', 'answered', 'closed')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS support_tickets_status_updated_idx
+      ON support_tickets (status, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS support_tickets_user_updated_idx
+      ON support_tickets (telegram_user_id, updated_at DESC);
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id BIGSERIAL PRIMARY KEY,
+      ticket_id BIGINT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+      sender_role TEXT NOT NULL CHECK (sender_role IN ('user', 'admin')),
+      sender_telegram_id BIGINT,
+      message TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS support_messages_ticket_created_idx
+      ON support_messages (ticket_id, created_at ASC);
+
     CREATE TABLE IF NOT EXISTS wheel_task_claims (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

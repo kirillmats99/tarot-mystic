@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarDays, CheckCircle2, Crown, Heart, LockKeyhole, Moon, Sparkles, BriefcaseBusiness } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Crown, Heart, LockKeyhole, Moon, Sparkles, BriefcaseBusiness } from 'lucide-react';
 import { getPersonalHoroscope } from './LunoraToday.jsx';
 import './horoscope-center.css';
 
@@ -118,6 +118,5 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
     <p className="horoscope-plus-note"><Crown size={15}/>{c.plusNote}</p>
    </section>
   )}
-  <footer className="horoscope-footer"><CalendarDays size={14}/><span>{c.disclaimer}</span></footer>
  </main>;
 }

@@ -34,6 +34,7 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   const [lessonAnswer, setLessonAnswer] = useState('');
   const [lessonChecked, setLessonChecked] = useState(false);
   const [completedLessons, setCompletedLessons] = useState(() => { try { const v=JSON.parse(localStorage.getItem(LESSON_PROGRESS_KEY)||'[]'); return Array.isArray(v)?v:[]; } catch { return []; } });
+  const [lessonCloudReady,setLessonCloudReady]=useState(!initData);
   const [plusActive, setPlusActive] = useState(false);
   const [accessLoading, setAccessLoading] = useState(Boolean(initData));
   const [query, setQuery] = useState('');
@@ -79,6 +80,25 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   };
 
   useEffect(() => { loadData(); }, [initData]);
+  useEffect(()=>{
+    if(!initData||!apiBase){setLessonCloudReady(true);return undefined;}
+    let cancelled=false;
+    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'academy_lessons'}))
+      .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
+      .then(data=>{
+        if(cancelled)return;
+        const remote=Array.isArray(data.state)?data.state:[];
+        const local=(()=>{try{const v=JSON.parse(localStorage.getItem(LESSON_PROGRESS_KEY)||'[]');return Array.isArray(v)?v:[];}catch{return[];}})();
+        const merged=[...new Set([...remote,...local])];
+        setCompletedLessons(merged);
+        try{localStorage.setItem(LESSON_PROGRESS_KEY,JSON.stringify(merged));}catch{}
+      }).catch(()=>{}).finally(()=>{if(!cancelled)setLessonCloudReady(true);});
+    return ()=>{cancelled=true;};
+  },[initData,apiBase]);
+  useEffect(()=>{
+    if(!lessonCloudReady||!initData||!apiBase)return;
+    fetch(apiBase+'/api/user-state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,key:'academy_lessons',state:completedLessons})}).catch(()=>{});
+  },[completedLessons,lessonCloudReady,initData,apiBase]);
 
   useEffect(() => {
     if (!initData || !apiBase) { setAccessLoading(false); return; }

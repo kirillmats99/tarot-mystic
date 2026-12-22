@@ -286,6 +286,14 @@ export async function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS promo_redemptions_user_idx
       ON promo_redemptions (telegram_user_id, promo_id, status);
 
+    CREATE TABLE IF NOT EXISTS user_app_state (
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      state_key TEXT NOT NULL CHECK (state_key IN ('mood', 'quests', 'academy_lessons')),
+      state_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (telegram_user_id, state_key)
+    );
+
     CREATE TABLE IF NOT EXISTS support_tickets (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

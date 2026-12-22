@@ -29,7 +29,12 @@ export default function SupportInbox({ initData }) {
     } catch (e) { setError(e.message || 'Ошибка загрузки'); }
     finally { setLoading(false); }
   };
-  useEffect(() => { if (initData) load(); }, [initData]);
+  useEffect(() => {
+    if (!initData) return undefined;
+    load();
+    const timer = window.setInterval(() => load(), 30000);
+    return () => window.clearInterval(timer);
+  }, [initData]);
   const openTicket = (ticket) => {
     const next = opened === String(ticket.id) ? null : String(ticket.id);
     setOpened(next); setReply('');

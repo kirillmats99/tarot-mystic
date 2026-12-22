@@ -37,7 +37,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
-const rateLimiters = { support: createRateLimiter({ limit: 4, windowMs: 5 * 60_000 }), promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+const rateLimiters = { support: createRateLimiter({ limit: 4, windowMs: 5 * 60_000 }), promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }), userState: createRateLimiter({ limit: 20, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -124,6 +124,27 @@ function send(res, status, payload) {
     'Cache-Control': 'no-store',
   });
   res.end(JSON.stringify(payload));
+}
+
+async function sendTelegramNotice(chatId, message) {
+  if (!BOT_TOKEN || !chatId) return false;
+  try {
+    const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: String(chatId), text: message, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) {
+      console.warn('Telegram support notification was not delivered:', data.description || response.status);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn('Telegram support notification failed:', error.message);
+    return false;
+  }
 }
 
 
@@ -376,6 +397,43 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && /^\/api\/support\/tickets\/\d+\/messages$/.test(url.pathname)) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.support, user.id, 'Слишком много сообщений. Попробуй позже.')) return;
+      const ticketId = Number(url.pathname.split('/')[4]);
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (!Number.isSafeInteger(ticketId) || ticketId <= 0 || message.length < 10 || message.length > 3000) {
+        return send(res, 400, { error: 'Сообщение должно содержать от 10 до 3000 символов.' });
+      }
+      const ticket = await pool.query(
+        'SELECT id, subject, status FROM support_tickets WHERE id = $1 AND telegram_user_id = $2 LIMIT 1',
+        [ticketId, String(user.id)]
+      );
+      if (!ticket.rowCount) return send(res, 404, { error: 'Обращение не найдено.' });
+      if (ticket.rows[0].status === 'closed') return send(res, 409, { error: 'Обращение закрыто. Создай новое, если вопрос остался.' });
+      await pool.query(
+        "INSERT INTO support_messages (ticket_id, sender_role, sender_telegram_id, message) VALUES ($1, 'user', $2, $3)",
+        [ticketId, String(user.id), message]
+      );
+      await pool.query(
+        "UPDATE support_tickets SET status = 'new', updated_at = NOW() WHERE id = $1",
+        [ticketId]
+      );
+      await sendTelegramNotice(process.env.ADMIN_TELEGRAM_ID,
+        'Новое сообщение в поддержке LUNORA\nОбращение #' + ticketId + ' · ' + ticket.rows[0].subject +
+        '\nПользователь: ' + (user.username ? '@' + user.username : user.first_name || user.id) +
+        '\n\n' + message.slice(0, 2500));
+      return send(res, 201, { ok: true });
+    } catch (error) {
+      console.error('Support reply failed:', error.message);
+      return send(res, 503, { error: 'Не удалось отправить сообщение. Попробуй позже.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/support/tickets') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
@@ -420,6 +478,10 @@ const server = createServer(async (req, res) => {
         "INSERT INTO support_messages (ticket_id, sender_role, sender_telegram_id, message) VALUES ($1, 'user', $2, $3)",
         [ticket.rows[0].id, String(user.id), message]
       );
+      await sendTelegramNotice(process.env.ADMIN_TELEGRAM_ID,
+        'Новое обращение в поддержку LUNORA\n#' + ticket.rows[0].id + ' · ' + subject +
+        '\nПользователь: ' + (user.username ? '@' + user.username : user.first_name || user.id) +
+        '\n\n' + message.slice(0, 2500));
       return send(res, 201, { ok: true, ticket: { ...ticket.rows[0], messages: [{ senderRole: 'user', message }] } });
     } catch (error) {
       console.error('Support ticket create failed:', error.message);
@@ -480,6 +542,12 @@ const server = createServer(async (req, res) => {
           "INSERT INTO support_messages (ticket_id, sender_role, sender_telegram_id, message) VALUES ($1, 'admin', $2, $3)",
           [ticketId, String(user.id), reply]
         );
+        const owner = await pool.query('SELECT telegram_user_id, subject FROM support_tickets WHERE id = $1', [ticketId]);
+        if (owner.rows[0]) {
+          await sendTelegramNotice(owner.rows[0].telegram_user_id,
+            'Ответ поддержки LUNORA · обращение #' + ticketId + '\n' + owner.rows[0].subject +
+            '\n\n' + reply.slice(0, 2500));
+        }
       }
       if (status) {
         await pool.query('UPDATE support_tickets SET status = $2, updated_at = NOW() WHERE id = $1', [ticketId, status]);
@@ -1187,6 +1255,52 @@ const server = createServer(async (req, res) => {
           ? 'Database is temporarily unavailable'
           : 'Telegram authentication is not configured',
       });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/user-state') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.userState, user.id, 'Слишком много запросов синхронизации. Подожди минуту.')) return;
+      const key = url.searchParams.get('key') || '';
+      if (!['mood', 'quests', 'academy_lessons'].includes(key)) return send(res, 400, { error: 'Invalid state key' });
+      const result = await pool.query(
+        'SELECT state_data, updated_at FROM user_app_state WHERE telegram_user_id = $1 AND state_key = $2',
+        [String(user.id), key]
+      );
+      return send(res, 200, { ok: true, state: result.rows[0]?.state_data ?? null, updatedAt: result.rows[0]?.updated_at ?? null });
+    } catch (error) {
+      console.error('User state load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить облачные данные.' });
+    }
+  }
+
+  if (req.method === 'PUT' && url.pathname === '/api/user-state') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.userState, user.id, 'Слишком много запросов синхронизации. Подожди минуту.')) return;
+      const key = body.key;
+      if (!['mood', 'quests', 'academy_lessons'].includes(key)) return send(res, 400, { error: 'Invalid state key' });
+      const raw = JSON.stringify(body.state);
+      if (!raw || raw.length > 50_000) return send(res, 400, { error: 'State is too large or invalid' });
+      if (key === 'mood' && (!Array.isArray(body.state) || body.state.length > 90)) return send(res, 400, { error: 'Invalid mood state' });
+      if (key === 'quests' && (!body.state || typeof body.state !== 'object' || Array.isArray(body.state))) return send(res, 400, { error: 'Invalid quest state' });
+      if (key === 'academy_lessons' && (!Array.isArray(body.state) || body.state.length > 20 || body.state.some((item) => typeof item !== 'string' || item.length > 80))) return send(res, 400, { error: 'Invalid academy state' });
+      await pool.query(
+        `INSERT INTO user_app_state (telegram_user_id, state_key, state_data, updated_at)
+         VALUES ($1, $2, $3::jsonb, NOW())
+         ON CONFLICT (telegram_user_id, state_key)
+         DO UPDATE SET state_data = EXCLUDED.state_data, updated_at = NOW()`,
+        [String(user.id), key, raw]
+      );
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('User state save failed:', error.message);
+      return send(res, 503, { error: 'Не удалось сохранить облачные данные.' });
     }
   }
 

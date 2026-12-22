@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Moon, Sparkles, Orbit, ChevronRight, Sun, Sprout, MoonStar, Cloud, CloudRain } from 'lucide-react';
+import { Moon, Sparkles, Orbit, ChevronRight, Sun, Sprout, MoonStar, Cloud, CloudRain, Clock3, BellRing, BellOff, Check } from 'lucide-react';
 import './lunora-today.css';
 import { getLocalDateKey, getMoodInsights, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
 import { translate as t } from './i18n.js';
@@ -123,13 +123,21 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
    <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>
   </article>
   <article className="today-card today-reminder-card today-reminder-compact">
-   <div className="today-reminder-copy"><div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'reminder')}</div><h3>{reminder.enabled ? 'Напоминание включено' : t(locale, 'reminderTitle')}</h3><p className="today-card-copy">{reminder.enabled ? 'LUNORA напомнит о твоём моменте каждый день.' : t(locale, 'reminderBody')}</p></div>
-   <div className="today-reminder-controls">
-    <label className="today-reminder-time"><span>Время</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
-    <button className="today-action today-reminder-toggle" disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}><span>{reminderSaving ? 'Сохраняем…' : reminder.enabled ? 'Выключить' : 'Включить'}</span><ChevronRight size={16}/></button>
+   <div className="today-reminder-top">
+    <div className="today-reminder-emblem">{reminder.enabled ? <BellRing size={23} strokeWidth={1.45}/> : <BellOff size={23} strokeWidth={1.45}/>}<i/></div>
+    <div className="today-reminder-copy">
+     <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'reminder')}</div>
+     <h3>{reminder.enabled ? 'Твой ритуал настроен' : 'Создай свой ежедневный ритуал'}</h3>
+     <p className="today-card-copy">{reminder.enabled ? 'В назначенное время LUNORA пригласит тебя уделить минуту себе.' : 'Выбери удобное время — и LUNORA бережно напомнит сделать паузу.'}</p>
+    </div>
+    <span className={'today-reminder-status'+(reminder.enabled?' is-active':'')}>{reminder.enabled ? <><Check size={12}/> Активен</> : 'Пауза'}</span>
+   </div>
+   <div className="today-reminder-settings">
+    <label className="today-reminder-time"><span><Clock3 size={14}/> ВРЕМЯ РИТУАЛА</span><select value={reminder.time || '09:00'} disabled={reminderSaving} onChange={(event)=>onReminderTimeChange?.(event.target.value)}><option value="08:00">08:00</option><option value="09:00">09:00</option><option value="10:00">10:00</option><option value="12:00">12:00</option><option value="18:00">18:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label>
+    <button className={'today-reminder-toggle'+(reminder.enabled?' is-enabled':'')} disabled={reminderSaving || !onReminderToggle} onClick={()=>onReminderToggle(!reminder.enabled)}>{reminderSaving ? <><span className="today-reminder-spinner"/> Сохраняем…</> : reminder.enabled ? <><BellOff size={16}/> Выключить напоминание</> : <><BellRing size={16}/> Включить ритуал <ChevronRight size={16}/></>}</button>
    </div>
    {showReminderTest && <button className="today-action today-reminder-test" disabled={reminderTestSending || !onReminderTest} onClick={onReminderTest}><span>{reminderTestSending ? 'Отправляем тест…' : 'Отправить тестовое сообщение'}</span><ChevronRight size={16}/></button>}
-   <small className="today-disclaimer">Время указано по часовому поясу устройства. Можно отключить в любой момент.</small>
+   <small className="today-disclaimer today-reminder-note">Время указано по часовому поясу устройства. Настройку можно изменить или отключить в любой момент.</small>
   </article>
  </section>;
 }

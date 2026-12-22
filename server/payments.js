@@ -3,6 +3,7 @@ import { pool } from './db.js';
 import { awardReferralReward } from './referrals.js';
 import { buildSubscriptionStatus } from './subscriptionStatus.js';
 import { isValidPreCheckoutOrder, matchesSuccessfulPaymentOrder, isValidSubscriptionPayment, isValidSubscriptionRenewal } from './paymentValidation.js';
+import { reservePromoForInvoice, releasePromoReservation, finalizePromoReservation } from './promos.js';
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const PRODUCTS = {
@@ -55,18 +56,24 @@ async function telegram(method, body) {
   return result.result;
 }
 
-export async function createStarsInvoice(userId, productCode) {
+export async function createStarsInvoice(userId, productCode, promoCode = '') {
   const product = PRODUCTS[productCode];
   if (!product) throw new Error('Unknown product');
   const payload = randomUUID();
   let amount = product.amount;
   let wheelRewardId = null;
   let discountPercent = null;
+  let promoDiscount = null;
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    if (productCode.startsWith('reading_')) {
+    if (promoCode) {
+      promoDiscount = await reservePromoForInvoice(client, userId, promoCode, payload, productCode, product.amount);
+      amount = promoDiscount.amount;
+      discountPercent = promoDiscount.discountPercent;
+    }
+    if (!promoCode && productCode.startsWith('reading_')) {
       const reward = await client.query(
         `SELECT id, reward_value FROM wheel_rewards
          WHERE telegram_user_id = $1 AND reward_type = 'discount'
@@ -101,7 +108,7 @@ export async function createStarsInvoice(userId, productCode) {
 
   try {
     const description = discountPercent
-      ? product.description + ` · скидка ${discountPercent}% от колеса удачи`
+      ? product.description + (promoDiscount ? ` · промокод ${promoDiscount.code}, скидка ${discountPercent}%` : ` · скидка ${discountPercent}% от колеса удачи`)
       : product.description;
     const invoiceUrl = await telegram('createInvoiceLink', {
       title: product.title,
@@ -112,9 +119,10 @@ export async function createStarsInvoice(userId, productCode) {
       prices: [{ label: product.title, amount }],
       ...(product.subscriptionPeriod ? { subscription_period: product.subscriptionPeriod } : {}),
     });
-    return { invoiceUrl, payload, amount, originalAmount: product.amount, discountPercent };
+    return { invoiceUrl, payload, amount, originalAmount: product.amount, discountPercent, promoCode: promoDiscount?.code || null };
   } catch (error) {
     await pool.query("UPDATE payment_transactions SET status = 'failed' WHERE invoice_payload = $1 AND status = 'pending'", [payload]);
+    if (promoDiscount) await releasePromoReservation(payload, userId);
     if (wheelRewardId) {
       await pool.query(
         'UPDATE wheel_rewards SET reserved_payload = NULL, reserved_until = NULL WHERE id = $1 AND reserved_payload = $2 AND used_at IS NULL',
@@ -132,7 +140,9 @@ export async function handlePreCheckoutQuery(query) {
     [query.invoice_payload],
   );
   const payment = result.rows[0];
-  const valid = isValidPreCheckoutOrder(payment, query);
+  let valid = isValidPreCheckoutOrder(payment, query);
+  const promoReservation = await pool.query('SELECT status, reserved_until > NOW() AS active FROM promo_redemptions WHERE payment_payload = $1', [query.invoice_payload]);
+  if (promoReservation.rowCount && (promoReservation.rows[0].status !== 'reserved' || !promoReservation.rows[0].active)) valid = false;
   await telegram('answerPreCheckoutQuery', {
     pre_checkout_query_id: query.id,
     ok: Boolean(valid),
@@ -205,6 +215,9 @@ export async function handleSuccessfulPayment(userId, payment) {
        WHERE id = $1`,
       [order.id, payment.telegram_payment_charge_id, payment.provider_payment_charge_id || null],
     );
+    await finalizePromoReservation(client, userId, payment.invoice_payload).catch((error) => {
+      if (!/not reserved/i.test(error.message)) throw error;
+    });
     if (order.wheel_reward_id) {
       const consumed = await client.query(
         `UPDATE wheel_rewards SET used_at = NOW(), reserved_payload = NULL, reserved_until = NULL

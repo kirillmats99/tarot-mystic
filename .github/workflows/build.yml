@@ -23,6 +23,7 @@ jobs:
           node --check server/index.js
           node --check server/db.js
           node --check server/payments.js
+          node --check server/promos.js
           node --check server/referrals.js
           node --check server/wheel.js
           node --check server/streaks.js

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, RefreshCw, Users, BookOpen, Stars, CreditCard, Gift, Activity, TrendingUp } from 'lucide-react';
+import PromoManager from './PromoManager.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 const card = { background: 'rgba(255,255,255,.045)', border: '1px solid rgba(210,185,225,.13)', borderRadius: 16, padding: 16 };
@@ -72,6 +73,7 @@ export default function AdminPanel({ initData, onBack }) {
           <div><b>{data.referrals.rewards || 0}</b><div style={muted}>Бонусы</div></div>
         </div>
       </section>
+      <PromoManager initData={initData} />
       <section style={{ ...card, marginTop: 12 }}>
         <h3 style={{ margin: '0 0 12px' }}>Последние пользователи</h3>
         {data.users.map(u => <div key={u.id} style={{ padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,.07)' }}>

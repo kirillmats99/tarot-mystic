@@ -271,6 +271,10 @@ function App() {
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentCatalog, setPaymentCatalog] = useState([]);
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoApplying, setPromoApplying] = useState(false);
+  const [promoError, setPromoError] = useState('');
   const [referralData, setReferralData] = useState(null);
   const [adminAllowed, setAdminAllowed] = useState(false);
   const [subscription, setSubscription] = useState(null);
@@ -416,11 +420,29 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
-  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
+  const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
     if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
+  };
+  const applyPromoCode = async () => {
+    const code = promoCodeInput.trim().toUpperCase();
+    if (!code || !telegramInitData || promoApplying) return;
+    setPromoApplying(true); setPromoError('');
+    try {
+      const response = await fetch(API_BASE + '/api/promos/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, code }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Промокод не подошёл.');
+      if (data.promo.type === 'free_reading') {
+        const redeemedResponse = await fetch(API_BASE + '/api/promos/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, code }) });
+        const redeemed = await redeemedResponse.json().catch(() => ({}));
+        if (!redeemedResponse.ok || !redeemed.ok) throw new Error(redeemed.error || 'Не удалось активировать промокод.');
+        setCreditBalance(redeemed.balance || 0); setPromoCodeInput(''); setAppliedPromo(null);
+        alert('Промокод активирован! Начислено бесплатных раскладов: ' + redeemed.creditsAdded + '.');
+      } else { setAppliedPromo(data.promo); }
+    } catch (error) { setPromoError(error.message || 'Не удалось применить промокод.'); setAppliedPromo(null); }
+    finally { setPromoApplying(false); }
   };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
@@ -590,8 +612,8 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      const useStandardCredit = creditBalance > 0 && readingTier === 50;
-      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
+      const useStandardCredit = creditBalance > 0 && !appliedPromo;
+      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
@@ -607,11 +629,11 @@ function App() {
         setPaymentLoading(false);
         return;
       }
-      const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}` }) });
+      const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}`, ...(appliedPromo?.type === 'discount' ? { promoCode: appliedPromo.code } : {}) }) });
       const invoice = await invoiceResponse.json().catch(() => ({}));
       if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
       tg.openInvoice(invoice.invoiceUrl, async (status) => {
-        if (status !== 'paid') { setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
+        if (status !== 'paid') { if (appliedPromo?.type === 'discount') fetch(API_BASE + '/api/promos/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, payload: invoice.payload }) }).catch(() => {}); setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
         try {
           let paid = false;
           for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -626,6 +648,7 @@ function App() {
           if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
           setCreditBalance(used.balance || 0);
           setReadingClaimToken(used.claimToken);
+          setAppliedPromo(null); setPromoCodeInput(''); setPromoError('');
           makeDeck();
         } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
         finally { setPaymentLoading(false); }
@@ -938,8 +961,17 @@ function App() {
       <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
       <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
       {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>{paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>{paymentCatalog.find((item) => item.code === 'reading_99')?.amount ?? '—'} Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>{paymentCatalog.find((item) => item.code === 'reading_149')?.amount ?? '—'} Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
-      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—') + ' Stars'}</strong></div>
-      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : adminAllowed ? 'Открыть тестовый расклад бесплатно' : paymentLoading ? 'Подготавливаем оплату…' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
+      {spread.id !== 'daily' && !adminAllowed && <section className="question-panel" style={{ marginTop: 12 }}>
+        <span className="eyebrow">ЕСТЬ ПРОМОКОД?</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+          <input value={promoCodeInput} onChange={e=>setPromoCodeInput(e.target.value.toUpperCase().replace(/\s/g,''))} placeholder="Введи промокод" maxLength={32} aria-label="Промокод" style={{ minWidth: 0, flex: 1, borderRadius: 12, padding: '12px', color: 'inherit', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(210,185,225,.2)' }} />
+          <button className="secondary-btn" onClick={applyPromoCode} disabled={promoApplying || !promoCodeInput.trim() || telegramAuthStatus !== 'authenticated'}>{promoApplying ? 'Проверяем…' : 'Применить'}</button>
+        </div>
+        {promoError && <p role="alert" style={{ color: '#ffb2b2', marginBottom: 0 }}>{promoError}</p>}
+        {appliedPromo?.type === 'discount' && <p style={{ color: '#b8e4c5', marginBottom: 0 }}>Промокод {appliedPromo.code} применён: скидка {appliedPromo.value}%.</p>}
+      </section>}
+      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : (appliedPromo?.type === 'discount' ? Math.max(1, Math.round((paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? 0) * (100 - appliedPromo.value) / 100)) : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—')) + ' Stars'}</strong></div>
+      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : adminAllowed ? 'Открыть тестовый расклад бесплатно' : paymentLoading ? 'Подготавливаем оплату…' : appliedPromo?.type === 'discount' ? 'Оплатить со скидкой' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
       {spread.id !== 'daily' && <p className="tiny-note">{adminAllowed ? 'Тестовый режим администратора: все уровни раскладов бесплатны только для твоего аккаунта.' : creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
     </main>}
 

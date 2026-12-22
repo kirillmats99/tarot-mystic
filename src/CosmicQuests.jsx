@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Moon, Sparkles, Orbit, Compass, Check, LockKeyhole, Trophy, Flame, Star } from 'lucide-react';
 import { getLocalDateKey, loadMoodEntries } from './moodJournal.js';
 import './cosmic-quests.css';
@@ -17,9 +17,30 @@ function markQuest(id, date = getLocalDateKey()) {
   return next;
 }
 
-export default function CosmicQuests({ onBack, onDaily, onMood, onMoon, dailyUsed, readingCount = 0, currentStreak = 0, hasProfile = false }) {
+export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDaily, onMood, onMoon, dailyUsed, readingCount = 0, currentStreak = 0, hasProfile = false }) {
   const today = getLocalDateKey();
   const [questState, setQuestState] = useState(readQuestState);
+  const [cloudReady,setCloudReady]=useState(!initData);
+  useEffect(()=>{
+    if(!initData||!apiBase){setCloudReady(true);return undefined;}
+    let cancelled=false;
+    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'quests'}))
+      .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
+      .then(data=>{
+        if(cancelled)return;
+        const remote=data.state&&typeof data.state==='object'?data.state:{};
+        const local=readQuestState();
+        const merged={...remote};
+        Object.entries(local).forEach(([day,state])=>{merged[day]={...(merged[day]||{}),...(state||{})};});
+        setQuestState(merged);
+        try{localStorage.setItem(QUEST_KEY,JSON.stringify(merged));}catch{}
+      }).catch(()=>{}).finally(()=>{if(!cancelled)setCloudReady(true);});
+    return ()=>{cancelled=true;};
+  },[initData,apiBase]);
+  useEffect(()=>{
+    if(!cloudReady||!initData||!apiBase)return;
+    fetch(apiBase+'/api/user-state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,key:'quests',state:questState})}).catch(()=>{});
+  },[questState,cloudReady,initData,apiBase]);
   const moodDone = useMemo(() => loadMoodEntries().some(entry => entry.date === today), [today]);
   const moonDone = Boolean(questState[today]?.moon);
   const dailyDone = Boolean(dailyUsed);
@@ -62,6 +83,6 @@ export default function CosmicQuests({ onBack, onDaily, onMood, onMoon, dailyUse
         </article>;
       })}</div>
     </section>
-    <p className="quest-privacy-note">Прогресс миссий и коллекция достижений сохраняются локально на этом устройстве. Это символические отметки — без рейтингов, обязательств и обещаний наград.</p>
+    <p className="quest-privacy-note">Прогресс сохраняется на устройстве и синхронизируется с Telegram-аккаунтом при подключении; без сети остаётся локальная копия. Это символические отметки — без рейтингов, обязательств и обещаний наград.</p>
   </main>;
 }

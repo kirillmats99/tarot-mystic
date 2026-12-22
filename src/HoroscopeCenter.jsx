@@ -45,15 +45,6 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
  const now = new Date();
  const horoscope = useMemo(() => getPersonalHoroscope(profile?.zodiacSign, now), [profile?.zodiacSign]);
  const sign = profile?.zodiacSign;
- const loadAccess = async () => {
-  if (!initData) { setAccessLoading(false); return; }
-  try {
-   const response = await fetch(`${apiBase}/api/horoscopes/access?${new URLSearchParams({ initData })}`);
-   const data = await response.json().catch(() => ({}));
-   if (response.ok && data.ok) setAccess({ weekUnlocked:Boolean(data.weekUnlocked), monthUnlocked:Boolean(data.monthUnlocked), plusActive:Boolean(data.plusActive) });
-  } catch (error) { console.error('LUNORA horoscope access:', error); }
-  finally { setAccessLoading(false); }
- };
  useEffect(() => { let cancelled=false; if (!initData) { setAccessLoading(false); return () => {}; } (async()=>{ try { const response=await fetch(`${apiBase}/api/horoscopes/access?${new URLSearchParams({initData})}`); const data=await response.json().catch(()=>({})); if(!cancelled&&response.ok&&data.ok)setAccess({weekUnlocked:Boolean(data.weekUnlocked),monthUnlocked:Boolean(data.monthUnlocked),plusActive:Boolean(data.plusActive)}); } catch(error){ console.error('LUNORA horoscope access:',error); } finally { if(!cancelled)setAccessLoading(false); } })(); return ()=>{cancelled=true;}; }, [initData, apiBase]);
  const isUnlocked = period === 'week' ? access.weekUnlocked || access.plusActive : period === 'month' ? access.monthUnlocked || access.plusActive : true;
  const priceFor = (code, fallback) => paymentCatalog.find(item => item.code === code)?.amount ?? fallback;

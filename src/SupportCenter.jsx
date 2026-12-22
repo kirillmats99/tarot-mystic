@@ -19,6 +19,8 @@ export default function SupportCenter({ locale = 'ru', initData, onBack }) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [opened, setOpened] = useState(null);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replySending, setReplySending] = useState('');
   const load = async () => {
     if (!initData) { setLoading(false); setError(t.error); return; }
     setLoading(true); setError('');
@@ -46,6 +48,23 @@ export default function SupportCenter({ locale = 'ru', initData, onBack }) {
       await load();
     } catch (e) { setError(e.message || t.error); }
     finally { setSending(false); }
+  };
+  const sendReply = async (event, ticket) => {
+    event.preventDefault();
+    const text = String(replyDrafts[ticket.id] || '').trim();
+    if (text.length < 10 || text.length > 3000 || replySending) return;
+    setReplySending(String(ticket.id)); setError('');
+    try {
+      const response = await fetch(API_BASE + '/api/support/tickets/' + ticket.id + '/messages', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData, message: text })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || t.error);
+      setReplyDrafts(current => ({ ...current, [ticket.id]: '' }));
+      await load();
+    } catch (e) { setError(e.message || t.error); }
+    finally { setReplySending(''); }
   };
   const statusText = (status) => t[status] || t.new;
   return <main className="content-page profile-settings-page support-center-page">
@@ -76,7 +95,14 @@ export default function SupportCenter({ locale = 'ru', initData, onBack }) {
             <span className={'support-status '+ticket.status}><Icon size={12}/>{statusText(ticket.status)}</span>
             <ChevronDown size={16} className="support-ticket-chevron"/>
           </button>
-          {expanded && <div className="support-ticket-thread">{(ticket.messages||[]).map((item,index)=><div className={'support-message '+item.senderRole} key={item.id||index}><small>{item.senderRole==='admin'?t.reply:t.you} · {new Date(item.createdAt).toLocaleString(locale==='ru'?'ru-RU':'en-GB')}</small><p>{item.message}</p></div>)}</div>}
+          {expanded && <div className="support-ticket-thread">
+            {(ticket.messages||[]).map((item,index)=><div className={'support-message '+item.senderRole} key={item.id||index}><small>{item.senderRole==='admin'?t.reply:t.you} · {new Date(item.createdAt).toLocaleString(locale==='ru'?'ru-RU':'en-GB')}</small><p>{item.message}</p></div>)}
+            {ticket.status !== 'closed' && <form className="support-reply-form" onSubmit={event=>sendReply(event,ticket)}>
+              <label htmlFor={'support-reply-'+ticket.id}>{locale==='ru'?'Продолжить диалог':'Continue conversation'}</label>
+              <textarea id={'support-reply-'+ticket.id} rows={3} maxLength={3000} minLength={10} value={replyDrafts[ticket.id] || ''} onChange={event=>setReplyDrafts(current=>({...current,[ticket.id]:event.target.value}))} placeholder={locale==='ru'?'Напиши дополнительное сообщение…':'Write a follow-up message…'}/>
+              <button className="secondary-btn full" type="submit" disabled={replySending===String(ticket.id)||(replyDrafts[ticket.id]||'').trim().length<10}><Send size={14}/>{replySending===String(ticket.id)?(locale==='ru'?'Отправляем…':'Sending…'):(locale==='ru'?'Отправить сообщение':'Send message')}</button>
+            </form>}
+          </div>}
         </article>;
       })}
     </section>

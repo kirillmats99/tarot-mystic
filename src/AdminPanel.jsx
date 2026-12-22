@@ -74,6 +74,22 @@ export default function AdminPanel({ initData, onBack }) {
           <div><b>{data.referrals.rewards || 0}</b><div style={muted}>Бонусы</div></div>
         </div>
       </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 8px' }}>MYSTIC PLUS · доступ администратора</h3>
+        <p style={muted}>Выдать подписку текущему администратору на 30 дней без списания Stars.</p>
+        <button className="secondary-btn" onClick={async () => {
+          if (!window.confirm('Выдать этому аккаунту MYSTIC PLUS на 30 дней?')) return;
+          try {
+            const response = await fetch(API_BASE + '/api/admin/mystic-plus/grant-self', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ initData }),
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось выдать подписку');
+            window.alert('MYSTIC PLUS активирован на 30 дней.');
+          } catch (e) { window.alert(e.message || 'Ошибка выдачи подписки'); }
+        }}>Выдать себе MYSTIC PLUS на 30 дней</button>
+      </section>
       <SupportInbox initData={initData} />
       <PromoManager initData={initData} />
       <section style={{ ...card, marginTop: 12 }}>

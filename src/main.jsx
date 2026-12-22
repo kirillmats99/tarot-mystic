@@ -271,6 +271,10 @@ function App() {
   const [creditBalance, setCreditBalance] = useState(0);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentCatalog, setPaymentCatalog] = useState([]);
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoApplying, setPromoApplying] = useState(false);
+  const [promoError, setPromoError] = useState('');
   const [referralData, setReferralData] = useState(null);
   const [adminAllowed, setAdminAllowed] = useState(false);
   const [subscription, setSubscription] = useState(null);
@@ -416,11 +420,29 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
-  const begin = (item) => { setReadingClaimToken(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
+  const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
     if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
+  };
+  const applyPromoCode = async () => {
+    const code = promoCodeInput.trim().toUpperCase();
+    if (!code || !telegramInitData || promoApplying) return;
+    setPromoApplying(true); setPromoError('');
+    try {
+      const response = await fetch(API_BASE + '/api/promos/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, code }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Промокод не подошёл.');
+      if (data.promo.type === 'free_reading') {
+        const redeemedResponse = await fetch(API_BASE + '/api/promos/redeem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, code }) });
+        const redeemed = await redeemedResponse.json().catch(() => ({}));
+        if (!redeemedResponse.ok || !redeemed.ok) throw new Error(redeemed.error || 'Не удалось активировать промокод.');
+        setCreditBalance(redeemed.balance || 0); setPromoCodeInput(''); setAppliedPromo(null);
+        alert('Промокод активирован! Начислено бесплатных раскладов: ' + redeemed.creditsAdded + '.');
+      } else { setAppliedPromo(data.promo); }
+    } catch (error) { setPromoError(error.message || 'Не удалось применить промокод.'); setAppliedPromo(null); }
+    finally { setPromoApplying(false); }
   };
   const makeDeck = () => {
     const shuffled = [...deck].sort(() => Math.random() - 0.5);
@@ -590,7 +612,7 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      const useStandardCredit = creditBalance > 0 && readingTier === 50;
+      const useStandardCredit = creditBalance > 0 && readingTier === 50 && !appliedPromo;
       const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {

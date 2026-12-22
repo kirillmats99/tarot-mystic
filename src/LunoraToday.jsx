@@ -53,7 +53,7 @@ export function getPersonalHoroscope(sign, date) {
  return { ...entry, ...theme };
 }
 
-export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
+export default function LunoraToday({ locale = 'en', initData = '', apiBase = '', dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -61,10 +61,35 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
  const horoscope=useMemo(()=>getPersonalHoroscope(profile?.zodiacSign,now),[profile?.zodiacSign,horoscopeDateKey]);
  const todayKey=getLocalDateKey(now);
  const [moodEntries,setMoodEntries]=useState(()=>loadMoodEntries());
+ const [moodCloudReady,setMoodCloudReady]=useState(!initData);
+ const [moodSyncStatus,setMoodSyncStatus]=useState(initData?'loading':'local');
+ useEffect(()=>{
+  if(!initData||!apiBase){setMoodCloudReady(true);setMoodSyncStatus('local');return undefined;}
+  let cancelled=false;
+  fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'mood'}))
+   .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Sync unavailable');return data;})
+   .then(data=>{
+    if(cancelled)return;
+    const merged=[...loadMoodEntries(),...(Array.isArray(data.state)?data.state:[])];
+    const byDate=new Map();merged.forEach(entry=>{if(entry&&entry.date&&entry.mood)byDate.set(entry.date,entry);});
+    const next=[...byDate.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,90);
+    setMoodEntries(next);saveMoodEntries(next);setMoodSyncStatus('synced');
+   })
+   .catch(()=>{if(!cancelled)setMoodSyncStatus('local');})
+   .finally(()=>{if(!cancelled)setMoodCloudReady(true);});
+  return ()=>{cancelled=true;};
+ },[initData,apiBase]);
+
  const todayMood=moodEntries.find((entry)=>entry.date===todayKey)?.mood||null;
  const moodWeek=useMemo(()=>getMoodWeek(moodEntries,now),[moodEntries,horoscopeDateKey]);
  const moodInsights=useMemo(()=>getMoodInsights(moodEntries,now),[moodEntries,horoscopeDateKey]);
- useEffect(()=>{saveMoodEntries(moodEntries);},[moodEntries]);
+ useEffect(()=>{
+  saveMoodEntries(moodEntries);
+  if(!moodCloudReady||!initData||!apiBase)return;
+  fetch(apiBase+'/api/user-state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,key:'mood',state:moodEntries})})
+   .then(response=>{if(!response.ok)throw new Error('sync');setMoodSyncStatus('synced');})
+   .catch(()=>setMoodSyncStatus('local'));
+ },[moodEntries,moodCloudReady,initData,apiBase]);
  const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
  const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
  return <section className="today-dashboard today-dashboard-compact">
@@ -93,7 +118,7 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
    <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
     {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
    </div>
-   <div className="today-mood-footer"><small>Отметка хранится только на этом устройстве.</small><span>{moodInsights.recordedDays} из 30 дней отмечено</span></div>
+   <div className="today-mood-footer"><small>{moodSyncStatus==='synced' ? 'Синхронизируется с твоим Telegram-аккаунтом.' : moodSyncStatus==='loading' ? 'Проверяем облачную копию…' : 'Локальная копия на этом устройстве.'}</small><span>{moodInsights.recordedDays} из 30 дней отмечено</span></div>
    <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>
   </article>
   <article className="today-card today-reminder-card today-reminder-compact">

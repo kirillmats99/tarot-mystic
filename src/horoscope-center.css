@@ -37,3 +37,13 @@
 @media(max-width:390px){.horoscope-report,.horoscope-locked{padding:15px}.horoscope-topic-grid article{padding:11px}}
 
 .horoscope-period-focus{margin:0 0 10px;padding:13px 14px;border:1px solid rgba(216,183,124,.2);border-radius:14px;background:linear-gradient(135deg,rgba(216,183,124,.09),rgba(255,255,255,.015))}.horoscope-period-focus span{display:block;margin-bottom:6px;color:#d8b77c;font-size:9px;font-weight:800;letter-spacing:1.2px}.horoscope-period-focus b{color:#f0e5d2;font:500 17px var(--font-display)}.horoscope-period-focus p{margin:6px 0 0;color:#c2c7bf;font-size:11px;line-height:1.55}
+
+.horoscope-transits{margin-top:14px;padding:14px;border:1px solid rgba(166,190,181,.14);border-radius:15px;background:rgba(7,14,18,.28)}
+.horoscope-transits-heading .eyebrow{display:block;color:#d8b77c;font-size:9px;font-weight:800;letter-spacing:1.1px}
+.horoscope-transits-heading p,.horoscope-transits-note,.horoscope-transits-fallback p{margin:7px 0 0;color:#aeb8b3;font-size:11px;line-height:1.55}
+.horoscope-transit-list{display:grid;gap:7px;margin-top:12px}
+.horoscope-transit-list article{display:flex;flex-direction:column;gap:5px;padding:10px 11px;border:1px solid rgba(166,190,181,.12);border-radius:11px;background:rgba(255,255,255,.025)}
+.horoscope-transit-list article b{color:#e8dfd0;font-size:11px;font-weight:650}
+.horoscope-transit-list article span{color:#c6ae83;font-size:10px;line-height:1.4}
+.horoscope-transits-fallback{margin-top:12px;padding:11px;border:1px solid rgba(216,183,124,.15);border-radius:11px;background:rgba(216,183,124,.045)}
+.horoscope-transits-fallback b{color:#e3c995;font-size:11px}

@@ -3,6 +3,7 @@ import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-r
 import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
 import { getAstroUi } from './astroUiTranslations.js';
+import { formatZonedDate, getZonedClock, normalizeTimeZone } from './astroTime.js';
 const { Origin, Horoscope } = astrologyLibrary;
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
@@ -105,11 +106,6 @@ const TRANSIT_ASPECTS = [
   { name: 'Трин', angle: 120, orb: 3.5 },
   { name: 'Оппозиция', angle: 180, orb: 3.5 },
 ];
-function getLocalClock(timeZone) {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return { year: Number(values.year), month: Number(values.month), date: Number(values.day), hour: Number(values.hour), minute: Number(values.minute) };
-}
 function getTransitInterpretation(transit, natal, aspect) {
   const transitTheme = PLANET_PLAIN[transit.name] || 'текущие процессы и изменения';
   const natalTheme = PLANET_PLAIN[natal.name] || 'личные особенности';
@@ -384,7 +380,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       setChart({
         planets, houses, aspects, ascendant, midheaven,
         city: location.displayName || location.name,
-        timezone: origin.timezone?.name || 'часовой пояс определён по координатам',
+        timezone: normalizeTimeZone(origin.timezone?.name),
         birthDate, birthTime: timeUnknown ? null : birthTime,
         timeUnknown, highLatitude, latitude: location.latitude, longitude: location.longitude,
       });
@@ -457,7 +453,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
     setTransitsLoading(true);
     setTransitsError('');
     try {
-      const clock = getLocalClock(chart.timezone);
+      const clock = getZonedClock(new Date(), chart.timezone);
       const origin = new Origin({ year: clock.year, month: clock.month - 1, date: clock.date, hour: clock.hour, minute: clock.minute, latitude: chart.latitude, longitude: chart.longitude });
       const horoscope = new Horoscope({ origin, houseSystem: 'whole-sign', zodiac: 'tropical', aspectTypes: ['major'], aspectPoints: ['bodies'], aspectWithPoints: ['bodies'], language: 'en' });
       const currentPlanets = (horoscope.CelestialBodies?.all || []).map((planet) => ({
@@ -477,7 +473,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         });
       }));
       found.sort((first, second) => first.orb - second.orb);
-      const localDate = new Intl.DateTimeFormat('ru-RU', { timeZone: chart.timezone, day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+      const localDate = formatZonedDate(new Date(), chart.timezone, 'ru-RU');
       setTransits({ date: localDate, currentPlanets, aspects: found.slice(0, 12), total: found.length });
     } catch (calculationError) {
       console.error('LUNORA transits:', calculationError);

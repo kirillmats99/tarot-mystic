@@ -629,11 +629,11 @@ function App() {
         setPaymentLoading(false);
         return;
       }
-      const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}` }) });
+      const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}`, ...(appliedPromo?.type === 'discount' ? { promoCode: appliedPromo.code } : {}) }) });
       const invoice = await invoiceResponse.json().catch(() => ({}));
       if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
       tg.openInvoice(invoice.invoiceUrl, async (status) => {
-        if (status !== 'paid') { setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
+        if (status !== 'paid') { if (appliedPromo?.type === 'discount') fetch(API_BASE + '/api/promos/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, payload: invoice.payload }) }).catch(() => {}); setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
         try {
           let paid = false;
           for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -648,6 +648,7 @@ function App() {
           if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
           setCreditBalance(used.balance || 0);
           setReadingClaimToken(used.claimToken);
+          setAppliedPromo(null); setPromoCodeInput(''); setPromoError('');
           makeDeck();
         } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
         finally { setPaymentLoading(false); }

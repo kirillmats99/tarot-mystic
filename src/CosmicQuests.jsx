@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Moon, Sparkles, Orbit, Compass, Check, LockKeyhole, Trophy, Flame, Star } from 'lucide-react';
 import { getLocalDateKey, loadMoodEntries } from './moodJournal.js';
+import { qualityText as tx } from './qualityLocale.js';
 import './cosmic-quests.css';
 
 const QUEST_KEY = 'lunora-cosmic-quests-v1';
 function readQuestState() {
   try {
     const value = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}');
-    return value && typeof value === 'object' ? value : {};
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch { return {}; }
 }
 function markQuest(id, date = getLocalDateKey()) {
@@ -17,7 +18,7 @@ function markQuest(id, date = getLocalDateKey()) {
   return next;
 }
 
-export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDaily, onMood, onMoon, dailyUsed, readingCount = 0, currentStreak = 0, hasProfile = false }) {
+export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDaily, onMood, onMoon, dailyUsed, readingCount = 0, currentStreak = 0, hasProfile = false, locale = 'en' }) {
   const today = getLocalDateKey();
   const [questState, setQuestState] = useState(readQuestState);
   const [cloudReady,setCloudReady]=useState(!initData);
@@ -45,25 +46,25 @@ export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDa
   const moonDone = Boolean(questState[today]?.moon);
   const dailyDone = Boolean(dailyUsed);
   const tasks = [
-    { id: 'daily', icon: Moon, title: 'Открой карту дня', detail: 'Одна бесплатная карта для спокойного взгляда на сегодняшний день.', done: dailyDone, action: onDaily, actionLabel: dailyDone ? 'Уже открыта' : 'Открыть карту' },
-    { id: 'mood', icon: Sparkles, title: 'Отметь своё состояние', detail: 'Небольшая пауза, чтобы заметить и назвать свои чувства.', done: moodDone, action: onMood, actionLabel: moodDone ? 'Отмечено' : 'Сделать чек-ин' },
-    { id: 'moon', icon: Orbit, title: 'Исследуй лунный ритм', detail: 'Загляни в календарь и выбери день, о котором хочется узнать больше.', done: moonDone, action: () => { const next = markQuest('moon', today); setQuestState(next); onMoon?.(); }, actionLabel: moonDone ? 'Исследовано' : 'Открыть календарь' }
+    { id: 'daily', icon: Moon, title: tx(locale,'Открой карту дня','Reveal your card of the day'), detail: tx(locale,'Одна бесплатная карта для спокойного взгляда на сегодняшний день.','One free card to reflect on the day ahead.'), done: dailyDone, action: onDaily, actionLabel: dailyDone ? tx(locale,'Уже открыта','Already revealed') : tx(locale,'Открыть карту','Reveal card') },
+    { id: 'mood', icon: Sparkles, title: tx(locale,'Отметь своё состояние','Check in with yourself'), detail: tx(locale,'Небольшая пауза, чтобы заметить и назвать свои чувства.','Take a short pause to notice and name how you feel.'), done: moodDone, action: onMood, actionLabel: moodDone ? tx(locale,'Отмечено','Completed') : tx(locale,'Сделать чек-ин','Check in') },
+    { id: 'moon', icon: Orbit, title: tx(locale,'Исследуй лунный ритм','Explore the lunar rhythm'), detail: tx(locale,'Загляни в календарь и выбери день, о котором хочется узнать больше.','Visit the calendar and choose a day you would like to explore.'), done: moonDone, action: () => { const next = markQuest('moon', today); setQuestState(next); onMoon?.(); }, actionLabel: moonDone ? tx(locale,'Исследовано','Explored') : tx(locale,'Открыть календарь','Open calendar') }
   ];
   const completed = tasks.filter(task => task.done).length;
   const achievements = [
-    { icon: Star, title: 'Первый шаг', detail: 'Сделай свой первый расклад.', done: readingCount >= 1 },
-    { icon: Sparkles, title: 'Исследователь', detail: 'Сохрани пять раскладов в истории.', done: readingCount >= 5 },
-    { icon: Orbit, title: 'Личный космос', detail: 'Заполни профиль рождения.', done: hasProfile },
-    { icon: Flame, title: 'Постоянство', detail: 'Собери серию из семи дней.', done: currentStreak >= 7 }
+    { icon: Star, title: tx(locale,'Первый шаг','First step'), detail: tx(locale,'Сделай свой первый расклад.','Complete your first Tarot reading.'), done: readingCount >= 1 },
+    { icon: Sparkles, title: tx(locale,'Исследователь','Explorer'), detail: tx(locale,'Сохрани пять раскладов в истории.','Save five readings to your history.'), done: readingCount >= 5 },
+    { icon: Orbit, title: tx(locale,'Личный космос','Personal cosmos'), detail: tx(locale,'Заполни профиль рождения.','Complete your birth profile.'), done: hasProfile },
+    { icon: Flame, title: tx(locale,'Постоянство','Consistency'), detail: tx(locale,'Собери серию из семи дней.','Build a seven-day streak.'), done: currentStreak >= 7 }
   ];
   const unlocked = achievements.filter(item => item.done).length;
   return <main className="content-page cosmic-quests-page">
-    <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> На главную</button>
-    <div className="cosmic-quests-heading"><span className="eyebrow">LUNORA · ТВОЙ ПУТЬ</span><div className="cosmic-quests-orbit"><Compass size={28}/></div><h2>Космические <span>миссии</span></h2><p>Маленькие ритуалы, которые помогают чаще возвращаться к себе.</p></div>
+    <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> {tx(locale,'На главную','Home')}</button>
+    <div className="cosmic-quests-heading"><span className="eyebrow">LUNORA · {tx(locale,'ТВОЙ ПУТЬ','YOUR JOURNEY')}</span><div className="cosmic-quests-orbit"><Compass size={28}/></div><h2>{tx(locale,'Космические','Cosmic')} <span>{tx(locale,'миссии','missions')}</span></h2><p>{tx(locale,'Маленькие ритуалы, которые помогают чаще возвращаться к себе.','Small rituals that help you reconnect with yourself.')}</p></div>
     <section className="quest-daily-panel">
-      <div className="quest-panel-top"><div><span className="eyebrow">МИССИЯ ДНЯ</span><h3>Три шага к себе</h3></div><div className="quest-progress-count">{completed}<small>/ 3</small></div></div>
+      <div className="quest-panel-top"><div><span className="eyebrow">{tx(locale,'МИССИЯ ДНЯ','DAILY MISSION')}</span><h3>{tx(locale,'Три шага к себе','Three steps back to yourself')}</h3></div><div className="quest-progress-count">{completed}<small>/ 3</small></div></div>
       <div className="quest-progress-track"><span style={{ width: (completed / tasks.length * 100) + '%' }}/></div>
-      <p className="quest-progress-caption">{completed === 3 ? 'Сегодня ты уделил(а) время всем трём ритуалам.' : 'Каждый шаг можно выполнить в своём темпе.'}</p>
+      <p className="quest-progress-caption">{completed === 3 ? tx(locale,'Сегодня ты уделил(а) время всем трём ритуалам.','You made time for all three rituals today.') : tx(locale,'Каждый шаг можно выполнить в своём темпе.','Take each step at your own pace.')}</p>
       <div className="quest-task-list">{tasks.map(task => {
         const Icon = task.icon;
         return <article className={'quest-task' + (task.done ? ' is-done' : '')} key={task.id}>
@@ -74,15 +75,15 @@ export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDa
       })}</div>
     </section>
     <section className="quest-achievements">
-      <div className="quest-section-heading"><div><span className="eyebrow">ТВОИ ОТКРЫТИЯ</span><h3>Коллекция достижений</h3></div><span className="quest-achievement-count"><Trophy size={15}/> {unlocked}/{achievements.length}</span></div>
+      <div className="quest-section-heading"><div><span className="eyebrow">{tx(locale,'ТВОИ ОТКРЫТИЯ','YOUR DISCOVERIES')}</span><h3>{tx(locale,'Коллекция достижений','Achievement collection')}</h3></div><span className="quest-achievement-count"><Trophy size={15}/> {unlocked}/{achievements.length}</span></div>
       <div className="quest-achievement-grid">{achievements.map(item => {
         const Icon = item.icon;
         return <article className={'quest-achievement' + (item.done ? ' unlocked' : '')} key={item.title}>
           <div className="quest-achievement-icon">{item.done ? <Icon size={22}/> : <LockKeyhole size={19}/>}</div>
-          <b>{item.title}</b><p>{item.detail}</p><small>{item.done ? 'ДОСТИЖЕНИЕ ОТКРЫТО' : 'ЕЩЁ ВПЕРЕДИ'}</small>
+          <b>{item.title}</b><p>{item.detail}</p><small>{item.done ? tx(locale,'ДОСТИЖЕНИЕ ОТКРЫТО','ACHIEVEMENT UNLOCKED') : tx(locale,'ЕЩЁ ВПЕРЕДИ','STILL AHEAD')}</small>
         </article>;
       })}</div>
     </section>
-    <p className="quest-privacy-note">Прогресс сохраняется на устройстве и синхронизируется с Telegram-аккаунтом при подключении; без сети остаётся локальная копия. Это символические отметки — без рейтингов, обязательств и обещаний наград.</p>
+    <p className="quest-privacy-note">{tx(locale,'Прогресс сохраняется на устройстве и синхронизируется с Telegram-аккаунтом при подключении; без сети остаётся локальная копия. Это символические отметки — без рейтингов, обязательств и обещаний наград.','Progress is saved on this device and synced with your Telegram account when connected; an offline copy remains available. These are symbolic check-ins, with no rankings, obligations or promised rewards.')}</p>
   </main>;
 }

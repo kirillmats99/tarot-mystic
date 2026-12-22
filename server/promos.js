@@ -97,12 +97,12 @@ export async function reservePromoForInvoice(client, userId, rawCode, payload, p
   return { id: promo.id, code: promo.code, discountPercent: percent, amount };
 }
 
-export async function releasePromoReservation(payload) {
+export async function releasePromoReservation(payload, userId) {
   if (!pool || !payload) return;
   await pool.query(
     `UPDATE promo_redemptions SET status = 'released', reserved_until = NULL
-     WHERE payment_payload = $1 AND status = 'reserved'`,
-    [payload],
+     WHERE payment_payload = $1 AND telegram_user_id = $2 AND status = 'reserved'`,
+    [payload, String(userId)],
   );
 }
 

@@ -612,7 +612,7 @@ function App() {
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     setPaymentLoading(true);
     try {
-      const useStandardCredit = creditBalance > 0 && readingTier === 50 && !appliedPromo;
+      const useStandardCredit = creditBalance > 0 && !appliedPromo;
       const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {

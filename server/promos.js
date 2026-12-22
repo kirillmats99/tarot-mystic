@@ -159,7 +159,7 @@ export async function createPromoCode(input) {
 
 export async function setPromoCodeActive(id, active) {
   if (!pool) throw new Error('Database is not configured');
-  if (!/^\\d+$/.test(String(id))) throw new Error('Invalid promo id');
+  if (!/^\d+$/.test(String(id))) throw new Error('Invalid promo id');
   const result = await pool.query(
     'UPDATE promo_codes SET is_active = $2 WHERE id = $1 RETURNING id, is_active AS "isActive"',
     [id, Boolean(active)],

@@ -14,3 +14,9 @@
 @media(min-width:650px){.luna-guide-layout{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:center}.luna-guide-character{width:220px;height:220px}.luna-guide-dialogue{padding:27px 24px}}
 @media(max-height:700px){.luna-guide-layout{gap:0;padding-top:32px}.luna-guide-character{width:175px;height:175px}.luna-guide-dialogue{padding:18px 17px 15px}.luna-guide-dialogue h1{font-size:27px}.luna-guide-progress{margin:13px 0}.luna-guide-note{margin-top:9px}}
 @media(prefers-reduced-motion:reduce){.luna-guide,.luna-guide-orbit,.luna-guide-portrait,.luna-guide-stars i{animation:none!important}}
+
+.luna-guide-features{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 0;padding:0;list-style:none}
+.luna-guide-features li{padding:6px 9px;border:1px solid rgba(216,189,139,.18);border-radius:999px;background:rgba(216,189,139,.055);color:#d8d2c4;font-size:9px;line-height:1.35}
+.luna-guide-dialogue{max-height:min(78vh,720px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-height:760px){.luna-guide-layout{padding-top:38px}.luna-guide-character{width:145px;height:145px}.luna-guide-dialogue{max-height:calc(100dvh - 210px)}.luna-guide-progress{margin:12px 0}}
+@media(min-width:650px){.luna-guide-dialogue{max-height:82vh}}

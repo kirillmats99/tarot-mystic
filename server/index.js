@@ -476,7 +476,7 @@ const server = createServer(async (req, res) => {
       } else if (update.message?.text?.startsWith('/start')) {
         const startPayload = update.message.text.trim().split(/\s+/, 2)[1] || '';
         const referralMatch = startPayload.match(/^ref_([a-f0-9]{12})$/i);
-        if (referralMatch) await handleReferralStart(update.message, referralMatch[1]);
+        await handleReferralStart(update.message, referralMatch?.[1] || '');
       }
       return send(res, 200, { ok: true });
     } catch (error) {

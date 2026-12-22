@@ -55,3 +55,20 @@
 .profile-settings-cancelled{display:grid;gap:6px;margin-top:12px;padding:11px;border:1px solid rgba(129,185,148,.22);border-radius:11px;background:rgba(129,185,148,.055)}
 .profile-settings-cancelled>b{display:flex;align-items:center;gap:6px;color:#a8d1b4;font-size:10px}
 .profile-settings-cancelled>span{color:#9eafa7;font-size:9px;line-height:1.5}
+
+
+.profile-settings-legal-link{margin-top:12px;padding:0;border:1px solid rgba(166,190,181,.14);border-radius:16px;background:linear-gradient(145deg,rgba(27,44,46,.76),rgba(13,23,27,.95));overflow:hidden}
+.profile-settings-legal-link button{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;padding:13px 15px;border:0;background:transparent;color:#e8eee8;text-align:left}
+.profile-settings-legal-link button>span:first-child{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid rgba(216,183,124,.25);border-radius:12px;background:rgba(216,183,124,.07);color:#d9bd88}
+.profile-settings-legal-link button>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.profile-settings-legal-link b{font:600 15px var(--font-display);color:#f0eee6}
+.profile-settings-legal-link small{font-size:9px;color:#91a69c}
+.profile-settings-legal-arrow{font-size:25px;color:#cdb482}
+.profile-agreement-page{padding-bottom:calc(35px + env(safe-area-inset-bottom))}
+.profile-agreement-page>h2{max-width:520px}
+.profile-agreement-updated{margin:10px 0 18px;color:#9eafa7;font-size:10px}
+.profile-agreement-section{margin:11px 0;padding:15px;border:1px solid rgba(166,190,181,.14);border-radius:15px;background:linear-gradient(145deg,rgba(27,44,46,.68),rgba(13,23,27,.9))}
+.profile-agreement-section h3{margin:0 0 8px;color:#e1c58f;font:600 17px var(--font-display)}
+.profile-agreement-section p{margin:8px 0 0;color:#b8c5bd;font-size:11px;line-height:1.75}
+.profile-agreement-section a{color:#e1c58f;text-decoration:underline;text-underline-offset:3px}
+.profile-agreement-note{margin:17px 4px 0;padding:13px;border-top:1px solid rgba(216,183,124,.2);color:#d6c49c;font-size:10px;line-height:1.65;text-align:center}

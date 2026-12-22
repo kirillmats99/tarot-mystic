@@ -22,6 +22,18 @@ const zodiacForDate = (value, locale) => {
   if ((m===1&&d>=20)||(m===2&&d<=18)) return tx(locale,'Водолей','Aquarius');
   return tx(locale,'Рыбы','Pisces');
 };
+const relationLabel = (value, locale) => {
+  const labels = {
+    'Близкий человек': ['Близкий человек', 'Close person'],
+    'Партнёр': ['Партнёр', 'Partner'],
+    'Семья': ['Семья', 'Family'],
+    'Друг': ['Друг', 'Friend'],
+    'Коллега': ['Коллега', 'Colleague'],
+    'Другое': ['Другое', 'Other'],
+  };
+  const pair = labels[value];
+  return pair ? tx(locale, pair[0], pair[1]) : value;
+};
 const readPeople = () => {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -155,7 +167,7 @@ export default function MyPeople({ onBack, initData = '', locale = 'en' }) {
       <section className="my-people-toolbar"><div><Users size={20}/><span><b>{people.length} {tx(locale,'из','of')} 30</b><small>{tx(locale,'сохранённых профилей','saved profiles')}</small></span></div><button type="button" onClick={openNew} disabled={!peopleLoaded || saving || people.length >= 30}><Plus size={16}/> {tx(locale,'Добавить','Add')}</button></section>
       <div className={'my-people-sync '+(syncStatus==='synced'?'is-synced':'')}>{syncStatus==='synced' ? <Cloud size={15}/> : <CloudOff size={15}/>}<span>{syncStatus==='loading' ? tx(locale,'Загружаем облачные профили…','Loading cloud profiles…') : syncStatus==='synced' ? tx(locale,'Синхронизация включена для твоего Telegram-аккаунта','Sync is enabled for your Telegram account') : tx(locale,'Локальная копия на этом устройстве','Local copy on this device')}</span></div>
       {people.length ? <div className="my-people-list">{people.map(person => <article className="my-person-card" key={person.id}>
-        <div className="my-person-avatar">{person.name.trim().charAt(0).toUpperCase()}</div><div className="my-person-info"><b>{person.name}</b><small>{person.relation} · {zodiacForDate(person.birthDate,locale)}</small><p>{dateLabel(person.birthDate)}{person.unknownTime ? tx(locale,' · время неизвестно',' · time unknown') : ' · ' + person.birthTime}<br/><span><MapPin size={12}/>{person.location?.displayName || person.location?.name}</span></p></div>
+        <div className="my-person-avatar">{person.name.trim().charAt(0).toUpperCase()}</div><div className="my-person-info"><b>{person.name}</b><small>{relationLabel(person.relation,locale)} · {zodiacForDate(person.birthDate,locale)}</small><p>{dateLabel(person.birthDate)}{person.unknownTime ? tx(locale,' · время неизвестно',' · time unknown') : ' · ' + person.birthTime}<br/><span><MapPin size={12}/>{person.location?.displayName || person.location?.name}</span></p></div>
         <div className="my-person-actions"><button type="button" onClick={()=>edit(person)} disabled={saving} aria-label={tx(locale,'Изменить ','Edit ')+person.name}><Pencil size={15}/></button><button type="button" onClick={()=>remove(person.id)} disabled={saving} aria-label={tx(locale,'Удалить ','Remove ')+person.name}><Trash2 size={15}/></button></div>
       </article>)}</div> : <section className="my-people-empty"><div><Heart size={28}/></div><h3>{tx(locale,'Здесь появятся твои люди','Your people will appear here')}</h3><p>{tx(locale,'Добавь близких, друзей или важных для тебя людей. Если ты вошёл через Telegram, список будет доступен на других устройствах.','Add family, friends or other important people. When signed in with Telegram, your list is available on your other devices.')}</p><button type="button" onClick={openNew} disabled={!peopleLoaded || saving}><Plus size={16}/> {tx(locale,'Добавить первый профиль','Add your first profile')}</button></section>}
     </> : <section className="my-people-form">

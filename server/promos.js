@@ -1,7 +1,7 @@
 import { pool } from './db.js';
 
 export function normalizePromoCode(value) {
-  return typeof value === 'string' ? value.trim().toUpperCase().replace(/\\s+/g, '') : '';
+  return typeof value === 'string' ? value.trim().toUpperCase().replace(/\s+/g, '') : '';
 }
 
 async function getEligiblePromo(client, userId, rawCode, { lock = false } = {}) {

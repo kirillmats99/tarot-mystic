@@ -37,7 +37,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
-const rateLimiters = { support: createRateLimiter({ limit: 4, windowMs: 5 * 60_000 }), promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+const rateLimiters = { support: createRateLimiter({ limit: 4, windowMs: 5 * 60_000 }), promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }), userState: createRateLimiter({ limit: 20, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -133,6 +133,7 @@ async function sendTelegramNotice(chatId, message) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: String(chatId), text: message, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(5000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) {
@@ -1261,6 +1262,7 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.userState, user.id, 'Слишком много запросов синхронизации. Подожди минуту.')) return;
       const key = url.searchParams.get('key') || '';
       if (!['mood', 'quests', 'academy_lessons'].includes(key)) return send(res, 400, { error: 'Invalid state key' });
       const result = await pool.query(
@@ -1280,6 +1282,7 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.userState, user.id, 'Слишком много запросов синхронизации. Подожди минуту.')) return;
       const key = body.key;
       if (!['mood', 'quests', 'academy_lessons'].includes(key)) return send(res, 400, { error: 'Invalid state key' });
       const raw = JSON.stringify(body.state);

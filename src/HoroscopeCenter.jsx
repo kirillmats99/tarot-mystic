@@ -123,19 +123,6 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
      <article><BriefcaseBusiness size={17}/><b>{c.work}</b><p>{horoscope?.work}</p></article>
      <article><Moon size={17}/><b>{c.inner}</b><p>{horoscope?.inner}</p></article>
     </div>
-    <section className="horoscope-transits">
-     <div className="horoscope-transits-heading"><span className="eyebrow">{c.transitTitle}</span><p>{c.transitIntro}</p></div>
-     {natalChartLoading ? <p className="horoscope-transits-note">{c.transitLoading}</p> : !natalChart ? (
-      <div className="horoscope-transits-fallback"><b>{c.transitFallbackTitle}</b><p>{c.transitFallback}</p></div>
-     ) : transitForecast?.error ? <p className="horoscope-transits-note">{c.transitError}</p> : transitForecast?.aspects?.length ? (
-      <div className="horoscope-transit-list">{transitForecast.aspects.map(item => (
-       <article key={item.id}>
-        <b>{item.transit[locale === 'ru' ? 'ru' : 'en']} · {item.aspect[locale === 'ru' ? 'ru' : 'en']} · {item.natal[locale === 'ru' ? 'ru' : 'en']}</b>
-        <span>{item.bestOrb.toFixed(2)}° {c.transitOrb} · {item.count}/{transitForecast.sampleCount} {c.transitSamples}</span>
-       </article>
-      ))}</div>
-     ) : <p className="horoscope-transits-note">{c.transitNone}</p>}
-    </section>
     <p className="horoscope-disclaimer">{c.disclaimer}</p>
    </section>
   ) : accessLoading ? <section className="horoscope-locked"><Sparkles size={22}/><p>{c.loading}</p></section> : isUnlocked ? (
@@ -150,6 +137,19 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
      <article><BriefcaseBusiness size={17}/><b>{c.work}</b><p>{premiumForecast?.work}</p></article>
      <article><Moon size={17}/><b>{c.inner}</b><p>{premiumForecast?.inner}</p></article>
     </div>
+    <section className="horoscope-transits">
+     <div className="horoscope-transits-heading"><span className="eyebrow">{c.transitTitle}</span><p>{c.transitIntro}</p></div>
+     {natalChartLoading ? <p className="horoscope-transits-note">{c.transitLoading}</p> : !natalChart ? (
+      <div className="horoscope-transits-fallback"><b>{c.transitFallbackTitle}</b><p>{c.transitFallback}</p></div>
+     ) : transitForecast?.error ? <p className="horoscope-transits-note">{c.transitError}</p> : transitForecast?.aspects?.length ? (
+      <div className="horoscope-transit-list">{transitForecast.aspects.map(item => (
+       <article key={item.id}>
+        <b>{item.transit[locale === 'ru' ? 'ru' : 'en']} · {item.aspect[locale === 'ru' ? 'ru' : 'en']} · {item.natal[locale === 'ru' ? 'ru' : 'en']}</b>
+        <span>{item.bestOrb.toFixed(2)}° {c.transitOrb} · {item.count}/{transitForecast.sampleCount} {c.transitSamples}</span>
+       </article>
+      ))}</div>
+     ) : <p className="horoscope-transits-note">{c.transitNone}</p>}
+    </section>
     <p className="horoscope-disclaimer">{c.disclaimer}</p>
    </section>
   ) : (

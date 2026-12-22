@@ -599,10 +599,6 @@ function App() {
 
   const startPaidReading = async () => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить расклад.'); return; }
-    if (adminAllowed) {
-      makeDeck();
-      return;
-    }
     const selectedProduct = paymentCatalog.find((item) => item.code === `reading_${readingTier}`);
     if (!selectedProduct || !selectedProduct.paymentMethods?.includes('telegram_stars')) {
       alert('Этот уровень оплаты пока недоступен. Обнови каталог и попробуй ещё раз.');
@@ -970,9 +966,9 @@ function App() {
         {promoError && <p role="alert" style={{ color: '#ffb2b2', marginBottom: 0 }}>{promoError}</p>}
         {appliedPromo?.type === 'discount' && <p style={{ color: '#b8e4c5', marginBottom: 0 }}>Промокод {appliedPromo.code} применён: скидка {appliedPromo.value}%.</p>}
       </section>}
-      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' || adminAllowed ? 'БЕСПЛАТНО' : (appliedPromo?.type === 'discount' ? Math.max(1, Math.round((paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? 0) * (100 - appliedPromo.value) / 100)) : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—')) + ' Stars'}</strong></div>
-      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : adminAllowed ? 'Открыть тестовый расклад бесплатно' : paymentLoading ? 'Подготавливаем оплату…' : appliedPromo?.type === 'discount' ? 'Оплатить со скидкой' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
-      {spread.id !== 'daily' && <p className="tiny-note">{adminAllowed ? 'Тестовый режим администратора: все уровни раскладов бесплатны только для твоего аккаунта.' : creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
+      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : (appliedPromo?.type === 'discount' ? Math.max(1, Math.round((paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? 0) * (100 - appliedPromo.value) / 100)) : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—')) + ' Stars'}</strong></div>
+      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : paymentLoading ? 'Подготавливаем оплату…' : appliedPromo?.type === 'discount' ? 'Оплатить со скидкой' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
+      {spread.id !== 'daily' && <p className="tiny-note">{creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">

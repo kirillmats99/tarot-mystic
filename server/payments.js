@@ -16,6 +16,8 @@ const PRODUCTS = {
   mystic_plus: { title: 'MYSTIC PLUS', description: 'Подписка LUNORA на 30 дней · один расклад каждый день', amount: 299, subscriptionPeriod: 2592000, subscription: true },
   astro_report_99: { title: 'Полная расшифровка натальной карты', description: 'Персональная подробная расшифровка натальной карты LUNORA ASTRO', amount: 99, entitlement: true },
   astro_compat_99: { title: 'Полная совместимость LUNORA ASTRO', description: 'Подробный разбор совместимости двух натальных карт', amount: 99, entitlement: true },
+  horoscope_week_29: { title: 'Гороскоп на неделю LUNORA', description: 'Расширенный прогноз на неделю по знаку зодиака', amount: 29, entitlement: true },
+  horoscope_month_59: { title: 'Гороскоп на месяц LUNORA', description: 'Расширенный прогноз на месяц по знаку зодиака', amount: 59, entitlement: true },
 };
 
 export function getPaymentCatalog() {

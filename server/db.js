@@ -256,6 +256,36 @@ export async function initializeDatabase() {
     ALTER TABLE streak_rewards DROP CONSTRAINT IF EXISTS streak_rewards_milestone_days_check;
     ALTER TABLE streak_rewards ADD CONSTRAINT streak_rewards_milestone_days_check
       CHECK (milestone_days IN (3, 7, 14, 30));
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      id BIGSERIAL PRIMARY KEY,
+      code TEXT NOT NULL UNIQUE,
+      promo_type TEXT NOT NULL CHECK (promo_type IN ('discount', 'free_reading')),
+      value INTEGER NOT NULL CHECK (value > 0),
+      max_uses INTEGER CHECK (max_uses IS NULL OR max_uses > 0),
+      per_user_limit INTEGER NOT NULL DEFAULT 1 CHECK (per_user_limit BETWEEN 1 AND 10),
+      new_users_only BOOLEAN NOT NULL DEFAULT FALSE,
+      starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (expires_at IS NULL OR expires_at > starts_at),
+      CHECK ((promo_type = 'discount' AND value BETWEEN 1 AND 90) OR (promo_type = 'free_reading' AND value BETWEEN 1 AND 10))
+    );
+    CREATE TABLE IF NOT EXISTS promo_redemptions (
+      id BIGSERIAL PRIMARY KEY,
+      promo_id BIGINT NOT NULL REFERENCES promo_codes(id),
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      payment_payload TEXT,
+      status TEXT NOT NULL CHECK (status IN ('reserved', 'redeemed', 'released')),
+      reserved_until TIMESTAMPTZ,
+      redeemed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS promo_redemptions_promo_status_idx
+      ON promo_redemptions (promo_id, status, reserved_until);
+    CREATE INDEX IF NOT EXISTS promo_redemptions_user_idx
+      ON promo_redemptions (telegram_user_id, promo_id, status);
+
     CREATE TABLE IF NOT EXISTS wheel_task_claims (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,

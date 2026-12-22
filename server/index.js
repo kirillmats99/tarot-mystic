@@ -404,6 +404,19 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/promos/release') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      await releasePromoReservation(body.payload, user.id);
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      return send(res, 400, { error: 'Не удалось освободить промокод.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/promos') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
@@ -487,7 +500,7 @@ const server = createServer(async (req, res) => {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       if (isRateLimited(res, rateLimiters.invoices, user.id, 'Слишком много запросов на оплату. Подожди минуту.')) return;
-      const invoice = await createStarsInvoice(user.id, body.productCode);
+      const invoice = await createStarsInvoice(user.id, body.productCode, body.promoCode || '');
       return send(res, 200, { ok: true, ...invoice });
     } catch (error) {
       console.error('Stars invoice creation failed:', error.message);

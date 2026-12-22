@@ -54,3 +54,22 @@
 @media(max-width:370px){.today-mood-insights{padding:11px}.today-mood-distribution-row{grid-template-columns:minmax(94px,1fr) minmax(44px,1.1fr) 16px;gap:6px}.today-mood-distribution-row>span{font-size:9px}}
 
 .today-horoscope-link{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;margin-top:5px;border:0;background:transparent;color:#d9bd8c;font:600 11px var(--font-ui);cursor:pointer}.today-horoscope-link:focus-visible{outline:2px solid #d8b77c;outline-offset:2px;border-radius:8px}
+
+/* Celestial mood selector: icon-only, accessible labels remain on each control. */
+.today-mood-compact-heading>span{display:grid;place-items:center;width:34px;height:34px;color:#e5ce9e;border:1px solid rgba(216,183,124,.2);border-radius:50%;background:radial-gradient(circle,rgba(216,183,124,.13),rgba(216,183,124,.025) 68%);filter:drop-shadow(0 0 8px rgba(216,183,124,.18))}
+.today-mood-options{gap:clamp(7px,2.4vw,14px);margin:17px 0 13px}
+.today-mood-option{position:relative;min-height:68px;aspect-ratio:1/1;max-width:76px;justify-self:center;width:100%;padding:0;border-radius:50%;gap:0;border:1px solid rgba(174,190,181,.2);background:radial-gradient(circle at 50% 35%,rgba(172,190,181,.075),rgba(255,255,255,.012) 72%);color:#c7c2b8;overflow:visible}
+.today-mood-option:before{content:"";position:absolute;inset:5px;border:1px solid rgba(216,183,124,.07);border-radius:50%;pointer-events:none;transition:border-color .22s,transform .22s}
+.today-mood-option .today-mood-glyph{position:relative;z-index:1;filter:drop-shadow(0 0 7px currentColor);transition:transform .22s,filter .22s}
+.today-mood-option:nth-child(1){color:#e6c98f}
+.today-mood-option:nth-child(2){color:#a9c5a9}
+.today-mood-option:nth-child(3){color:#c8c0e0}
+.today-mood-option:nth-child(4){color:#aebdc8}
+.today-mood-option:nth-child(5){color:#9eb9c5}
+.today-mood-option[aria-pressed=true]{border-color:rgba(224,195,139,.86);background:radial-gradient(circle,rgba(216,183,124,.2),rgba(216,183,124,.055) 66%,rgba(255,255,255,.015));box-shadow:0 0 0 3px rgba(216,183,124,.07),0 0 22px rgba(216,183,124,.15),inset 0 0 16px rgba(216,183,124,.08)}
+.today-mood-option[aria-pressed=true]:before{inset:2px;border-color:rgba(232,207,161,.3);transform:scale(1.02)}
+.today-mood-option[aria-pressed=true] .today-mood-glyph{transform:scale(1.12);filter:drop-shadow(0 0 10px currentColor)}
+.today-mood-option:focus-visible{outline:2px solid #e5ce9e;outline-offset:5px}
+.today-mood-option:active{transform:scale(.94)}
+@media(max-width:370px){.today-mood-options{gap:5px}.today-mood-option{min-height:58px;max-width:62px}.today-mood-option .today-mood-glyph{width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.today-mood-option,.today-mood-option:before,.today-mood-option .today-mood-glyph{transition:none}}

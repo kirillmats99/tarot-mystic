@@ -82,7 +82,7 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
   </div>
   {!sign ? <section className="horoscope-empty"><Sparkles size={25}/><p>{c.noSign}</p></section> : period === 'today' ? (
    <section className="horoscope-report">
-    <div className="horoscope-report-top"><span><Sparkles size={15}/>{c.free}</span><small>{now.toLocaleDateString(locale==='en'?'en-GB':'ru-RU',{weekday:'long',day:'numeric',month:'long'})}</small></div>
+    <div className="horoscope-report-top"><span><Sparkles size={15}/>{c.free}</span><small>{now.toLocaleDateString(locale!=='ru'?'en-GB':'ru-RU',{weekday:'long',day:'numeric',month:'long'})}</small></div>
     <h3>{horoscope?.title || c.dailyTitle}</h3>
     <p className="horoscope-lead">{horoscope?.prompt}</p>
     <div className="horoscope-insight"><b>{c.message}</b><p>{horoscope?.message}</p></div>

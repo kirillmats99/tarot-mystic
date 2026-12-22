@@ -37,7 +37,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
-const rateLimiters = { promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+const rateLimiters = { support: createRateLimiter({ limit: 4, windowMs: 5 * 60_000 }), promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -373,6 +373,123 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Admin analytics failed:', error.message);
       return send(res, 503, { error: 'Admin analytics are temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/support/tickets') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT t.id, t.subject, t.status, t.created_at AS "createdAt", t.updated_at AS "updatedAt",
+          COALESCE(json_agg(json_build_object(
+            'id', m.id, 'senderRole', m.sender_role, 'message', m.message, 'createdAt', m.created_at
+          ) ORDER BY m.created_at) FILTER (WHERE m.id IS NOT NULL), '[]'::json) AS messages
+         FROM support_tickets t
+         LEFT JOIN support_messages m ON m.ticket_id = t.id
+         WHERE t.telegram_user_id = $1
+         GROUP BY t.id
+         ORDER BY t.updated_at DESC
+         LIMIT 50`,
+        [String(user.id)]
+      );
+      return send(res, 200, { ok: true, tickets: result.rows });
+    } catch (error) {
+      console.error('Support tickets load failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить обращения.' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/support/tickets') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.support, user.id, 'Слишком много обращений. Попробуй позже.')) return;
+      const subject = typeof body.subject === 'string' ? body.subject.trim().slice(0, 100) : '';
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      if (subject.length < 3 || message.length < 10 || message.length > 3000) {
+        return send(res, 400, { error: 'Укажи тему (от 3 символов) и сообщение (от 10 до 3000 символов).' });
+      }
+      const ticket = await pool.query(
+        'INSERT INTO support_tickets (telegram_user_id, subject) VALUES ($1, $2) RETURNING id, subject, status, created_at AS "createdAt", updated_at AS "updatedAt"',
+        [String(user.id), subject]
+      );
+      await pool.query(
+        "INSERT INTO support_messages (ticket_id, sender_role, sender_telegram_id, message) VALUES ($1, 'user', $2, $3)",
+        [ticket.rows[0].id, String(user.id), message]
+      );
+      return send(res, 201, { ok: true, ticket: { ...ticket.rows[0], messages: [{ senderRole: 'user', message }] } });
+    } catch (error) {
+      console.error('Support ticket create failed:', error.message);
+      return send(res, 503, { error: 'Не удалось отправить обращение. Попробуй позже.' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/support') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      const result = await pool.query(
+        `SELECT t.id, t.telegram_user_id AS "telegramUserId", t.subject, t.status,
+          t.created_at AS "createdAt", t.updated_at AS "updatedAt",
+          COALESCE(u.display_name, NULLIF(u.first_name, ''), 'Пользователь') AS "userName",
+          u.username,
+          COALESCE(json_agg(json_build_object(
+            'id', m.id, 'senderRole', m.sender_role, 'message', m.message, 'createdAt', m.created_at
+          ) ORDER BY m.created_at) FILTER (WHERE m.id IS NOT NULL), '[]'::json) AS messages
+         FROM support_tickets t
+         LEFT JOIN users u ON u.telegram_id = t.telegram_user_id
+         LEFT JOIN support_messages m ON m.ticket_id = t.id
+         GROUP BY t.id, u.display_name, u.first_name, u.username
+         ORDER BY CASE t.status WHEN 'new' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'answered' THEN 2 ELSE 3 END,
+           t.updated_at DESC
+         LIMIT 100`
+      );
+      return send(res, 200, { ok: true, tickets: result.rows });
+    } catch (error) {
+      console.error('Admin support list failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить обращения поддержки.' });
+    }
+  }
+
+  if (req.method === 'PATCH' && /^\\/api\\/admin\\/support\\/\\d+$/.test(url.pathname)) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      const ticketId = Number(url.pathname.split('/').pop());
+      const reply = typeof body.reply === 'string' ? body.reply.trim() : '';
+      const status = typeof body.status === 'string' ? body.status : (reply ? 'answered' : '');
+      if (!Number.isSafeInteger(ticketId) || ticketId <= 0 ||
+          (status && !['new', 'in_progress', 'answered', 'closed'].includes(status)) ||
+          reply.length > 3000) {
+        return send(res, 400, { error: 'Некорректные данные обращения.' });
+      }
+      const existing = await pool.query('SELECT id FROM support_tickets WHERE id = $1', [ticketId]);
+      if (!existing.rows.length) return send(res, 404, { error: 'Обращение не найдено.' });
+      if (reply.length < 10 && reply.length > 0) return send(res, 400, { error: 'Ответ должен содержать не менее 10 символов.' });
+      if (reply) {
+        await pool.query(
+          "INSERT INTO support_messages (ticket_id, sender_role, sender_telegram_id, message) VALUES ($1, 'admin', $2, $3)",
+          [ticketId, String(user.id), reply]
+        );
+      }
+      if (status) {
+        await pool.query('UPDATE support_tickets SET status = $2, updated_at = NOW() WHERE id = $1', [ticketId, status]);
+      } else {
+        await pool.query('UPDATE support_tickets SET updated_at = NOW() WHERE id = $1', [ticketId]);
+      }
+      return send(res, 200, { ok: true });
+    } catch (error) {
+      console.error('Admin support update failed:', error.message);
+      return send(res, 503, { error: 'Не удалось обновить обращение.' });
     }
   }
 

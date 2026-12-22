@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Moon, Sparkles, Orbit, ChevronRight } from 'lucide-react';
+import { Moon, Sparkles, Orbit, ChevronRight, Sun, Sprout, MoonStar, Cloud, CloudRain } from 'lucide-react';
 import './lunora-today.css';
 import { getLocalDateKey, getMoodInsights, getMoodWeek, loadMoodEntries, MOOD_OPTIONS, saveMoodEntries, upsertMoodEntry } from './moodJournal.js';
 import { translate as t } from './i18n.js';
+const MOOD_ICONS = { bright: Sun, calm: Sprout, steady: MoonStar, tired: Cloud, tense: CloudRain };
 const SYNODIC_MONTH = 29.530588853;
 const KNOWN_NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
 function getMoonData(now) {
@@ -114,9 +115,9 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
   <details className="today-insight-details today-moon-details"><summary>О лунном ритме</summary><p>{moon.note}</p><small>Фаза и освещённость рассчитаны приблизительно по среднему синодическому месяцу.</small></details>
   <article className="today-card today-mood-card today-mood-compact">
    <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'mood')}</div>
-   <div className="today-mood-compact-heading"><h3>{todayMood ? t(locale, 'moodSaved') : t(locale, 'moodQuestion')}</h3><span>{todayMood ? moodLabels.get(todayMood)?.emoji : '✧'}</span></div>
+   <div className="today-mood-compact-heading"><h3>{todayMood ? t(locale, 'moodSaved') : t(locale, 'moodQuestion')}</h3><span>{todayMood ? React.createElement(MOOD_ICONS[todayMood] || Sparkles, { size: 23, strokeWidth: 1.5 }) : <Sparkles size={23} strokeWidth={1.5}/>}</span></div>
    <div className="today-mood-options" role="group" aria-label="Выбери настроение на сегодня">
-    {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}><span aria-hidden="true">{mood.emoji}</span><small>{mood.label}</small></button>)}
+    {MOOD_OPTIONS.map((mood)=><button key={mood.id} type="button" className="today-mood-option" aria-pressed={todayMood===mood.id} onClick={()=>chooseMood(mood.id)}>{React.createElement(MOOD_ICONS[mood.id] || Sparkles, { className: 'today-mood-glyph', size: 25, strokeWidth: 1.45, 'aria-hidden': true })}</button>)}
    </div>
    <div className="today-mood-footer"><small>{moodSyncStatus==='synced' ? 'Синхронизируется с твоим Telegram-аккаунтом.' : moodSyncStatus==='loading' ? 'Проверяем облачную копию…' : 'Локальная копия на этом устройстве.'}</small><span>{moodInsights.recordedDays} из 30 дней отмечено</span></div>
    <details className="today-insight-details today-mood-history"><summary>Мои наблюдения за неделю</summary><div className="today-mood-week" aria-label="Настроение за последние семь дней">{moodWeek.map((day)=><div className={"today-mood-day"+(day.mood?" has-mood":"")} key={day.date}><b title={day.mood ? moodLabels.get(day.mood)?.label : "Нет отметки"}>{day.mood ? moodLabels.get(day.mood)?.emoji : "·"}</b><span>{day.label}</span></div>)}</div>{moodInsights.recordedDays>0 && <p>{moodInsights.dominantMood ? 'Чаще всего: '+moodLabels.get(moodInsights.dominantMood)?.label.toLowerCase()+'.' : 'Продолжай отмечать своё состояние.'}</p>}</details>

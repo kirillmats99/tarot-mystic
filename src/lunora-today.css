@@ -73,3 +73,33 @@
 .today-mood-option:active{transform:scale(.94)}
 @media(max-width:370px){.today-mood-options{gap:5px}.today-mood-option{min-height:58px;max-width:62px}.today-mood-option .today-mood-glyph{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){.today-mood-option,.today-mood-option:before,.today-mood-option .today-mood-glyph{transition:none}}
+
+/* Daily ritual — premium, calm and thumb-friendly controls. */
+.today-reminder-card{position:relative;overflow:hidden;background:radial-gradient(ellipse at 0% 0%,rgba(216,183,124,.12),transparent 48%),linear-gradient(145deg,rgba(25,39,39,.97),rgba(12,21,24,.98));border-color:rgba(216,183,124,.2)}
+.today-reminder-card:after{content:"";position:absolute;top:-62px;right:-42px;width:180px;height:180px;border:1px solid rgba(216,183,124,.08);border-radius:50%;box-shadow:0 0 0 17px rgba(216,183,124,.018),0 0 0 35px rgba(216,183,124,.014);pointer-events:none}
+.today-reminder-top{position:relative;z-index:1;display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:13px}
+.today-reminder-emblem{position:relative;display:grid;place-items:center;width:50px;height:50px;border:1px solid rgba(216,183,124,.28);border-radius:50%;color:#e5ce9e;background:radial-gradient(circle,rgba(216,183,124,.16),rgba(216,183,124,.025) 70%);box-shadow:0 0 22px rgba(216,183,124,.08)}
+.today-reminder-emblem:before{content:"";position:absolute;inset:5px;border:1px solid rgba(216,183,124,.12);border-radius:50%}
+.today-reminder-emblem i{position:absolute;right:4px;top:5px;width:6px;height:6px;border-radius:50%;background:#e5ce9e;box-shadow:0 0 8px #e5ce9e}
+.today-reminder-copy{min-width:0}
+.today-reminder-copy .today-card-kicker{font-size:9px}
+.today-reminder-copy h3{margin:6px 0 4px;font-size:clamp(17px,4.4vw,20px)}
+.today-reminder-copy .today-card-copy{margin:0;max-width:390px;font-size:11px;line-height:1.5}
+.today-reminder-status{display:inline-flex;align-items:center;gap:4px;align-self:start;padding:6px 9px;border:1px solid rgba(174,190,181,.18);border-radius:20px;color:#aab5b0;background:rgba(255,255,255,.025);font-size:9px;white-space:nowrap}
+.today-reminder-status.is-active{border-color:rgba(157,190,158,.28);color:#b9d1b5;background:rgba(120,166,130,.09)}
+.today-reminder-settings{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:end;gap:10px;margin-top:19px;padding:12px;border:1px solid rgba(216,183,124,.13);border-radius:15px;background:rgba(5,13,16,.25)}
+.today-reminder-time{display:flex;flex-direction:column;gap:8px;min-width:0;color:var(--muted,#aaa39a);font-size:9px;letter-spacing:.08em}
+.today-reminder-time>span{display:flex;align-items:center;gap:6px;color:#c7b58f;font-size:9px;letter-spacing:.1em}
+.today-reminder-time select{width:100%;min-height:46px;padding:0 12px;border:1px solid rgba(216,183,124,.24);border-radius:11px;background:#111b1e;color:#f3e8d2;font:600 14px var(--font-ui,inherit);letter-spacing:normal;outline:none}
+.today-reminder-time select:focus-visible{border-color:#e5ce9e;box-shadow:0 0 0 3px rgba(216,183,124,.1)}
+.today-reminder-toggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:0 12px;border:1px solid rgba(216,183,124,.35);border-radius:11px;background:linear-gradient(135deg,rgba(216,183,124,.2),rgba(216,183,124,.08));color:#ead7b2;font:600 11px var(--font-ui,inherit);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.today-reminder-toggle:not(:disabled):active{transform:scale(.98)}
+.today-reminder-toggle.is-enabled{border-color:rgba(174,190,181,.2);background:rgba(255,255,255,.035);color:#b7c1bc}
+.today-reminder-toggle:disabled{opacity:.55;cursor:wait}
+.today-reminder-toggle:focus-visible{outline:2px solid #e5ce9e;outline-offset:3px}
+.today-reminder-spinner{width:13px;height:13px;border:2px solid rgba(234,215,178,.3);border-top-color:#ead7b2;border-radius:50%;animation:today-reminder-spin .8s linear infinite}
+@keyframes today-reminder-spin{to{transform:rotate(360deg)}}
+.today-reminder-note{display:block;margin-top:12px;line-height:1.55}
+.today-reminder-test{position:relative;z-index:1;margin-top:10px}
+@media(max-width:420px){.today-reminder-top{grid-template-columns:44px minmax(0,1fr);gap:10px}.today-reminder-emblem{width:43px;height:43px}.today-reminder-status{grid-column:2;justify-self:start;margin-top:-3px}.today-reminder-settings{grid-template-columns:1fr;gap:10px;margin-top:14px;padding:10px}.today-reminder-time select,.today-reminder-toggle{min-height:48px}}
+@media(prefers-reduced-motion:reduce){.today-reminder-toggle,.today-reminder-spinner{animation:none;transition:none}}

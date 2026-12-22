@@ -61,8 +61,10 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
    ? (isWeek ? ['A steady pace will be more useful than trying to do everything at once.','Small, consistent steps can bring more clarity than a sudden change.','Keep your plans flexible and focus on what you can influence.'] : ['This month invites you to review priorities and make room for what matters.','A useful month for patient progress, honest conversations and practical choices.','Let your plans grow at a realistic pace; consistency is your strongest resource.'])
    : (isWeek ? ['На этой неделе спокойный темп окажется полезнее попытки успеть всё сразу.','Небольшие последовательные шаги принесут больше ясности, чем резкие перемены.','Оставь планам пространство для гибкости и сосредоточься на том, что можешь изменить.'] : ['В этом месяце полезно пересмотреть приоритеты и освободить место для действительно важного.','Период для последовательного движения, честных разговоров и практичных решений.','Дай планам развиваться в реалистичном темпе: постоянство станет твоей опорой.']);
   const opening = openings[(dateSeed + (isWeek ? 1 : 2)) % openings.length];
+  const themeDate = new Date(now); themeDate.setDate(themeDate.getDate() + (isWeek ? 3 : 14));
+  const periodTheme = getPersonalHoroscope(sign, themeDate);
   const message = isWeek ? horoscope.message : (locale !== 'ru' ? 'Look at the bigger picture without rushing to conclusions. ' : 'Посмотри на общую картину, не торопясь с окончательными выводами. ') + horoscope.message;
-  return { opening, message, love:horoscope.love, work:horoscope.work, inner:horoscope.inner, periodLabel:getPeriodLabel(period, now, locale) };
+  return { opening, message, themeTitle:periodTheme?.title, themePrompt:periodTheme?.prompt, love:horoscope.love, work:horoscope.work, inner:horoscope.inner, periodLabel:getPeriodLabel(period, now, locale) };
  }, [horoscope, period, locale, dateKey]);
  const premiumCode = period === 'week' ? 'horoscope_week_29' : 'horoscope_month_59';
  const premiumPrice = period === 'week' ? priceFor(premiumCode,29) : priceFor(premiumCode,59);
@@ -96,6 +98,7 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
     <div className="horoscope-report-top"><span><CheckCircle2 size={15}/>{c.active}</span><small>{premiumForecast?.periodLabel}</small></div>
     <h3>{period==='week'?c.periodWeek:c.periodMonth}</h3>
     <p className="horoscope-lead">{premiumForecast?.opening}</p>
+    <div className="horoscope-period-focus"><span>{locale === 'ru' ? 'ФОКУС ПЕРИОДА' : 'PERIOD FOCUS'}</span><b>{premiumForecast?.themeTitle}</b><p>{premiumForecast?.themePrompt}</p></div>
     <div className="horoscope-insight"><b>{c.message}</b><p>{premiumForecast?.message}</p></div>
     <div className="horoscope-topic-grid">
      <article><Heart size={17}/><b>{c.love}</b><p>{premiumForecast?.love}</p></article>

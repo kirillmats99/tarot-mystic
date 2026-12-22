@@ -1,0 +1,39 @@
+.horoscope-page{max-width:760px;padding-bottom:38px}
+.horoscope-heading{padding:24px 2px 20px}
+.horoscope-heading h2{margin:8px 0;color:var(--text,#f3eee5);font:500 clamp(34px,8vw,46px)/1.05 var(--font-display)}
+.horoscope-heading h2 span{color:var(--gold,#d8b77c)}
+.horoscope-heading>p{max-width:480px;margin:0;color:var(--muted,#aaa39a);font-size:13px;line-height:1.6}
+.horoscope-sign{display:inline-flex;align-items:center;gap:8px;margin-top:15px;padding:9px 12px;border:1px solid rgba(216,183,124,.22);border-radius:99px;background:rgba(216,183,124,.06);color:var(--gold,#d8b77c);font-size:11px}
+.horoscope-sign small{padding-left:8px;border-left:1px solid rgba(216,183,124,.2);color:var(--muted,#aaa39a);font-size:9px}
+.horoscope-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 15px;padding:5px;border:1px solid rgba(166,190,181,.13);border-radius:15px;background:rgba(10,18,21,.55)}
+.horoscope-tabs button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--muted,#aaa39a);font:600 12px var(--font-ui);cursor:pointer}
+.horoscope-tabs button.active{background:linear-gradient(135deg,rgba(216,183,124,.2),rgba(216,183,124,.08));color:#f1d8a8;box-shadow:inset 0 0 0 1px rgba(216,183,124,.2)}
+.horoscope-report,.horoscope-locked,.horoscope-empty{padding:18px;border:1px solid rgba(166,190,181,.15);border-radius:20px;background:radial-gradient(circle at 100% 0%,rgba(130,100,150,.13),transparent 42%),linear-gradient(145deg,rgba(25,35,39,.94),rgba(12,20,24,.97));box-shadow:0 16px 38px rgba(0,0,0,.12)}
+.horoscope-report-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.horoscope-report-top>span{display:inline-flex;align-items:center;gap:6px;color:#e0c18c;font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+.horoscope-report-top small{color:var(--muted,#aaa39a);font-size:10px;text-transform:capitalize}
+.horoscope-report h3,.horoscope-locked h3{margin:0 0 10px;color:var(--text,#f3eee5);font:500 25px/1.15 var(--font-display)}
+.horoscope-lead{margin:0 0 16px;color:#e0d6c5;font-size:13px;line-height:1.65}
+.horoscope-insight{padding:13px 14px;border:1px solid rgba(216,183,124,.16);border-radius:14px;background:rgba(216,183,124,.055)}
+.horoscope-insight b{color:#e4c995;font-size:10px;letter-spacing:.8px;text-transform:uppercase}
+.horoscope-insight p,.horoscope-topic-grid p{margin:7px 0 0;color:#c2c7bf;font-size:12px;line-height:1.6}
+.horoscope-topic-grid{display:grid;grid-template-columns:1fr;gap:9px;margin-top:10px}
+.horoscope-topic-grid article{padding:13px;border:1px solid rgba(166,190,181,.12);border-radius:14px;background:rgba(255,255,255,.02)}
+.horoscope-topic-grid article svg{color:#d8b77c;margin-bottom:7px}
+.horoscope-topic-grid article b{display:block;color:#e8dfd0;font-size:12px}
+.horoscope-disclaimer,.horoscope-footer{color:rgba(192,187,178,.65);font-size:9px;line-height:1.55}
+.horoscope-disclaimer{margin:15px 0 0}
+.horoscope-locked,.horoscope-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 20px}
+.horoscope-lock-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:15px;border:1px solid rgba(216,183,124,.24);border-radius:16px;background:rgba(216,183,124,.08);color:#e0c18c}
+.horoscope-locked .eyebrow{margin-bottom:8px}
+.horoscope-locked h3{max-width:360px}
+.horoscope-locked>p{max-width:380px;margin:0;color:var(--muted,#aaa39a);font-size:12px;line-height:1.6}
+.horoscope-price{margin:17px 0 12px;color:#f0d7a3;font:500 28px var(--font-display)}
+.horoscope-price small{font-size:16px}
+.horoscope-buy{width:100%;max-width:360px;min-height:48px;border:1px solid rgba(240,215,163,.45);border-radius:13px;background:linear-gradient(135deg,#d9bc86,#a98554);color:#211a17;font:700 12px var(--font-ui);cursor:pointer}
+.horoscope-buy:disabled{opacity:.55;cursor:not-allowed}
+.horoscope-plus-note{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:16px!important;color:#d6bd91!important;font-size:10px!important}
+.horoscope-footer{display:flex;gap:8px;margin:14px 3px 0}
+.horoscope-footer svg{flex:none;color:#bda276}
+@media(min-width:560px){.horoscope-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.horoscope-report,.horoscope-locked{padding:23px}.horoscope-topic-grid article{min-height:160px}}
+@media(max-width:390px){.horoscope-report,.horoscope-locked{padding:15px}.horoscope-topic-grid article{padding:11px}}

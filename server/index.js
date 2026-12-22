@@ -456,7 +456,7 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'PATCH' && /^\\/api\\/admin\\/support\\/\\d+$/.test(url.pathname)) {
+  if (req.method === 'PATCH' && url.pathname.startsWith('/api/admin/support/')) {
     const body = await readJsonBody(req, res);
     if (!body) return;
     try {

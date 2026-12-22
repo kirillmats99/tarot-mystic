@@ -72,3 +72,10 @@
 .profile-agreement-section p{margin:8px 0 0;color:#b8c5bd;font-size:11px;line-height:1.75}
 .profile-agreement-section a{color:#e1c58f;text-decoration:underline;text-underline-offset:3px}
 .profile-agreement-note{margin:17px 4px 0;padding:13px;border-top:1px solid rgba(216,183,124,.2);color:#d6c49c;font-size:10px;line-height:1.65;text-align:center}
+
+.profile-settings-support-link{margin-top:10px;padding:0;border:1px solid rgba(166,190,181,.14);border-radius:16px;background:linear-gradient(145deg,rgba(27,44,46,.76),rgba(13,23,27,.95));overflow:hidden}
+.profile-settings-support-link button{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;padding:13px 15px;border:0;background:transparent;color:#e8eee8;text-align:left}
+.profile-settings-support-link button>span:first-child{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid rgba(216,183,124,.25);border-radius:12px;background:rgba(216,183,124,.07);color:#d9bd88}
+.profile-settings-support-link button>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.profile-settings-support-link b{font:600 15px var(--font-display);color:#f0eee6}
+.profile-settings-support-link small{font-size:9px;color:#91a69c}

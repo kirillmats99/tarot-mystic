@@ -25,14 +25,14 @@ const COPY = {
   back:'Back', periodWeek:'Weekly forecast', periodMonth:'Monthly forecast', signBased:'Sun-sign forecast'
  }
 };
-const copyFor = (locale) => locale === 'en' ? COPY.en : COPY.ru;
+const copyFor = (locale) => locale === 'ru' ? COPY.ru : COPY.en;
 
 function getPeriodLabel(period, date, locale) {
  const d = new Date(date);
  if (period === 'week') {
   const start = new Date(d); const day = (start.getDay() + 6) % 7; start.setDate(start.getDate() - day);
   const end = new Date(start); end.setDate(start.getDate() + 6);
-  return start.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' }) + ' — ' + end.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' });
+  return start.toLocaleDateString(locale !== 'ru' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' }) + ' — ' + end.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' });
  }
  return d.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { month:'long', year:'numeric' });
 }
@@ -43,7 +43,8 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
  const [access, setAccess] = useState({ weekUnlocked:false, monthUnlocked:false, plusActive:Boolean(subscription?.active) });
  const [accessLoading, setAccessLoading] = useState(Boolean(initData));
  const now = new Date();
- const horoscope = useMemo(() => getPersonalHoroscope(profile?.zodiacSign, now), [profile?.zodiacSign]);
+ const dateKey = [now.getFullYear(), now.getMonth(), now.getDate()].join('-');
+ const horoscope = useMemo(() => getPersonalHoroscope(profile?.zodiacSign, now), [profile?.zodiacSign, dateKey]);
  const sign = profile?.zodiacSign;
  useEffect(() => { let cancelled=false; if (!initData) { setAccessLoading(false); return () => {}; } (async()=>{ try { const response=await fetch(`${apiBase}/api/horoscopes/access?${new URLSearchParams({initData})}`); const data=await response.json().catch(()=>({})); if(!cancelled&&response.ok&&data.ok)setAccess({weekUnlocked:Boolean(data.weekUnlocked),monthUnlocked:Boolean(data.monthUnlocked),plusActive:Boolean(data.plusActive)}); } catch(error){ console.error('LUNORA horoscope access:',error); } finally { if(!cancelled)setAccessLoading(false); } })(); return ()=>{cancelled=true;}; }, [initData, apiBase]);
  const isUnlocked = period === 'week' ? access.weekUnlocked || access.plusActive : period === 'month' ? access.monthUnlocked || access.plusActive : true;
@@ -62,8 +63,7 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
   const opening = openings[(dateSeed + (isWeek ? 1 : 2)) % openings.length];
   const message = isWeek ? horoscope.message : (locale === 'en' ? 'Look at the bigger picture without rushing to conclusions. ' : 'Посмотри на общую картину, не торопясь с окончательными выводами. ') + horoscope.message;
   return { opening, message, love:horoscope.love, work:horoscope.work, inner:horoscope.inner, periodLabel:getPeriodLabel(period, now, locale) };
- }, [horoscope, period, locale]);
- const periodName = period === 'week' ? c.week : c.month;
+ }, [horoscope, period, locale, dateKey]);
  const premiumCode = period === 'week' ? 'horoscope_week_29' : 'horoscope_month_59';
  const premiumPrice = period === 'week' ? priceFor(premiumCode,29) : priceFor(premiumCode,59);
 

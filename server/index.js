@@ -919,12 +919,12 @@ const server = createServer(async (req, res) => {
           EXISTS (
             SELECT 1 FROM payment_transactions
             WHERE telegram_user_id = $1 AND product_code = 'horoscope_week_29'
-              AND status = 'paid' AND paid_at >= date_trunc('week', NOW())
+              AND status = 'paid' AND paid_at >= NOW() - INTERVAL '7 days'
           ) AS week_unlocked,
           EXISTS (
             SELECT 1 FROM payment_transactions
             WHERE telegram_user_id = $1 AND product_code = 'horoscope_month_59'
-              AND status = 'paid' AND paid_at >= date_trunc('month', NOW())
+              AND status = 'paid' AND paid_at >= NOW() - INTERVAL '30 days'
           ) AS month_unlocked,
           EXISTS (
             SELECT 1 FROM subscriptions

@@ -108,7 +108,7 @@ export async function createStarsInvoice(userId, productCode, promoCode = '') {
 
   try {
     const description = discountPercent
-      ? product.description + ` · скидка ${discountPercent}% от колеса удачи`
+      ? product.description + (promoDiscount ? ` · промокод ${promoDiscount.code}, скидка ${discountPercent}%` : ` · скидка ${discountPercent}% от колеса удачи`)
       : product.description;
     const invoiceUrl = await telegram('createInvoiceLink', {
       title: product.title,
@@ -122,7 +122,7 @@ export async function createStarsInvoice(userId, productCode, promoCode = '') {
     return { invoiceUrl, payload, amount, originalAmount: product.amount, discountPercent, promoCode: promoDiscount?.code || null };
   } catch (error) {
     await pool.query("UPDATE payment_transactions SET status = 'failed' WHERE invoice_payload = $1 AND status = 'pending'", [payload]);
-    if (promoDiscount) await releasePromoReservation(payload);
+    if (promoDiscount) await releasePromoReservation(payload, userId);
     if (wheelRewardId) {
       await pool.query(
         'UPDATE wheel_rewards SET reserved_payload = NULL, reserved_until = NULL WHERE id = $1 AND reserved_payload = $2 AND used_at IS NULL',
@@ -140,7 +140,9 @@ export async function handlePreCheckoutQuery(query) {
     [query.invoice_payload],
   );
   const payment = result.rows[0];
-  const valid = isValidPreCheckoutOrder(payment, query);
+  let valid = isValidPreCheckoutOrder(payment, query);
+  const promoReservation = await pool.query('SELECT status, reserved_until > NOW() AS active FROM promo_redemptions WHERE payment_payload = $1', [query.invoice_payload]);
+  if (promoReservation.rowCount && (promoReservation.rows[0].status !== 'reserved' || !promoReservation.rows[0].active)) valid = false;
   await telegram('answerPreCheckoutQuery', {
     pre_checkout_query_id: query.id,
     ok: Boolean(valid),

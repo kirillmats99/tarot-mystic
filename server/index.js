@@ -26,7 +26,7 @@ import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
 import { getStreakStatus, claimDailyStreak } from './streaks.js';
 import { searchBirthPlaces } from './astro.js';
 import { normalizePeopleProfiles } from './people.js';
-import { previewPromoCode, redeemFreePromo, listPromoCodes, createPromoCode, setPromoCodeActive } from './promos.js';
+import { previewPromoCode, redeemFreePromo, releasePromoReservation, listPromoCodes, createPromoCode, setPromoCodeActive } from './promos.js';
 import { createRateLimiter } from './rateLimit.js';
 import { buildPersonalReminder } from './reminders.js';
 import { normalizeNatalChart } from './natalCharts.js';

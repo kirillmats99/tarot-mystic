@@ -529,11 +529,6 @@ const server = createServer(async (req, res) => {
     try {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
-      const adminId = process.env.ADMIN_TELEGRAM_ID;
-      if (adminId && String(user.id) === String(adminId)) {
-        return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), adminFreeReading: true });
-      }
-
       const allowedSpreads = new Set(['love', 'past', 'money', 'choice', 'cross']);
       const spreadId = body.spreadId;
       const customMatch = typeof spreadId === 'string' ? spreadId.match(/^custom_([0-9a-f-]{36})$/i) : null;
@@ -1237,7 +1232,6 @@ const server = createServer(async (req, res) => {
         if (owned.rowCount) expectedCardCounts[reading.spreadId] = Array.isArray(owned.rows[0].positions) ? owned.rows[0].positions.length : 0;
       }
       const isDaily = reading?.spreadId === 'daily';
-      const isAdmin = Boolean(process.env.ADMIN_TELEGRAM_ID && String(user.id) === String(process.env.ADMIN_TELEGRAM_ID));
       const validTier = isDaily ? reading?.tier === 0 : [50, 99, 149].includes(reading?.tier);
       if (!reading || !Object.hasOwn(expectedCardCounts, reading.spreadId) ||
           typeof reading.title !== 'string' || !reading.title.trim() || reading.title.length > 120 ||
@@ -1304,8 +1298,6 @@ const server = createServer(async (req, res) => {
         } finally {
           client.release();
         }
-      } else if (isAdmin) {
-        saved = await saveReading(user.id, normalizedReading);
       } else {
         if (typeof body.claimToken !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.claimToken)) {
           return send(res, 403, { error: 'Сначала активируй расклад через подтверждённый кредит или платёж.' });

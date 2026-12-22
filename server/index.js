@@ -26,6 +26,7 @@ import { getWheelStatus, spinWheel, grantDailyReadingSpin } from './wheel.js';
 import { getStreakStatus, claimDailyStreak } from './streaks.js';
 import { searchBirthPlaces } from './astro.js';
 import { normalizePeopleProfiles } from './people.js';
+import { previewPromoCode, redeemFreePromo, listPromoCodes, createPromoCode, setPromoCodeActive } from './promos.js';
 import { createRateLimiter } from './rateLimit.js';
 import { buildPersonalReminder } from './reminders.js';
 import { normalizeNatalChart } from './natalCharts.js';
@@ -36,7 +37,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'https://lunora-xo8q.onrender.com';
 const API_PUBLIC_ORIGIN = process.env.API_PUBLIC_ORIGIN || 'https://lunora-api.onrender.com';
-const rateLimiters = { story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
+const rateLimiters = { promos: createRateLimiter({ limit: 8, windowMs: 60_000 }), story: createRateLimiter({ limit: 6, windowMs: 60_000 }), invoices: createRateLimiter({ limit: 5, windowMs: 60_000 }), geocode: createRateLimiter({ limit: 12, windowMs: 60_000 }), subscriptions: createRateLimiter({ limit: 3, windowMs: 60_000 }), natalCharts: createRateLimiter({ limit: 12, windowMs: 60_000 }) };
 function isRateLimited(res, limiter, userId, message) {
   const result = limiter.consume(userId);
   if (result.allowed) return false;
@@ -372,6 +373,78 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Admin analytics failed:', error.message);
       return send(res, 503, { error: 'Admin analytics are temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/promos/preview') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.promos, user.id, 'Слишком много попыток. Попробуй позже.')) return;
+      const promo = await previewPromoCode(user.id, body.code);
+      return send(res, 200, { ok: true, promo });
+    } catch (error) {
+      return send(res, 400, { error: error.message || 'Не удалось проверить промокод.' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/promos/redeem') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      if (isRateLimited(res, rateLimiters.promos, user.id, 'Слишком много попыток. Попробуй позже.')) return;
+      const result = await redeemFreePromo(user.id, body.code);
+      return send(res, 200, { ok: true, ...result });
+    } catch (error) {
+      return send(res, 400, { error: error.message || 'Не удалось активировать промокод.' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/promos') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      return send(res, 200, { ok: true, promos: await listPromoCodes() });
+    } catch (error) {
+      console.error('Admin promo list failed:', error.message);
+      return send(res, 503, { error: 'Не удалось загрузить промокоды.' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/admin/promos') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      await createPromoCode(body);
+      return send(res, 201, { ok: true, promos: await listPromoCodes() });
+    } catch (error) {
+      return send(res, 400, { error: error.message || 'Не удалось создать промокод.' });
+    }
+  }
+
+  if (req.method === 'PATCH' && url.pathname.startsWith('/api/admin/promos/')) {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      const id = url.pathname.split('/').pop();
+      const promo = await setPromoCodeActive(id, body.active);
+      return send(res, 200, { ok: true, promo, promos: await listPromoCodes() });
+    } catch (error) {
+      return send(res, 400, { error: error.message || 'Не удалось изменить промокод.' });
     }
   }
 

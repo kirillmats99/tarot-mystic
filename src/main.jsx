@@ -25,6 +25,7 @@ import './cosmic-timeline.css';
 import { getInitialLocale, translate as t } from './i18n.js';
 import { localizeTarotCardName, localizeTarotCardMeaning } from './tarotTranslations.js';
 import './lunora-ux-finish.css';
+import LunaGuide from './LunaGuide.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -226,6 +227,7 @@ function App() {
   const [page, setPage] = useState('home');
   const [splashFinished, setSplashFinished] = useState(false);
   const [enteringWorld, setEnteringWorld] = useState(false);
+  const [lunaGuidePending, setLunaGuidePending] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [userProfile, setUserProfile] = useState(null);
   const [profileName, setProfileName] = useState('');
@@ -380,6 +382,11 @@ function App() {
 
     return () => { cancelled = true; window.clearTimeout(timeoutId); controller.abort(); };
   }, [telegramAuthRetry]);
+
+  useEffect(() => {
+    if (telegramAuthStatus !== 'authenticated' || !profileLoaded || !userProfile?.completed || !telegramUser?.id) return;
+    try { if (localStorage.getItem('lunora-luna-guide:' + telegramUser.id) === 'pending') setLunaGuidePending(true); } catch {}
+  }, [telegramAuthStatus, profileLoaded, userProfile?.completed, telegramUser?.id]);
 
   const saveReminderSettings = async (enabled, time = reminderSettings.time) => {
     if (!telegramInitData || reminderSaving) return;
@@ -761,7 +768,8 @@ function App() {
       const response = await fetch(`${API_BASE}/api/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, name: cleanName, birthDate: profileBirthDate }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok || !data.profile?.completed) throw new Error(data.error || 'Не удалось сохранить профиль.');
-      setUserProfile(data.profile); setPage('home'); setEnteringWorld(true);
+      try { localStorage.setItem('lunora-luna-guide:' + (telegramUser?.id || 'new-user'), 'pending'); } catch {}
+      setUserProfile(data.profile); setPage('home'); setEnteringWorld(true); setLunaGuidePending(true);
     } catch (error) { setProfileError(error.message || 'Не удалось сохранить профиль. Попробуй ещё раз.'); }
     finally { setProfileSaving(false); }
   };
@@ -1028,6 +1036,8 @@ function App() {
       <button className={['more','offers','referral','wheel','moon','settings'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
+    {enteringWorld && <WorldEntryScreen locale={locale}/>}
+    {lunaGuidePending && !enteringWorld && <LunaGuide locale={locale} name={userProfile?.name || profileName} onClose={() => { try { localStorage.removeItem('lunora-luna-guide:' + (telegramUser?.id || 'new-user')); } catch {} setLunaGuidePending(false); }}/>}
   </div>;
 }
 

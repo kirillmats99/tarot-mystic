@@ -81,7 +81,7 @@ export default function SpaceHub({ locale = 'en', kind, onNavigate, counts = {},
       <div className="space-hub-list">
         {group.items.map(([id, Icon, title, description]) => <button className="space-hub-item" type="button" key={id} onClick={() => onNavigate(id)}>
           <span className="space-hub-icon"><Icon size={19}/></span>
-          <span className="space-hub-copy"><b>{tr(title)}</b><small>{tr(description)}</small></span>
+          <span className="space-hub-copy"><b>{id === 'horoscopes' ? (locale === 'ru' ? 'Гороскопы' : 'Horoscopes') : tr(title)}</b><small>{id === 'horoscopes' ? (locale === 'ru' ? 'Прогнозы на день, неделю и месяц' : 'Daily, weekly and monthly forecasts') : tr(description)}</small></span>
           {id === 'history' && counts.history > 0 && <span className="space-hub-count">{counts.history}</span>}
           {id === 'collections' && counts.favorites > 0 && <span className="space-hub-count">{counts.favorites}</span>}
           <span className="space-hub-arrow">›</span>

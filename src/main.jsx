@@ -613,7 +613,7 @@ function App() {
     setPaymentLoading(true);
     try {
       const useStandardCredit = creditBalance > 0 && !appliedPromo;
-      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable);
+      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',

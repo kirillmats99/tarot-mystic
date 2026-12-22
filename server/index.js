@@ -434,6 +434,29 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'POST' && url.pathname === '/api/admin/mystic-plus/grant-self') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      if (!pool) return send(res, 503, { error: 'Database is not configured' });
+      const result = await pool.query(
+        `INSERT INTO subscriptions
+          (telegram_user_id, plan_code, status, starts_at, expires_at, credits_remaining, last_daily_credit_date, last_payment_at, auto_renew)
+         VALUES ($1, 'mystic_plus', 'active', NOW(), NOW() + INTERVAL '30 days', 0, NULL, NULL, FALSE)
+         RETURNING expires_at`,
+        [String(user.id)],
+      );
+      return send(res, 200, { ok: true, expiresAt: result.rows[0].expires_at });
+    } catch (error) {
+      console.error('Admin MYSTIC PLUS grant failed:', error.message);
+      return send(res, 503, { error: 'Не удалось выдать MYSTIC PLUS.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/support/tickets') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');

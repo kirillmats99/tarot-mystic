@@ -153,5 +153,12 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
       </ul>
       <p>{t('disclaimer')}</p>
     </section>
+    <section className="profile-settings-legal-link">
+      <button type="button" onClick={() => { setShowAgreement(true); window.scrollTo({ top: 0, behavior: 'auto' }); }}>
+        <span><ShieldCheck size={17}/></span>
+        <span><b>{locale === 'ru' ? 'Пользовательское соглашение' : 'User Agreement'}</b><small>{locale === 'ru' ? 'Условия использования LUNORA' : 'Terms for using LUNORA'}</small></span>
+        <span className="profile-settings-legal-arrow">›</span>
+      </button>
+    </section>
   </main>;
 }

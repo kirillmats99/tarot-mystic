@@ -113,7 +113,7 @@ export async function finalizePromoReservation(client, userId, payload) {
        AND reserved_until > NOW() RETURNING id`,
     [payload, String(userId)],
   );
-  if (!result.rowCount) throw new Error('Промокод больше не зарезервирован для этого платежа.');
+  return result.rowCount > 0;
 }
 
 export async function listPromoCodes() {

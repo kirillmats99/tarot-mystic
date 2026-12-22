@@ -252,11 +252,6 @@ function App() {
   useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
 
   useEffect(() => {
-    if (telegramAuthStatus !== 'authenticated' || !profileLoaded || !userProfile?.completed || !telegramUser?.id) return;
-    try { if (localStorage.getItem('lunora-luna-guide:' + telegramUser.id) === 'pending') setLunaGuidePending(true); } catch {}
-  }, [telegramAuthStatus, profileLoaded, userProfile?.completed, telegramUser?.id]);
-
-  useEffect(() => {
     if (!enteringWorld) return;
     const timer = window.setTimeout(() => setEnteringWorld(false), 3400);
     return () => window.clearTimeout(timer);
@@ -387,6 +382,11 @@ function App() {
 
     return () => { cancelled = true; window.clearTimeout(timeoutId); controller.abort(); };
   }, [telegramAuthRetry]);
+
+  useEffect(() => {
+    if (telegramAuthStatus !== 'authenticated' || !profileLoaded || !userProfile?.completed || !telegramUser?.id) return;
+    try { if (localStorage.getItem('lunora-luna-guide:' + telegramUser.id) === 'pending') setLunaGuidePending(true); } catch {}
+  }, [telegramAuthStatus, profileLoaded, userProfile?.completed, telegramUser?.id]);
 
   const saveReminderSettings = async (enabled, time = reminderSettings.time) => {
     if (!telegramInitData || reminderSaving) return;

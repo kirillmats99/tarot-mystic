@@ -1,0 +1,253 @@
+/* LUNORA premium UX finish — final layer after all feature styles.
+   Visual-only overrides: preserve existing routes, data flow and feature behavior. */
+:root {
+  --ux-ink: #edf2ed;
+  --ux-muted: #a9b8b0;
+  --ux-muted-strong: #c0cbc4;
+  --ux-gold: #dfc28b;
+  --ux-gold-line: rgba(223, 194, 139, .28);
+  --ux-edge: rgba(180, 202, 190, .15);
+  --ux-panel: rgba(18, 31, 35, .92);
+  --ux-panel-soft: rgba(22, 38, 41, .72);
+  --ux-radius: 20px;
+}
+html { scroll-behavior: smooth; }
+body { color: var(--ux-ink); }
+.app-shell {
+  max-width: 640px;
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at 50% -14%, rgba(105, 145, 128, .19), transparent 48%),
+    radial-gradient(ellipse at 100% 52%, rgba(177, 138, 88, .055), transparent 34%),
+    linear-gradient(180deg, #0d171b 0%, #0b1115 58%, #0b1115 100%);
+}
+.ambient { opacity: .13; }
+.topbar {
+  position: relative;
+  min-height: 72px;
+  height: auto;
+  gap: 10px;
+  border-bottom-color: rgba(220, 232, 223, .075);
+}
+.brand { min-width: 0; gap: 10px; }
+.brand-mark {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  display: grid; place-items: center;
+  border: 1px solid rgba(223, 194, 139, .38);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(223, 194, 139, .12), rgba(141, 174, 162, .06));
+}
+.brand-mark svg { width: 23px; height: 23px; }
+.brand b { color: #f3efe5; font-size: 19px; letter-spacing: 2.8px; }
+.brand small { color: #91a69c; font-size: 8px; letter-spacing: 1.4px; }
+.telegram-session {
+  max-width: 112px;
+  color: #9fb0a7;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.history-shortcut {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  border: 1px solid var(--ux-edge); border-radius: 14px;
+  background: rgba(255,255,255,.035); color: var(--ux-gold);
+}
+.page-transition { animation: lunora-enter .28s ease both; }
+@keyframes lunora-enter {
+  from { opacity: .55; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.home-page, .content-page, .astro-page, .space-hub { position: relative; z-index: 1; }
+.content-page { padding-top: 24px; }
+.content-page h2, .astro-heading h2, .space-hub-heading h1 {
+  letter-spacing: -.55px;
+  line-height: 1.08;
+}
+.eyebrow, .space-hub-eyebrow, .section-heading {
+  color: #c4ae80;
+  letter-spacing: 1.65px;
+}
+.intro, .muted, .content-page > p {
+  color: var(--ux-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.primary-btn, .secondary-btn, .daily-free-btn,
+.astro-calculate-button, .astro-report-buy {
+  min-height: 48px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+.primary-btn {
+  background: linear-gradient(112deg, #d0b17a, #a68b60 58%, #718b7c);
+  border-color: rgba(240, 215, 163, .62);
+  color: #111a16;
+  box-shadow: 0 9px 24px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.22);
+}
+.secondary-btn, .daily-free-btn {
+  border-radius: 13px;
+  border-color: rgba(174, 197, 184, .24);
+  background: rgba(141, 174, 162, .07);
+  color: #dce5de;
+}
+button:disabled { opacity: .56; }
+.quick-card, .spread-card, .history-item, .offer-card, .bundle-card,
+.plus-card, .space-hub-item, .today-compact-card,
+.astro-detail, .astro-deep-card, .my-person-card {
+  border-radius: 17px;
+  border-color: var(--ux-edge);
+}
+.quick-card, .spread-card, .history-item, .offer-card,
+.space-hub-item, .today-compact-card {
+  box-shadow: 0 9px 24px rgba(0,0,0,.13);
+}
+.quick-card b, .spread-info b, .history-item b,
+.offer-card b, .space-hub-copy b {
+  color: #f1eee5;
+}
+.quick-card small, .spread-info em, .history-item small,
+.offer-card p, .space-hub-copy small {
+  color: var(--ux-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.spread-card { min-height: 88px; }
+.spread-symbol { border-radius: 14px; }
+.question-panel, .payment-panel, .interpretation,
+.journal-note-panel, .journal-insights, .astro-natal-form,
+.astro-map-card, .astro-chart-summary, .astro-result-section,
+.astro-report-offer, .astro-full-report, .astro-compat-summary,
+.today-card, .moon-current-card, .moon-month-panel,
+.referral-link-panel, .wheel-tasks, .wheel-rewards {
+  border-radius: var(--ux-radius);
+  border-color: var(--ux-edge);
+}
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  min-height: 44px;
+  border-radius: 12px;
+  border-color: rgba(180, 202, 190, .2);
+  background-color: rgba(5, 13, 16, .55);
+  color: var(--ux-ink);
+}
+input::placeholder, textarea::placeholder { color: #8fa198; }
+label { color: var(--ux-muted-strong); }
+.content-page .back-link, .space-hub-back {
+  min-height: 42px;
+  border-radius: 13px;
+  border-color: var(--ux-edge);
+  color: #c4d0c8;
+}
+.today-dashboard-compact { padding-top: 10px; }
+.today-dashboard-compact .today-heading { margin: 3px 0 18px; }
+.today-heading h2 { font-size: clamp(29px, 7vw, 36px); }
+.today-heading p { color: var(--ux-muted); font-size: 11px; }
+.today-orbit { border: 1px solid rgba(223,194,139,.16); border-radius: 50%; }
+.today-welcome-card {
+  padding: clamp(18px, 5vw, 24px);
+  border-radius: 24px;
+  border-color: rgba(223,194,139,.29);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(223,194,139,.15), transparent 50%),
+    radial-gradient(ellipse at 0 100%, rgba(103,143,125,.12), transparent 48%),
+    linear-gradient(145deg, #1d302e, #111e22 72%);
+  box-shadow: 0 18px 42px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.035);
+}
+.today-welcome-card h3 { font-size: clamp(25px, 6vw, 30px); line-height: 1.16; }
+.today-welcome-card > p { max-width: 440px; font-size: 13px; line-height: 1.7; color: #c0cbc4; }
+.today-welcome-meta { color: #ddc28f; font-size: 10px; }
+.today-welcome-action {
+  min-height: 50px; border-radius: 14px;
+  background: linear-gradient(110deg, #d0b17a, #a68b60 60%, #718b7c);
+  border-color: rgba(240,215,163,.58);
+  box-shadow: 0 8px 20px rgba(0,0,0,.16);
+}
+.today-compact-grid { gap: 10px; margin-top: 12px; }
+.today-compact-card {
+  min-height: 148px;
+  padding: 14px;
+  background: linear-gradient(145deg, rgba(27,44,46,.92), rgba(15,26,30,.97));
+}
+.today-compact-card > b { font-size: 17px; }
+.today-compact-card > span:not(.today-compact-icon) { line-height: 1.45; }
+.today-mood-compact, .today-reminder-compact {
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(22,38,41,.86), rgba(13,23,27,.95));
+}
+.today-mood-compact .today-mood-option {
+  min-height: 66px;
+  border-radius: 12px;
+}
+.today-mood-compact .today-mood-option small { font-size: 9px; }
+.today-insight-details {
+  border-color: rgba(180,202,190,.15);
+  border-radius: 13px;
+  background: rgba(5,13,16,.22);
+}
+.today-insight-details summary { min-height: 43px; font-size: 11px; }
+.today-insight-details > p, .today-insight-details > div span {
+  font-size: 11px; line-height: 1.6;
+}
+.today-reminder-compact .today-reminder-toggle {
+  min-height: 42px; border-radius: 12px;
+}
+.space-hub { padding-top: 16px; }
+.space-hub-heading { padding-top: 24px; }
+.space-hub-group { margin: 10px 0 24px; }
+.space-hub-group h2 { margin-bottom: 12px; }
+.space-hub-list { gap: 10px; }
+.space-hub-item { min-height: 76px; padding: 12px 14px; }
+.space-hub-icon { border-radius: 13px; }
+.bottom-nav {
+  height: calc(78px + env(safe-area-inset-bottom));
+  padding: 8px max(8px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  gap: 4px;
+  border-top: 1px solid rgba(180,202,190,.15);
+  background: rgba(10,18,21,.92);
+  box-shadow: 0 -12px 32px rgba(0,0,0,.18);
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+}
+.bottom-nav button {
+  flex: 1; min-width: 0; min-height: 50px;
+  gap: 5px; border-radius: 13px;
+  color: #8fa198;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+.bottom-nav button svg { width: 19px; height: 19px; }
+.bottom-nav button span { font-size: 9px; font-weight: 600; letter-spacing: .05px; }
+.bottom-nav button.active {
+  color: #e4c990;
+  background: linear-gradient(180deg, rgba(223,194,139,.12), rgba(223,194,139,.045));
+}
+.bottom-nav button.active svg { filter: drop-shadow(0 0 7px rgba(223,194,139,.22)); }
+footer { color: #80938a; letter-spacing: 1.3px; }
+.astro-map-card, .astro-detail, .astro-chart-summary,
+.astro-result-section, .astro-compat-summary { overflow: hidden; }
+.astro-map-viewport { border-radius: 17px; }
+.astro-planet-picker button { min-height: 42px; border-radius: 12px; }
+.astro-location-results button, .my-people-location-results button { min-height: 46px; }
+.astro-report-buy { width: 100%; }
+@media (max-width: 390px) {
+  .app-shell { padding-left: 14px; padding-right: 14px; }
+  .topbar { gap: 6px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 36px; height: 36px; flex-basis: 36px; }
+  .brand b { font-size: 17px; }
+  .brand small { font-size: 7px; letter-spacing: 1px; }
+  .telegram-session { max-width: 86px; font-size: 8px; }
+  .today-compact-card { min-height: 140px; padding: 12px; }
+  .today-compact-card > b { font-size: 15px; }
+  .bottom-nav button span { font-size: 8px; }
+  .bottom-nav button svg { width: 18px; height: 18px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .space-hub-item:hover, .today-compact-card:hover {
+    border-color: rgba(223,194,139,.34);
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-transition { animation: none; }
+  html { scroll-behavior: auto; }
+}

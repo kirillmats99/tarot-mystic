@@ -32,9 +32,9 @@ function getPeriodLabel(period, date, locale) {
  if (period === 'week') {
   const start = new Date(d); const day = (start.getDay() + 6) % 7; start.setDate(start.getDate() - day);
   const end = new Date(start); end.setDate(start.getDate() + 6);
-  return start.toLocaleDateString(locale !== 'ru' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' }) + ' — ' + end.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' });
+  return start.toLocaleDateString(locale !== 'ru' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' }) + ' — ' + end.toLocaleDateString(locale !== 'ru' ? 'en-GB' : 'ru-RU', { day:'numeric', month:'short' });
  }
- return d.toLocaleDateString(locale === 'en' ? 'en-GB' : 'ru-RU', { month:'long', year:'numeric' });
+ return d.toLocaleDateString(locale !== 'ru' ? 'en-GB' : 'ru-RU', { month:'long', year:'numeric' });
 }
 
 export default function HoroscopeCenter({ locale='ru', profile, initData, apiBase, onBack, onPurchase, paymentLoading=false, paymentCatalog=[], subscription }) {
@@ -57,11 +57,11 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
   if (!horoscope || period === 'today') return null;
   const isWeek = period === 'week';
   const dateSeed = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-  const openings = locale === 'en'
+  const openings = locale !== 'ru'
    ? (isWeek ? ['A steady pace will be more useful than trying to do everything at once.','Small, consistent steps can bring more clarity than a sudden change.','Keep your plans flexible and focus on what you can influence.'] : ['This month invites you to review priorities and make room for what matters.','A useful month for patient progress, honest conversations and practical choices.','Let your plans grow at a realistic pace; consistency is your strongest resource.'])
    : (isWeek ? ['На этой неделе спокойный темп окажется полезнее попытки успеть всё сразу.','Небольшие последовательные шаги принесут больше ясности, чем резкие перемены.','Оставь планам пространство для гибкости и сосредоточься на том, что можешь изменить.'] : ['В этом месяце полезно пересмотреть приоритеты и освободить место для действительно важного.','Период для последовательного движения, честных разговоров и практичных решений.','Дай планам развиваться в реалистичном темпе: постоянство станет твоей опорой.']);
   const opening = openings[(dateSeed + (isWeek ? 1 : 2)) % openings.length];
-  const message = isWeek ? horoscope.message : (locale === 'en' ? 'Look at the bigger picture without rushing to conclusions. ' : 'Посмотри на общую картину, не торопясь с окончательными выводами. ') + horoscope.message;
+  const message = isWeek ? horoscope.message : (locale !== 'ru' ? 'Look at the bigger picture without rushing to conclusions. ' : 'Посмотри на общую картину, не торопясь с окончательными выводами. ') + horoscope.message;
   return { opening, message, love:horoscope.love, work:horoscope.work, inner:horoscope.inner, periodLabel:getPeriodLabel(period, now, locale) };
  }, [horoscope, period, locale, dateKey]);
  const premiumCode = period === 'week' ? 'horoscope_week_29' : 'horoscope_month_59';

@@ -24,6 +24,7 @@ import './experience-polish.css';
 import './cosmic-timeline.css';
 import { getInitialLocale, translate as t } from './i18n.js';
 import { localizeTarotCardName, localizeTarotCardMeaning } from './tarotTranslations.js';
+import './lunora-ux-finish.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 

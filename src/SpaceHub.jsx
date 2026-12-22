@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Sparkles, Heart, BookOpen, Brain, Star, Orbit, Moon, Users, Clock3, Compass, Gift, Crown, History, RotateCcw, Flame, Settings, UserRound, Library } from 'lucide-react';
+import { ArrowLeft, Sparkles, Heart, BookOpen, Brain, Star, Orbit, Moon, Users, Clock3, Compass, Gift, Crown, History, RotateCcw, Flame, Settings, UserRound, Library, CalendarDays } from 'lucide-react';
 import './space-hub.css';
 import { translate as t } from './i18n.js';
 
@@ -47,6 +47,7 @@ const spaces = {
         ['offers', Crown, 'MYSTIC PLUS и покупки', 'Пакеты раскладов и расширенный доступ'],
         ['referral', Gift, 'Пригласи друга', 'Поделись LUNORA и получай бонусы'],
         ['wheel', RotateCcw, 'Колесо удачи', 'Ежедневные призы и бонусные попытки'],
+        ['horoscopes', CalendarDays, 'Гороскопы', 'Прогнозы на день, неделю и месяц'],
       ]},
       { title: 'НАВИГАЦИЯ', items: [
         ['moon', Moon, 'Лунный календарь', 'Фазы Луны и ориентиры месяца'],
@@ -80,7 +81,7 @@ export default function SpaceHub({ locale = 'en', kind, onNavigate, counts = {},
       <div className="space-hub-list">
         {group.items.map(([id, Icon, title, description]) => <button className="space-hub-item" type="button" key={id} onClick={() => onNavigate(id)}>
           <span className="space-hub-icon"><Icon size={19}/></span>
-          <span className="space-hub-copy"><b>{tr(title)}</b><small>{tr(description)}</small></span>
+          <span className="space-hub-copy"><b>{id === 'horoscopes' ? (locale === 'ru' ? 'Гороскопы' : 'Horoscopes') : tr(title)}</b><small>{id === 'horoscopes' ? (locale === 'ru' ? 'Прогнозы на день, неделю и месяц' : 'Daily, weekly and monthly forecasts') : tr(description)}</small></span>
           {id === 'history' && counts.history > 0 && <span className="space-hub-count">{counts.history}</span>}
           {id === 'collections' && counts.favorites > 0 && <span className="space-hub-count">{counts.favorites}</span>}
           <span className="space-hub-arrow">›</span>

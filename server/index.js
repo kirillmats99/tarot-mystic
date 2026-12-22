@@ -910,6 +910,37 @@ const server = createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/horoscopes/access') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT
+          EXISTS (
+            SELECT 1 FROM payment_transactions
+            WHERE telegram_user_id = $1 AND product_code = 'horoscope_week_29'
+              AND status = 'paid' AND paid_at >= NOW() - INTERVAL '7 days'
+          ) AS week_unlocked,
+          EXISTS (
+            SELECT 1 FROM payment_transactions
+            WHERE telegram_user_id = $1 AND product_code = 'horoscope_month_59'
+              AND status = 'paid' AND paid_at >= NOW() - INTERVAL '30 days'
+          ) AS month_unlocked,
+          EXISTS (
+            SELECT 1 FROM subscriptions
+            WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+              AND status = 'active' AND expires_at > NOW()
+          ) AS plus_active`,
+        [String(user.id)],
+      );
+      const access = result.rows[0] || {};
+      return send(res, 200, { ok: true, weekUnlocked: Boolean(access.week_unlocked), monthUnlocked: Boolean(access.month_unlocked), plusActive: Boolean(access.plus_active) });
+    } catch (error) {
+      console.error('Horoscope access check failed:', error.message);
+      return send(res, 503, { error: 'Horoscope access is temporarily unavailable' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/astro/natal-chart') {
     try {
       const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');

@@ -8,6 +8,7 @@ import './onboarding.css';
 import AdminPanel from './AdminPanel.jsx';
 import AstroExplorer from './AstroExplorer.jsx';
 import LunoraToday from './LunoraToday.jsx';
+import HoroscopeCenter from './HoroscopeCenter.jsx';
 import MoonCalendar from './MoonCalendar.jsx';
 import MyPeople from './MyPeople.jsx';
 import CosmicQuests from './CosmicQuests.jsx';
@@ -536,7 +537,7 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят, но подтверждение ещё обрабатывается. Обнови баланс через несколько секунд.');
-          if (productCode === 'astro_report_99' || productCode === 'astro_compat_99') onPaid?.();
+          if (productCode === 'astro_report_99' || productCode === 'astro_compat_99' || productCode.startsWith('horoscope_')) onPaid?.();
           else alert(`Оплата прошла! Начислено раскладов: ${product.code.startsWith('bundle_') ? product.code.split('_')[1] : '1'}.`);
         } catch (error) {
           alert(error.message || 'Не удалось подтвердить оплату.');
@@ -835,7 +836,7 @@ function App() {
 
     <div key={page} className="page-transition">
     {page === 'home' && <main className="home-page">
-      <LunoraToday locale={locale} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
+      <LunoraToday locale={locale} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('journal')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
     {page === 'tarot' && <SpaceHub locale={locale} kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
     {page === 'world' && <SpaceHub locale={locale} kind="world" onNavigate={(target)=>{if(target==='mood'){setPage('home');window.setTimeout(()=>document.querySelector('.today-mood-card')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'}),120);return;}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}
@@ -850,7 +851,8 @@ function App() {
     {page === 'settings' && <ProfileSettings locale={locale} onLocaleChange={changeLocale} profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
-    {page === 'astro' && <AstroExplorer locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>} 
+    {page === 'astro' && <AstroExplorer locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>}
+    {page === 'horoscopes' && <HoroscopeCenter locale={locale} profile={userProfile} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} paymentCatalog={paymentCatalog} subscription={subscription}/>} 
 
     {page === 'spreads' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
@@ -1061,7 +1063,7 @@ function App() {
       <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
       <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
       <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
-      <button className={['more','offers','referral','wheel','moon','settings'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+      <button className={['more','offers','referral','wheel','moon','settings','horoscopes'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
     {enteringWorld && <WorldEntryScreen locale={locale}/>}

@@ -44,7 +44,7 @@ const dailyThemes = [
  { title:'День действий', prompt:'Переведи намерение в один конкретный и выполнимый шаг.' },
  { title:'День переосмысления', prompt:'Посмотри на привычную ситуацию с другой стороны, прежде чем делать вывод.' }
 ];
-function getPersonalHoroscope(sign, date) {
+export function getPersonalHoroscope(sign, date) {
  const entry=zodiacHoroscopes[sign];
  if(!entry) return null;
  const dayIndex=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);
@@ -53,7 +53,7 @@ function getPersonalHoroscope(sign, date) {
  return { ...entry, ...theme };
 }
 
-export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false}) {
+export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
@@ -76,6 +76,7 @@ export default function LunoraToday({ locale = 'en',dailyUsed,onDaily,onAstro,on
    <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
    <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? t(locale, 'dailyHistory') : t(locale, 'dailyOpen')}</span><ChevronRight size={17}/></button>
+   <button className="today-horoscope-link" type="button" onClick={onHoroscopes}>Все гороскопы <ChevronRight size={15}/></button>
   </article>
   <div className="today-compact-grid">
    <button className="today-compact-card" type="button" onClick={onMoonCalendar}>

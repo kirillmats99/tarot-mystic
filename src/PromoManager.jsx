@@ -58,7 +58,7 @@ export default function PromoManager({ initData }) {
     </div>
     <p style={muted}>Создавай скидки и бесплатные расклады, отслеживай активации и отключай кампании.</p>
     <form onSubmit={create} style={{ display: 'grid', gap: 10 }}>
-      <label style={muted}>Код промокода<input style={field} value={form.code} maxLength={32} placeholder="LUNORA20" onChange={e=>setForm(x=>({...x,code:e.target.value.toUpperCase().replace(/\\s/g,'')}))} required /></label>
+      <label style={muted}>Код промокода<input style={field} value={form.code} maxLength={32} placeholder="LUNORA20" onChange={e=>setForm(x=>({...x,code:e.target.value.toUpperCase().replace(/\s/g,'')}))} required /></label>
       <label style={muted}>Тип награды<select style={field} value={form.type} onChange={e=>setForm(x=>({...x,type:e.target.value,value:e.target.value==='discount'?20:1}))}><option value="discount">Скидка на расклад</option><option value="free_reading">Бесплатные расклады</option></select></label>
       <label style={muted}>{form.type==='discount'?'Размер скидки (%)':'Количество бесплатных раскладов'}<input style={field} type="number" min="1" max={form.type==='discount'?90:10} value={form.value} onChange={e=>setForm(x=>({...x,value:e.target.value}))} required /></label>
       <label style={muted}>Общий лимит активаций (пусто — без лимита)<input style={field} type="number" min="1" value={form.maxUses} onChange={e=>setForm(x=>({...x,maxUses:e.target.value}))} placeholder="Например, 100" /></label>

@@ -667,6 +667,25 @@ const server = createServer(async (req, res) => {
   }
 
 
+  if (req.method === 'GET' && url.pathname === '/api/tarot/academy/access') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const result = await pool.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM subscriptions
+           WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
+             AND status = 'active' AND expires_at > NOW()
+         ) AS plus_active`,
+        [String(user.id)],
+      );
+      return send(res, 200, { ok: true, plusActive: Boolean(result.rows[0]?.plus_active) });
+    } catch (error) {
+      console.error('Tarot Academy access check failed:', error.message);
+      return send(res, 503, { error: 'Не удалось проверить доступ к Академии.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/tarot/learning') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');

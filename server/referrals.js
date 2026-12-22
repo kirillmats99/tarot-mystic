@@ -76,17 +76,18 @@ export async function awardReferralReward(client, invitedUserId) {
   return true;
 }
 
-export async function handleReferralStart(message, code) {
-  await attributeReferralStart(message, code);
+export async function handleReferralStart(message, code = '') {
+  if (code) await attributeReferralStart(message, code);
   const name = String(message?.from?.first_name || 'друг').slice(0, 60);
   const response = await fetch('https://api.telegram.org/bot' + process.env.BOT_TOKEN + '/sendMessage', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       chat_id: message.chat.id,
-      text: 'Привет, ' + name + '! Добро пожаловать в LUNORA. Открой приложение, чтобы выбрать расклад и познакомиться с картами Таро.',
-      reply_markup: { inline_keyboard: [[{ text: 'Открыть LUNORA', web_app: { url: MINI_APP_URL } }]] },
+      text: 'Привет, ' + name + '! Добро пожаловать в LUNORA — пространство Таро и астрологии. Здесь тебя ждут расклады, натальная карта, гороскопы и новые открытия о себе. Начни свой путь к звёздам!',
+      reply_markup: { inline_keyboard: [[{ text: 'Начать путь к звёздам', web_app: { url: MINI_APP_URL } }]] },
     }),
   });
-  if (!response.ok) throw new Error('Telegram welcome message failed');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) throw new Error(result.description || 'Telegram welcome message failed');
 }

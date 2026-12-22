@@ -37,3 +37,5 @@
 .horoscope-footer svg{flex:none;color:#bda276}
 @media(min-width:560px){.horoscope-topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.horoscope-report,.horoscope-locked{padding:23px}.horoscope-topic-grid article{min-height:160px}}
 @media(max-width:390px){.horoscope-report,.horoscope-locked{padding:15px}.horoscope-topic-grid article{padding:11px}}
+
+.horoscope-period-focus{margin:0 0 10px;padding:13px 14px;border:1px solid rgba(216,183,124,.2);border-radius:14px;background:linear-gradient(135deg,rgba(216,183,124,.09),rgba(255,255,255,.015))}.horoscope-period-focus span{display:block;margin-bottom:6px;color:#d8b77c;font-size:9px;font-weight:800;letter-spacing:1.2px}.horoscope-period-focus b{color:#f0e5d2;font:500 17px var(--font-display)}.horoscope-period-focus p{margin:6px 0 0;color:#c2c7bf;font-size:11px;line-height:1.55}

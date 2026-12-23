@@ -433,8 +433,8 @@ const server = createServer(async (req, res) => {
       for (const recipient of batch.rows) {
         const english = String(recipient.language_code || '').toLowerCase().startsWith('en');
         const message = english
-          ? '🌙 Today, the cards have a message for you.\\n\\nOne card can help you look at familiar things from a new perspective. What deserves your attention today? What might be worth noticing?\\n\\n✨ Open LUNORA and reveal your Card of the Day. Your journey begins with one card.'
-          : '🌙 Сегодня карты приготовили для тебя послание.\\n\\nОдна карта поможет взглянуть на привычные вещи под другим углом. Что сегодня стоит заметить? На что обратить внимание?\\n\\n✨ Загляни в LUNORA и открой свою Карту дня. Твой путь начинается с одной карты.';
+          ? '🌙 Today, the cards have a message for you.\n\nOne card can help you look at familiar things from a new perspective. What deserves your attention today? What might be worth noticing?\n\n✨ Open LUNORA and reveal your Card of the Day. Your journey begins with one card.'
+          : '🌙 Сегодня карты приготовили для тебя послание.\n\nОдна карта поможет взглянуть на привычные вещи под другим углом. Что сегодня стоит заметить? На что обратить внимание?\n\n✨ Загляни в LUNORA и открой свою Карту дня. Твой путь начинается с одной карты.';
         let status = 'failed';
         let errorText = null;
         try {

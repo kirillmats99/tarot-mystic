@@ -27,6 +27,7 @@ import { getInitialLocale, translate as t } from './i18n.js';
 import { localizeTarotCardName, localizeTarotCardMeaning } from './tarotTranslations.js';
 import './lunora-ux-finish.css';
 import LunaGuide from './LunaGuide.jsx';
+import DreamInterpreter from './DreamInterpreter.jsx';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -1063,7 +1064,7 @@ function App() {
       <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
       <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
       <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
-      <button className={['more','offers','referral','wheel','moon','settings','horoscopes'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
     {enteringWorld && <WorldEntryScreen locale={locale}/>}

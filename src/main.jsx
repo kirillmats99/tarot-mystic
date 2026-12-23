@@ -853,6 +853,7 @@ function App() {
 
 
     {page === 'astro' && <AstroExplorer locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>}
+    {page === 'dreams' && <DreamInterpreter locale={locale} subscription={subscription} onSubscribe={()=>purchaseCatalogProduct('mystic_plus')} onBack={()=>setPage('more')}/>}
     {page === 'horoscopes' && <HoroscopeCenter locale={locale} profile={userProfile} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} paymentCatalog={paymentCatalog} subscription={subscription}/>} 
 
     {page === 'spreads' && <main className="content-page">

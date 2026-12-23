@@ -325,6 +325,22 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (telegram_user_id, task_key, task_day)
     );
+    CREATE TABLE IF NOT EXISTS broadcast_campaigns (
+      campaign_id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      created_by BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS broadcast_deliveries (
+      campaign_id TEXT NOT NULL REFERENCES broadcast_campaigns(campaign_id) ON DELETE CASCADE,
+      telegram_user_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed')),
+      error TEXT,
+      sent_at TIMESTAMPTZ,
+      PRIMARY KEY (campaign_id, telegram_user_id)
+    );
+    CREATE INDEX IF NOT EXISTS broadcast_deliveries_status_idx
+      ON broadcast_deliveries (campaign_id, status, telegram_user_id);
   `);
 
   return true;

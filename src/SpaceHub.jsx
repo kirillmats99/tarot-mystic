@@ -48,6 +48,8 @@ const spaces = {
         ['referral', Gift, 'Пригласи друга', 'Поделись LUNORA и получай бонусы'],
         ['wheel', RotateCcw, 'Колесо удачи', 'Ежедневные призы и бонусные попытки'],
         ['horoscopes', CalendarDays, 'Гороскопы', 'Прогнозы на день, неделю и месяц'],
+        ['dreams', Moon, 'Сонник', 'Толкование снов и символов'],
+        ['dreams', Moon, 'Сонник', 'Толкование снов и символов'],
       ]},
       { title: 'НАВИГАЦИЯ', items: [
         ['moon', Moon, 'Лунный календарь', 'Фазы Луны и ориентиры месяца'],
@@ -81,7 +83,7 @@ export default function SpaceHub({ locale = 'en', kind, onNavigate, counts = {},
       <div className="space-hub-list">
         {group.items.map(([id, Icon, title, description]) => <button className="space-hub-item" type="button" key={id} onClick={() => onNavigate(id === 'journal' ? 'history' : id)}>
           <span className="space-hub-icon"><Icon size={19}/></span>
-          <span className="space-hub-copy"><b>{id === 'horoscopes' ? (locale === 'ru' ? 'Гороскопы' : 'Horoscopes') : tr(title)}</b><small>{id === 'horoscopes' ? (locale === 'ru' ? 'Прогнозы на день, неделю и месяц' : 'Daily, weekly and monthly forecasts') : tr(description)}</small></span>
+          <span className="space-hub-copy"><b>{id === 'horoscopes' ? (locale === 'ru' ? 'Гороскопы' : 'Horoscopes') : id === 'dreams' ? (locale === 'ru' ? 'Сонник' : 'Dream journal') : tr(title)}</b><small>{id === 'horoscopes' ? (locale === 'ru' ? 'Прогнозы на день, неделю и месяц' : 'Daily, weekly and monthly forecasts') : id === 'dreams' ? (locale === 'ru' ? 'Толкование снов и символов' : 'Explore dreams and symbols') : tr(description)}</small></span>
           {id === 'history' && counts.history > 0 && <span className="space-hub-count">{counts.history}</span>}
           {id === 'collections' && counts.favorites > 0 && <span className="space-hub-count">{counts.favorites}</span>}
           <span className="space-hub-arrow">›</span>

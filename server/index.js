@@ -383,6 +383,99 @@ const server = createServer(async (req, res) => {
     return send(res, 200, { ok: true, allowed: Boolean(adminId && String(user.id) === String(adminId)) });
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/admin/broadcast') {
+    try {
+      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      const campaignId = 'daily-card-invite-2026-12';
+      const [audience, progress] = await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS total FROM users'),
+        pool.query(`SELECT COUNT(*) FILTER (WHERE status='sent')::int AS sent,
+          COUNT(*) FILTER (WHERE status='failed')::int AS failed,
+          COUNT(*) FILTER (WHERE status='pending')::int AS remaining
+          FROM broadcast_deliveries WHERE campaign_id=$1`, [campaignId]),
+      ]);
+      const p = progress.rows[0] || {};
+      return send(res, 200, { ok: true, campaignId, audience: Number(audience.rows[0]?.total || 0),
+        sent: Number(p.sent || 0), failed: Number(p.failed || 0),
+        remaining: Number(p.remaining || 0), started: Boolean(p.sent || p.failed || p.remaining) });
+    } catch (error) {
+      console.error('Broadcast preview failed:', error.message);
+      return send(res, 503, { error: 'Не удалось подготовить рассылку.' });
+    }
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/admin/broadcast/send') {
+    const body = await readJsonBody(req, res);
+    if (!body) return;
+    try {
+      const user = verifyTelegramInitData(body.initData);
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const adminId = process.env.ADMIN_TELEGRAM_ID;
+      if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
+      if (body.campaignId !== 'daily-card-invite-2026-12' || body.confirm !== true) {
+        return send(res, 400, { error: 'Требуется явное подтверждение рассылки.' });
+      }
+      if (!pool || !BOT_TOKEN) return send(res, 503, { error: 'Рассылка временно недоступна.' });
+      const campaignId = body.campaignId;
+      await pool.query(`INSERT INTO broadcast_campaigns (campaign_id, title, created_by)
+        VALUES ($1, 'Открой Карту дня', $2) ON CONFLICT (campaign_id) DO NOTHING`, [campaignId, String(user.id)]);
+      await pool.query(`INSERT INTO broadcast_deliveries (campaign_id, telegram_user_id)
+        SELECT $1, telegram_id FROM users ON CONFLICT DO NOTHING`, [campaignId]);
+      const batch = await pool.query(`SELECT d.telegram_user_id, u.language_code
+        FROM broadcast_deliveries d JOIN users u ON u.telegram_id=d.telegram_user_id
+        WHERE d.campaign_id=$1 AND d.status='pending'
+        ORDER BY d.telegram_user_id LIMIT 50`, [campaignId]);
+      let sentNow = 0;
+      let failedNow = 0;
+      for (const recipient of batch.rows) {
+        const english = String(recipient.language_code || '').toLowerCase().startsWith('en');
+        const message = english
+          ? '🌙 Today, the cards have a message for you.\\n\\nOne card can help you look at familiar things from a new perspective. What deserves your attention today? What might be worth noticing?\\n\\n✨ Open LUNORA and reveal your Card of the Day. Your journey begins with one card.'
+          : '🌙 Сегодня карты приготовили для тебя послание.\\n\\nОдна карта поможет взглянуть на привычные вещи под другим углом. Что сегодня стоит заметить? На что обратить внимание?\\n\\n✨ Загляни в LUNORA и открой свою Карту дня. Твой путь начинается с одной карты.';
+        let status = 'failed';
+        let errorText = null;
+        try {
+          const response = await fetch('https://api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: String(recipient.telegram_user_id),
+              text: message,
+              disable_web_page_preview: true,
+              reply_markup: { inline_keyboard: [[{ text: english ? 'Open Card of the Day' : 'Открыть Карту дня', web_app: { url: FRONTEND_ORIGIN } }]] },
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (response.ok && result.ok) status = 'sent';
+          else errorText = String(result.description || 'Telegram delivery failed').slice(0, 300);
+        } catch (error) {
+          errorText = String(error.message || 'Network error').slice(0, 300);
+        }
+        await pool.query(`UPDATE broadcast_deliveries SET status=$3, error=$4,
+          sent_at=CASE WHEN $3='sent' THEN NOW() ELSE NULL END
+          WHERE campaign_id=$1 AND telegram_user_id=$2`,
+          [campaignId, String(recipient.telegram_user_id), status, errorText]);
+        if (status === 'sent') sentNow += 1;
+        else failedNow += 1;
+        await new Promise(resolve => setTimeout(resolve, 45));
+      }
+      const totals = await pool.query(`SELECT COUNT(*) FILTER (WHERE status='sent')::int AS sent,
+        COUNT(*) FILTER (WHERE status='failed')::int AS failed,
+        COUNT(*) FILTER (WHERE status='pending')::int AS remaining
+        FROM broadcast_deliveries WHERE campaign_id=$1`, [campaignId]);
+      const t = totals.rows[0] || {};
+      return send(res, 200, { ok: true, sentNow, failedNow, sent: Number(t.sent || 0),
+        failed: Number(t.failed || 0), remaining: Number(t.remaining || 0) });
+    } catch (error) {
+      console.error('Admin broadcast failed:', error.message);
+      return send(res, 503, { error: 'Не удалось выполнить рассылку. Проверь состояние и повтори попытку.' });
+    }
+  }
+
   if (req.method === 'GET' && url.pathname === '/api/admin/analytics') {
     try {
       const user = verifyTelegramInitData(url.searchParams.get('initData') || '');

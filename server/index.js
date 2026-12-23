@@ -390,17 +390,21 @@ const server = createServer(async (req, res) => {
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
       const campaignId = 'daily-card-invite-2026-12';
-      const [audience, progress] = await Promise.all([
+      const [audience, progress, campaign] = await Promise.all([
         pool.query('SELECT COUNT(*)::int AS total FROM users'),
         pool.query(`SELECT COUNT(*) FILTER (WHERE status='sent')::int AS sent,
           COUNT(*) FILTER (WHERE status='failed')::int AS failed,
           COUNT(*) FILTER (WHERE status='pending')::int AS remaining
           FROM broadcast_deliveries WHERE campaign_id=$1`, [campaignId]),
+        pool.query('SELECT EXISTS (SELECT 1 FROM broadcast_campaigns WHERE campaign_id=$1) AS started', [campaignId]),
       ]);
       const p = progress.rows[0] || {};
-      return send(res, 200, { ok: true, campaignId, audience: Number(audience.rows[0]?.total || 0),
+      const total = Number(audience.rows[0]?.total || 0);
+      const started = Boolean(campaign.rows[0]?.started);
+      const pending = Number(p.remaining || 0);
+      return send(res, 200, { ok: true, campaignId, audience: total,
         sent: Number(p.sent || 0), failed: Number(p.failed || 0),
-        remaining: Number(p.remaining || 0), started: Boolean(p.sent || p.failed || p.remaining) });
+        remaining: started ? pending : total, started });
     } catch (error) {
       console.error('Broadcast preview failed:', error.message);
       return send(res, 503, { error: 'Не удалось подготовить рассылку.' });

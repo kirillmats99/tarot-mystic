@@ -11,6 +11,18 @@ export default function AdminPanel({ initData, onBack }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [broadcast, setBroadcast] = useState(null);
+  const [broadcastBusy, setBroadcastBusy] = useState(false);
+  const [broadcastError, setBroadcastError] = useState('');
+  const loadBroadcast = async () => {
+    try {
+      const response = await fetch(API_BASE + '/api/admin/broadcast?' + new URLSearchParams({ initData }));
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось загрузить аудиторию');
+      setBroadcast(result);
+    } catch (e) { setBroadcastError(e.message || 'Ошибка загрузки рассылки'); }
+  };
+
   const load = async () => {
     setLoading(true); setError('');
     try {
@@ -22,6 +34,7 @@ export default function AdminPanel({ initData, onBack }) {
     finally { setLoading(false); }
   };
   useEffect(() => { if (initData) load(); }, [initData]);
+  useEffect(() => { if (initData) loadBroadcast(); }, [initData]);
   const o = data?.overview || {};
   const metrics = [
     ['Пользователи', o.total_users, 'сегодня: ' + (o.users_today || 0), Users],
@@ -89,6 +102,37 @@ export default function AdminPanel({ initData, onBack }) {
             window.alert('MYSTIC PLUS активирован на 30 дней.');
           } catch (e) { window.alert(e.message || 'Ошибка выдачи подписки'); }
         }}>Выдать себе MYSTIC PLUS на 30 дней</button>
+      </section>
+      <section style={{ ...card, marginTop: 12 }}>
+        <h3 style={{ margin: '0 0 8px' }}>Рассылка · Карта дня</h3>
+        <p style={muted}>Одноразовое приглашение всем пользователям, которые запускали бота. Сообщение ведёт в LUNORA. Отправка идёт партиями по 50 человек; можно продолжить, если аудитория больше.</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, margin: '12px 0' }}>
+          <div><b>{broadcast?.audience ?? '—'}</b><div style={muted}>Аудитория</div></div>
+          <div><b>{broadcast?.sent ?? 0}</b><div style={muted}>Доставлено</div></div>
+          <div><b>{broadcast?.failed ?? 0}</b><div style={muted}>Не доставлено</div></div>
+        </div>
+        <div style={{ ...muted, marginBottom: 10 }}>Осталось: {broadcast?.remaining ?? '—'}. Недоступные чаты учитываются как ошибки и повторно не отправляются.</div>
+        {broadcastError && <p role="alert" style={{ color: '#ffb2b2' }}>{broadcastError}</p>}
+        <button className="secondary-btn" disabled={broadcastBusy || !broadcast || broadcast.remaining === 0 || broadcast.audience === 0} onClick={async () => {
+          const firstBatch = !broadcast.started;
+          const prompt = firstBatch
+            ? 'Отправить приглашение к Карте дня всем пользователям LUNORA? Это разовая рассылка.'
+            : 'Продолжить рассылку следующей партией из оставшихся пользователей?';
+          if (!window.confirm(prompt)) return;
+          setBroadcastBusy(true); setBroadcastError('');
+          try {
+            const response = await fetch(API_BASE + '/api/admin/broadcast/send', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ initData, campaignId: broadcast.campaignId, confirm: true }),
+            });
+            const result = await response.json();
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось отправить рассылку');
+            setBroadcast({ ...broadcast, ...result, started: true });
+            if (result.remaining > 0) setBroadcastError('Партия отправлена. Нажми «Продолжить рассылку», чтобы отправить следующую.');
+          } catch (e) { setBroadcastError(e.message || 'Ошибка рассылки'); }
+          finally { setBroadcastBusy(false); }
+        }}>{broadcastBusy ? 'Отправляем…' : broadcast?.remaining > 0 && broadcast?.started ? 'Продолжить рассылку' : 'Отправить приглашение всем'}</button>
+        <button className="secondary-btn" style={{ marginLeft: 8 }} onClick={loadBroadcast}>Обновить статус</button>
       </section>
       <SupportInbox initData={initData} />
       <PromoManager initData={initData} />

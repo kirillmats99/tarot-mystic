@@ -221,6 +221,7 @@ function ProfileOnboarding({ locale = 'en', name, setName, birthDate, setBirthDa
 
 function App() {
   const [locale, setLocale] = useState(getInitialLocale);
+  useEffect(() => { document.documentElement.lang = locale || 'ru'; }, [locale]);
   const changeLocale = (nextLocale) => {
     setLocale(nextLocale);
     try { localStorage.setItem('lunora-locale', nextLocale); } catch {}

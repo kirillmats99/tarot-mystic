@@ -1,0 +1,155 @@
+.app-shell {
+  --honey: #f5d399;
+  --mist: #b7c9c8;
+  --line: #ffffff21;
+}
+.app-shell .today-welcome-card {
+  isolation: isolate;
+  background: #10242c;
+  border-color: #74959268;
+  padding: 0 17px 12px;
+}
+.night-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: clamp(190px, 52vw, 270px);
+  z-index: -2;
+}
+.sky-copy {
+  min-height: clamp(158px, 43vw, 228px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 32% 22px 0;
+  position: relative;
+}
+.sky-copy::before {
+  content: '';
+  position: absolute;
+  inset: 0 -18px auto;
+  height: clamp(190px, 52vw, 270px);
+  background: linear-gradient(90deg, #0d212def, #0d212db8 43%, transparent 76%),
+    linear-gradient(transparent 65%, #10242c);
+  z-index: -1;
+}
+.app-shell .sky-copy h3 { font-size: clamp(28px, 8vw, 41px); margin: 11px 0 8px; line-height: 1.07; }
+.sky-copy p { margin: 0; max-width: 32ch; color: #e0ebe9; font-size: 14px; line-height: 1.48; text-shadow: 0 1px 5px #0e222c; }
+.app-shell .today-welcome-meta { margin: 0 0 6px; }
+.app-shell .today-welcome-action { margin-top: 10px; }
+.app-shell .today-compact-card { min-height: 155px; background: linear-gradient(140deg,#1b353b,#102124); text-align: start; }
+.app-shell .today-compact-card:nth-child(2) { background: linear-gradient(140deg,#2c2d42,#161e2a); }
+.app-shell .today-compact-card > small { color: var(--honey); }
+.app-shell .today-compact-card > i { padding-top: 5px; }
+[dir=rtl] .night-sky, [dir=rtl] .sky-copy::before { transform: scaleX(-1); }
+[dir=rtl] .sky-copy { padding: 24px 0 22px 32%; }
+.app-shell .spread-list .spread-card { padding: 15px; border-radius: 18px; gap: 12px; }
+.app-shell .spread-card:first-child { background: linear-gradient(120deg,#214340,#142630); border-color: #ceb37d70; }
+.app-shell .spread-info b { font-size: 19px; line-height: 1.15; }
+.app-shell .spread-info em, .app-shell .spread-info i { font-size: 12px; line-height: 1.4; }
+.reading-steps {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 22px;
+  color: #99adad;
+  font-size: 12px;
+}
+.reading-steps li { display: flex; align-items: center; gap: 6px; }
+.reading-steps li:not(:last-child) { flex: 1; }
+.reading-steps li:not(:last-child)::after { content: ''; height: 1px; background: #58706b; flex: 1; margin: 0 7px; }
+.reading-steps li span { display: grid; place-items: center; border: 1px solid; width: 23px; height: 23px; border-radius: 50%; }
+.reading-steps .reached { color: var(--honey); }
+.reading-steps [aria-current] span { background: var(--honey); color: #12282c; font-weight: bold; }
+.app-shell :is(.reading-page,.draw-page,.result-page) h2 { font-size: clamp(30px,8vw,40px); margin: 0 0 12px; text-wrap: balance; }
+.intention { margin-top: 20px; }
+.intention label,.reading-options legend { color: #f4eddd; font-size: 16px; font-weight: 600; }
+.intention small,.reading-options small { font-size: 12px; line-height: 1.45; color: var(--mist); font-weight: 400; }
+.intention label small { margin-inline-start: 5px; }
+.app-shell .intention textarea {
+  margin: 10px 0 4px; background: #14262a; color: white; width: 100%;
+  border: 1px solid #496160; border-radius: 16px; padding: 14px;
+  resize: vertical; font: 16px/1.45 system-ui; min-height: 96px;
+}
+.intention textarea:focus { outline: 2px solid var(--honey); }
+.intention textarea::placeholder { color: #99adad; }
+.intent-tools,.reading-total { display: flex; justify-content: space-between; gap: 14px; }
+.suggestions,.result-jumps { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 20px; }
+.suggestions button,.result-jumps button {
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  background: #182c30; color: #e7e9de; border: 1px solid #384c50;
+  border-radius: 16px; padding: 9px 13px; font-size: 13px; text-align: start;
+  text-decoration: none;
+}
+.suggestions svg { color: var(--honey); flex-shrink: 0; }
+.suggestions [aria-pressed=true] { background: #30362f; border-color: var(--honey); }
+.suggestions :disabled { opacity: .6; }
+.reading-options { padding: 0; margin: 24px 0 12px; border: 0; min-width: 0; }
+.reading-options label {
+  display: grid; align-items: center; grid-template-columns: auto 1fr auto;
+  gap: 10px; margin-top: 9px; padding: 13px 10px; border-radius: 15px;
+  border: 1px solid #ffffff24; background: #16272b; cursor: pointer;
+}
+.reading-options label.chosen { border-color: var(--honey); background: #30362f; }
+.reading-options input { accent-color: var(--honey); width: 18px; height: 18px; margin: 0; }
+.reading-options label b { font-size: 15px; }
+.reading-options label small { display: block; margin-top: 3px; }
+.reading-options strong,.reading-total strong { color: var(--honey); font-size: 14px; }
+.promo-disclosure summary { padding: 14px 0; color: var(--honey); font-size: 14px; cursor: pointer; }
+.reading-total { border-top: 1px solid var(--line); padding: 18px 0; font-size: 14px; }
+.app-shell .reading-page .primary-btn { margin-top: 0; min-height: 52px; background: linear-gradient(110deg,#ffe4b2,#d8b073); color: #112128; }
+.app-shell .draw-grid[data-count="1"] { grid-template-columns: minmax(0,1fr); width: min(57vw, 28vh, 245px); margin-top: 28px; }
+.app-shell .draw-grid .tarot-card { aspect-ratio: 120/190; width: 100%; }
+.app-shell .draw-grid .card-back {
+  background: radial-gradient(ellipse at center,#275258,#102733 75%);
+  border: 1px solid #ddbd82; padding: 0; color: #f4cf90;
+  box-shadow: 0 12px 36px #0006, 0 0 24px #6bc0b318;
+}
+.app-shell .draw-grid .card-back::before,.app-shell .draw-grid .card-back::after { display: none; }
+.engraving { display: block; width: 100%; height: 100%; }
+.app-shell .question-quote { overflow-wrap: anywhere; max-height: 9em; overflow-y: auto; line-height: 1.6; }
+.app-shell .result-card-copy .card-meaning,.app-shell .result-card-copy .position-meaning { line-height: 1.65; font-size: 14px; }
+.app-shell .missing-art { color: var(--honey); margin: auto; }
+#notes,#summary { scroll-margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .card-inner { transition: none; }
+}
+.lunora-splash .splash-loading span { animation-duration: 1s; }
+.app-shell .telegram-open { gap: 3px; }
+.app-shell .draw-grid .card-back { border-radius: 8%; }
+.app-shell .result-card .mini-card { background: #19363a; border-color: #dbb9777a; }
+.reading-archive { margin: 20px 0; }
+.archive-search,.archive-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 14px;
+  background: #112529;
+  border: 1px solid #496160;
+  border-radius: 16px;
+  color: var(--honey);
+}
+.archive-search:focus-within { outline: 2px solid var(--honey); }
+.archive-search input {
+  flex: 1; min-width: 0; height: 48px; font-size: 16px;
+  background: transparent; padding: 0; border: 0; outline: 0; color: white;
+}
+.archive-search input::placeholder { color: var(--mist); font-size: 14px; }
+.archive-search button { background: transparent; border: 0; color: inherit; width: 44px; height: 44px; }
+.reading-archive p { color: var(--mist); font-size: 13px; }
+.archive-entry { width: 100%; padding: 13px; margin: 10px 0; border-color: var(--line); text-align: start; }
+.archive-entry .engraving { width: 39px; height: 62px; flex-shrink: 0; }
+.archive-entry span { flex: 1; min-width: 0; }
+.archive-entry small,.archive-entry em { display: block; color: var(--mist); font-size: 12px; font-style: normal; }
+.archive-entry em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.archive-entry b { display: block; font: 600 18px/1.2 var(--font-display); color: #faf3e6; margin: 5px 0; overflow-wrap: anywhere; }
+.archive-entry b svg { color: var(--honey); }
+.app-shell .result-page .journal-note-panel textarea { font-size: 16px; }
+.app-shell .result-page .question-quote,.app-shell .draw-page .question-quote { border-color: var(--honey); color: #efe3cc; }
+@media (min-width: 640px) {
+  .night-sky { object-fit: contain; width: 480px; left: auto; right: 0; }
+  [dir=rtl] .night-sky { left: 0; right: auto; }
+  .sky-copy::before { background: linear-gradient(90deg, #10242c 0%, #10242c 32%, transparent 76%), linear-gradient(transparent 65%, #10242c); }
+}

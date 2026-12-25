@@ -39,3 +39,16 @@ test('ignore referral codes and isolate campaign names',async()=>{
  assert.equal(calls.length,2);
  assert.deepEqual(calls[0][1],[2,'winter']);
 });
+
+test('PDF references valid page objects and binary streams',async()=>{
+ const {makePdf}=await import('../src/readingPdf.js');
+ const pdf=makePdf([new Uint8Array([0xff,0]),new Uint8Array([255,0,254])]);
+ const raw=Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+ assert.equal(pdf.type,'application/pdf');
+ assert.match(raw,/Count 2/);
+ const split=Number(raw.match(/startxref\n(\d+)/)[1]);
+ assert.equal(raw.slice(split,split+4),'xref');
+ raw.slice(split).split('\n').slice(3,11).forEach((row,i)=>{
+  assert.ok(raw.slice(Number(row.slice(0,10))).startsWith((i+1)+' 0 obj'));
+ });
+});

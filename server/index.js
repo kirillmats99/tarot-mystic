@@ -219,7 +219,7 @@ const server = createServer(async (req, res) => {
         if(!body)return;
         if(!await redeem(pool,id,body.key))return send(res,400,{error:'Код недоступен или принадлежит тебе'});
       }else if(req.method!=='GET')return send(res,405,{});
-      const {rows}=await pool.query('SELECT product,gift_key FROM universe_access WHERE owner_id=$1 AND recipient IS NULL ORDER BY payment_id DESC',[id]);
+      const {rows}=await pool.query('SELECT DISTINCT product,gift_key FROM universe_access WHERE owner_id=$1 AND recipient IS NULL AND product<>\'u_year\' ORDER BY product',[id]);
       const weekly=await pool.query("SELECT spread_id,max(title) AS title,count(*) FILTER(WHERE personal_note<>'')::int AS notes,count(*)::int AS total FROM readings WHERE telegram_user_id=$1 AND created_at>=now()-interval '7 days' GROUP BY spread_id ORDER BY total DESC",[id]);
       return send(res,200,{ok:true,items:rows,weekly:weekly.rows,plus:(await getSubscriptionStatus(id)).active,credits:await getCreditBalance(id)});
     }catch{return send(res,503,{error:'Не удалось обновить покупки'})}

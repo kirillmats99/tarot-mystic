@@ -318,7 +318,7 @@ function App() {
           setDailyUsed(false);
           try {
             const cached = JSON.parse(localStorage.getItem(historyKey) || '[]');
-            if (Array.isArray(cached)) setHistoryItems(cached);
+            if (Array.isArray(cached)) setHistoryItems(cached.filter(x=>Array.isArray(x?.cards)&&x.cards.length));
             setDailyUsed(localStorage.getItem(dailyKey) === getLocalDateKey());
           } catch {}
           setTelegramInitData(initData);
@@ -967,7 +967,7 @@ function App() {
   const [access,setAccess]=useState(null);
   const [updating,setUpdating]=useState(false);
   const [palette,setPalette]=useState(()=>{try{return localStorage.getItem(accountKey('lunora-palette'))||''}catch{return ''}});
-  const allowed=code=>Boolean(access?.items.some(x=>x.product===code)||(access?.plus&&code!=='u_solar'));
+  const allowed=code=>Boolean(access?.items.some(x=>x.product===code)||(access?.plus&&['u_deck','u_numbers','u_pdf','u_transits'].includes(code)));
   const loadAccess=async(key='',sync=false)=>{
     if(!telegramInitData)return false;
     setUpdating(true);
@@ -1192,12 +1192,19 @@ function App() {
     </main>}
 
     {page === 'result' && activeReading && <main className="content-page result-page">
-      {activeReading.spread==='annual'||allowed('u_pdf')?<button className="secondary-btn full" onClick={()=>window.print()}>Печать · Сохранить в PDF</button>:buy('u_pdf','Экспорт PDF для всех раскладов')}
+      {activeReading.spread==='annual'||allowed('u_pdf')?<div className="universe-tools">
+        <button onClick={async()=>{try{
+          const {exportPdf}=await import('./readingPdf.js');
+          exportPdf(activeReading,getMeaning,getPositionMeaning,getReadingSummary(activeReading));
+        }catch{alert('Не удалось создать PDF. Используй печать.')}}}>Скачать PDF</button>
+        <button onClick={()=>window.print()}>Печать</button>
+        <small>Файл PDF не включает вопрос и личные заметки.</small>
+      </div>:buy('u_pdf','Экспорт PDF для всех раскладов')}
       <ReadingSteps step={2}/>
       <h2>{activeReading.title}</h2>
       <p className="muted intro">{activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <ReadingGallery getMeaning={getMeaning} reading={activeReading} positions={positions} locale={locale}/>
+      <ReadingGallery key={activeReading.id} getMeaning={getMeaning} reading={activeReading} positions={positions} locale={locale}/>
       <div className="result-jumps">
         <button onClick={()=>document.getElementById('summary')?.focus()}>Общий итог</button>
         <button onClick={()=>document.getElementById('notes')?.focus()}>Личная заметка</button>
@@ -1224,7 +1231,7 @@ function App() {
           eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
           title: 'Послание карт',
           subtitle: includeQuestion && activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
-          points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: positions[index] || ('Карта ' + (index + 1)), value: card.name })),
+          points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: card.positionLabel || positions[index] || ('Карта ' + (index + 1)), value: card.name })),
           message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
           footer: 'Символическая интерпретация · Не гарантированное предсказание'
         })}>

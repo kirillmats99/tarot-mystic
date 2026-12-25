@@ -1,4 +1,4 @@
-import {solarReturn} from './universe.js';
+import {solarChart} from './solar.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
 import * as astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
@@ -451,14 +451,7 @@ export default function AstroNatalChart({ premium, onBack, onPurchase, paymentLo
   useEffect(()=>{setSolar('');setTargetDate('')},[chart]);
   function computeSolar(){
     try{
-      const sun=chart.planets.find(p=>p.key==='sun'||p.name==='Солнце');
-      function sky(date){
-        const c=getZonedClock(date,chart.timezone);
-        const origin=new Origin({...c,month:c.month-1,latitude:chart.latitude,longitude:chart.longitude});
-        return new Horoscope({origin,houseSystem:'whole-sign',zodiac:'tropical',aspectTypes:['major'],aspectPoints:['bodies'],aspectWithPoints:['bodies'],language:'en'}).CelestialBodies.all;
-      }
-      const moment=solarReturn(chart.birthDate,2027,sun.longitude,d=>sky(d).find(p=>p.key==='sun').ChartPosition.Ecliptic.DecimalDegrees);
-      const moon=sky(moment).find(p=>p.key==='moon');
+      const {moment,moon}=solarChart(chart);
       const sign=SIGN_NAMES[moon.Sign.key];
       setSolar('Возвращение Солнца примерно '+moment.toLocaleString('ru-RU',{timeZone:'UTC'})+' UTC. Луна · '+sign+'. Символическая тема года — '+SIGN_PLAIN[sign]+'. Как это может проявиться в твоих привычках?');
     }catch{setSolar('Не удалось рассчитать соляр. Пересчитай натальную карту.')}

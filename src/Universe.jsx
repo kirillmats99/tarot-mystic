@@ -17,7 +17,7 @@ export default function Universe({profile,access,navigate,buy,allowed,redeem,pal
   {!access&&<p role="status">Для покупок войди через Telegram. Если данные не загрузились, повтори запрос.</p>}
   <button disabled={busy} onClick={refresh}>Обновить покупки и историю</button>
   <section><small>ТАРО · 2027</small><h3>Двенадцать месяцев и тема года</h3>
-   <p>13 карт с вопросами для размышления. После оплаты расклад появится в истории. Каждая покупка создаёт новый расклад.</p>
+   <p>До 7 января включительно · 249 Stars, затем 399. С Mystic Plus · 199 Stars. Время московское.</p><p>13 карт с вопросами для размышления. После оплаты расклад появится в истории. Каждая покупка создаёт новый расклад.</p>
    <details><summary>Посмотреть содержание</summary>{annualReadingSlots().map(x=><span key={x.id}>{x.label} · </span>)}</details>
    {buy('u_year','Купить расклад')}{buy('u_gift_year','Подарить годовой расклад')}
    <button onClick={()=>navigate('history')}>Открыть историю</button>
@@ -41,7 +41,7 @@ export default function Universe({profile,access,navigate,buy,allowed,redeem,pal
   </section>
   <section><h3>Рубашка карт</h3><div style={{width:68,color:palette}}><CardBack/></div>
    {['Золото','Аметист','Бирюза'].map((name,i)=><button key={name} disabled={i>0&&!allowed('u_deck')} onClick={()=>choose(['','#caa0ff','#71e6d5'][i])}>{name}</button>)}
-   {!allowed('u_deck')&&buy('u_deck','Открыть палитры')}
+   {!allowed('u_deck')&&buy('u_deck','Открыть обе палитры')}
   </section>
   <p>В Mystic Plus включены палитры, нумерология, расширенные транзиты, PDF и полный обзор недели.</p>
   <button onClick={()=>navigate('astro')}>Транзиты и соляр в натальной карте</button>

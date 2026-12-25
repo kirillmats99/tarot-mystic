@@ -878,10 +878,15 @@ const server = createServer(async (req, res) => {
           }
           paymentTransactionId = payment.rows[0].id;
           const previousClaim = await client.query(
-            'SELECT claim_token FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1',
+            'SELECT claim_token, status, spread_id, tier_stars FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1 FOR UPDATE',
             [paymentTransactionId],
           );
           if (previousClaim.rowCount) {
+            const existing = previousClaim.rows[0];
+            if (existing.status === 'reserved' && existing.spread_id === spreadId && Number(existing.tier_stars) === tier) {
+              await client.query('COMMIT');
+              return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), claimToken: existing.claim_token });
+            }
             await client.query('ROLLBACK');
             return send(res, 409, { error: 'Этот платёж уже использован для расклада.' });
           }

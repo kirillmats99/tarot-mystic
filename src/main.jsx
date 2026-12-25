@@ -1,3 +1,6 @@
+import { drawOrder, restoreClaim, storeProgress, todaysReading } from './readingProgress.js';
+import { ResumeReadings, ReadingGallery } from './ReadingExperience.jsx';
+import './reading-experience.css';
 import ReadingArchive from './ReadingArchive.jsx';
 import { ArrowUpRight } from 'lucide-react';
 import { CardBack } from './NightSky.jsx';
@@ -269,8 +272,18 @@ function App() {
   const [favoriteSavingId, setFavoriteSavingId] = useState('');
   const [readingTier, setReadingTier] = useState(50);
   const [readingClaimToken, setReadingClaimToken] = useState('');
+  const [reservations, setReservations] = useState([]);
+  const [reservationError, setReservationError] = useState(false);
+  const [reservationRetry, setReservationRetry] = useState(0);
+  const drawVersion = React.useRef(0);
 
-  useEffect(() => { setNoteDraft(activeReading?.personalNote || ''); }, [activeReading?.id]);
+  const [includeQuestion, setIncludeQuestion] = useState(false);
+  const [noteStatus, setNoteStatus] = useState('');
+  useEffect(() => {
+    setIncludeQuestion(false);
+    setNoteStatus('');
+    setNoteDraft(activeReading?.personalNote || '');
+  }, [activeReading?.id, page]);
 
   useEffect(() => {
     if (!enteringWorld) return;
@@ -463,6 +476,26 @@ function App() {
     } catch (error) { alert(error.message || 'Не удалось отправить тестовое сообщение.'); }
     finally { setReminderTestSending(false); }
   };
+  useEffect(() => {
+    if (!telegramInitData || !telegramUser?.id) return;
+    const controller = new AbortController();
+    fetch(API_BASE + '/api/readings/reserved', {
+      headers: { 'X-Telegram-Init-Data': telegramInitData }, signal: controller.signal,
+    }).then(async response => {
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.reservations)) throw new Error();
+      if (controller.signal.aborted) return;
+      const claims = data.reservations.map(row => restoreClaim(row, telegramUser.id, spreads, deck.length)).filter(Boolean);
+      setReservations(current => [...current, ...claims.filter(claim =>
+        !current.some(other => other.claimToken === claim.claimToken))]);
+      setReservationError(false);
+    }).catch(() => { if (!controller.signal.aborted) setReservationError(true); });
+    return () => controller.abort();
+  }, [telegramInitData, telegramUser?.id, reservationRetry]);
+
+  const myClaims = reservations.filter(item => item.owner === telegramUser?.id);
+  const currentClaim = myClaims.find(item => item.claimToken === readingClaimToken && item.spread.id === spread?.id);
+  const matchingClaim = myClaims.find(item => item.spread.id === spread?.id && item.tier === readingTier);
   const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
@@ -489,22 +522,49 @@ function App() {
     } catch (error) { setPromoError(error.message || 'Не удалось применить промокод.'); setAppliedPromo(null); }
     finally { setPromoApplying(false); }
   };
-  const makeDeck = () => {
-    const shuffled = [...deck];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i, positionLabel: spread.positions?.[i]?.label || '', positionPrompt: spread.positions?.[i]?.prompt || '' })));
-    setRevealed([]);
+  const rememberDraw = (claim, draft) => {
+    storeProgress(claim, draft);
+    setReservations(items => [{ ...claim, draft }, ...items.filter(item => item.claimToken !== claim.claimToken)]);
+  };
+
+  const makeDeck = (claim = null) => {
+    const target = claim?.spread ?? spread;
+    const draft = claim?.draft ?? { order: drawOrder(deck.length, target.count), open: [], question };
+    drawVersion.current++;
+    if (claim) rememberDraw(claim, draft);
+    setSpread(target);
+    setReadingTier(claim?.tier ?? 0);
+    setReadingClaimToken(claim?.claimToken ?? '');
+    setQuestion(draft.question);
+    setCards(draft.order.map((index, i) => {
+      const [name, en, symbol, image] = deck[index];
+      return { name, en, symbol, image: CARD_ASSET_BASE + (image || cardArt[name]), position: i,
+        positionLabel: target.positions?.[i]?.label || '', positionPrompt: target.positions?.[i]?.prompt || '' };
+    }));
+    setRevealed(draft.open);
     setPage('draw');
   };
+
+  const activateReading = (claimToken, paymentPayload) => {
+    makeDeck({ claimToken, paymentPayload, spread, tier: readingTier, owner: telegramUser.id });
+  };
+
+  const resumeReading = claim => {
+    if (paymentLoading || claim.owner !== telegramUser?.id) return;
+    if (claim.draft) return makeDeck(claim);
+    begin(claim.spread);
+    setReadingClaimToken(claim.claimToken);
+    setReadingTier(claim.tier);
+  };
+
   const reveal = (index) => {
     if (revealed.includes(index)) return;
     const next = [...revealed, index];
     setRevealed(next);
+    if (currentClaim && next.length < spread.count) rememberDraw(currentClaim, { ...currentClaim.draft, open: next });
     if (next.length === spread.count) {
-      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString(locale), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
+      const version = drawVersion.current;
+      const reading = { id: Date.now(), createdAt: new Date().toISOString(), title: spread.title, question, cards, date: new Date().toLocaleString(locale), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
       if (spread.id === 'daily') { cacheValue(dailyKey, getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
@@ -552,9 +612,13 @@ function App() {
             setActiveReading(current => current?.id === reading.id ? saved.reading : current);
             try {
               const pending = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null');
-              if (pending?.spreadId === reading.spread && pending?.tier === reading.tier) localStorage.removeItem(pendingPaymentKey);
+              if (currentClaim?.paymentPayload && pending?.payload === currentClaim.paymentPayload) localStorage.removeItem(pendingPaymentKey);
             } catch {}
-            setReadingClaimToken('');
+            if (currentClaim) {
+              storeProgress(currentClaim, null);
+              setReservations(items => items.filter(item => item.claimToken !== currentClaim.claimToken));
+              setReadingClaimToken(token => token === currentClaim.claimToken ? '' : token);
+            }
             fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
@@ -563,7 +627,9 @@ function App() {
             alert('Не удалось подтвердить сохранение расклада на сервере. Результат доступен на этом устройстве.');
           });
       }
-      setTimeout(() => setPage(current => current === 'draw' ? 'result' : current), 850);
+      setTimeout(() => {
+        if (version === drawVersion.current) setPage(current => current === 'draw' ? 'result' : current);
+      }, 850);
     }
   };
   const purchaseCatalogProduct = async (productCode, onPaid) => {
@@ -695,8 +761,7 @@ function App() {
           const used = await response.json().catch(() => ({}));
           if (!response.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось восстановить расклад.');
           setCreditBalance(used.balance || 0);
-          setReadingClaimToken(used.claimToken);
-          makeDeck();
+          activateReading(used.claimToken, pendingPayment.payload);
           setPaymentLoading(false);
           return;
         }
@@ -712,8 +777,7 @@ function App() {
         if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
         setCreditBalance(used.balance || 0);
         if (useSubscriptionDeep) setSubscription((current) => current ? { ...current, dailyAvailable: false } : current);
-        setReadingClaimToken(used.claimToken);
-        makeDeck();
+        activateReading(used.claimToken);
         setPaymentLoading(false);
         return;
       }
@@ -737,16 +801,30 @@ function App() {
           const used = await useResponse.json().catch(() => ({}));
           if (!useResponse.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось активировать расклад.');
           setCreditBalance(used.balance || 0);
-          setReadingClaimToken(used.claimToken);
+          activateReading(used.claimToken, invoice.payload);
           setAppliedPromo(null); setPromoCodeInput(''); setPromoError('');
-          makeDeck();
         } catch (error) { alert(error.message || 'Не удалось подтвердить оплату.'); }
         finally { setPaymentLoading(false); }
       });
     } catch (error) { setPaymentLoading(false); alert(error.message || 'Не удалось начать оплату.'); }
   };
+  const guest = telegramAuthStatus === 'unavailable';
+  const saveGuestChange = (reading, changes) => {
+    const patch = item => item?.id === reading.id ? { ...item, ...changes } : item;
+    const updated = historyItems.map(patch);
+    if (!cacheValue(historyKey, JSON.stringify(updated))) return false;
+    setHistoryItems(updated);
+    setActiveReading(patch);
+    return true;
+  };
+
   const savePersonalNote = async () => {
-    if (!activeReading || !telegramInitData || !/^[0-9]+$/.test(String(activeReading.id)) || String(activeReading.id).length >= 13) {
+    if (guest) {
+      setNoteStatus(saveGuestChange(activeReading, { personalNote: noteDraft.trim() })
+        ? 'Сохранено в этом браузере' : 'Не удалось сохранить. Проверь доступ к памяти браузера.');
+      return;
+    }
+    if (!activeReading || !telegramInitData || !/^[0-9]+$/.test(String(activeReading.id)) || typeof activeReading.id === 'number') {
       alert('Сначала дождись сохранения расклада в личный архив.');
       return;
     }
@@ -759,11 +837,14 @@ function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось сохранить заметку.');
-      const updated = { ...activeReading, personalNote: data.personalNote };
-      setActiveReading(updated);
-      setHistoryItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      cacheValue(historyKey, JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
-      alert('Заметка сохранена в личном дневнике.');
+      const patch = item => item?.id === activeReading.id ? { ...item, personalNote: data.personalNote } : item;
+      setActiveReading(patch);
+      setHistoryItems(items => {
+        const updated = items.map(patch);
+        cacheValue(historyKey, JSON.stringify(updated));
+        return updated;
+      });
+      setNoteStatus('Заметка сохранена');
     } catch (error) {
       alert(error.message || 'Не удалось сохранить заметку.');
     } finally {
@@ -772,7 +853,11 @@ function App() {
   };
 
   const toggleReadingFavorite = async (reading) => {
-    if (!reading || !telegramInitData || !/^[0-9]+$/.test(String(reading.id)) || String(reading.id).length >= 13) {
+    if (guest) {
+      if (!saveGuestChange(reading, { isFavorite: !reading.isFavorite })) alert('Не удалось сохранить избранное на устройстве.');
+      return;
+    }
+    if (!reading || !telegramInitData || !/^[0-9]+$/.test(String(reading.id)) || typeof reading.id === 'number') {
       alert('Сначала дождись сохранения расклада в личный архив.');
       return;
     }
@@ -914,6 +999,15 @@ function App() {
   };
   const positions = spread?.positions?.map((item) => item.label) || (spread?.id === 'past' ? ['Прошлое','Настоящее','Будущее'] : spread?.id === 'love' ? ['Ваши чувства','Что скрыто','Возможное развитие'] : spread?.id === 'money' ? ['Текущая ситуация','Возможность','Совет'] : spread?.id === 'choice' ? ['Суть выбора','Первый путь','Второй путь'] : spread?.id === 'daily' ? ['Энергия дня'] : spread?.id === 'cross' ? ['Суть ситуации','Препятствие','Глубинная основа','Недавнее прошлое','Ближайшее будущее','Вы и ваша позиция','Влияние окружения','Надежды и опасения','Внешние обстоятельства','Вероятный итог'] : Array.from({length:spread?.count || 0},(_,i)=>'Позиция '+(i+1)));
 
+  const dailyReading = dailyUsed && todaysReading(historyItems);
+  const openDaily = () => {
+    if (!dailyUsed) return beginDaily();
+    if (!dailyReading) return setPage('history');
+    setSpread(spreads[0]);
+    setActiveReading(dailyReading);
+    setPage('result');
+  };
+
   if (!splashFinished) return <SplashScreen locale={locale} />;
   if (telegramAuthStatus === 'authenticated' && profileLoaded && !userProfile?.completed) {
     return <ProfileOnboarding locale={locale} name={profileName} setName={setProfileName} birthDate={profileBirthDate} setBirthDate={setProfileBirthDate} onSubmit={saveUserProfile} saving={profileSaving} error={profileError} />;
@@ -931,15 +1025,18 @@ function App() {
 
     <div key={page} className="page-transition">
     <React.Suspense fallback={<p role="status">{nav.loading}</p>}>
+    {['home', 'tarot', 'history'].includes(page) && <ResumeReadings claims={myClaims}
+      onResume={resumeReading} disabled={paymentLoading} error={reservationError}
+      retry={() => setReservationRetry(value => value + 1)}/>}
     {page === 'home' && <main className="home-page">
-      <LunoraToday locale={locale} initData={telegramInitData} apiBase={API_BASE} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('history')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
+      <LunoraToday dailyCard={dailyReading?.cards?.[0]} locale={locale} initData={telegramInitData} apiBase={API_BASE} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={openDaily} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('history')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
     {page === 'tarot' && <SpaceHub locale={locale} kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
     {page === 'world' && <SpaceHub locale={locale} kind="world" onNavigate={(target)=>{if(target==='mood'){setPage('home');window.setTimeout(()=>document.querySelector('.today-mood-card')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'}),120);return;}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} profile={userProfile} counts={{streakAvailable:true}}/>}
     {page === 'more' && <SpaceHub locale={locale} kind="more" onNavigate={(target)=>{if(target==='wheel'){setWheelResult(null);refreshWheel();}if(target==='streak')refreshStreak();setPage(target);}} onBack={()=>setPage('home')} adminAllowed={adminAllowed}/>}
     {page === 'moon' && <MoonCalendar locale={locale} onBack={()=>setPage('home')}/>}
     {page === 'people' && <MyPeople locale={locale} onBack={()=>setPage('home')} initData={telegramInitData}/> }
-    {page === 'quests' && <CosmicQuests locale={locale} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('home')} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onMood={()=>{setPage('home');window.setTimeout(()=>{const target=document.querySelector('.today-mood-card');target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);}} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
+    {page === 'quests' && <CosmicQuests locale={locale} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('home')} onDaily={openDaily} onMood={()=>{setPage('home');window.setTimeout(()=>{const target=document.querySelector('.today-mood-card');target?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);}} onMoon={()=>setPage('moon')} dailyUsed={dailyUsed} readingCount={historyItems.length} currentStreak={streakData.currentStreak} hasProfile={Boolean(userProfile?.zodiacSign)}/> }
     {page === 'timeline' && <CosmicTimeline onBack={()=>setPage('home')} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}} historyItems={historyItems} profile={userProfile} locale={locale}/>}
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
     {page === 'library' && <TarotLibrary locale={locale} deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
@@ -955,7 +1052,7 @@ function App() {
       <button className="back-link" onClick={()=>setPage('tarot')}><ArrowLeft size={16}/> {nav.tarot}</button>
       <p className="eyebrow">ТАРО</p><h2>Выбери <span>расклад</span></h2>
       <p className="muted intro">Одна карта для короткой подсказки или несколько для подробного разбора.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? dailyUsed ? setPage('history') : beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':s.count===3?'карты':'карт'} · {s.id === 'daily' ? (dailyUsed ? 'в истории' : 'бесплатно') : baseReadingPrice != null ? 'от ' + baseReadingPrice + ' Stars' : 'цена в Telegram'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? openDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':s.count===3?'карты':'карт'} · {s.id === 'daily' ? (dailyUsed ? 'в истории' : 'бесплатно') : baseReadingPrice != null ? 'от ' + baseReadingPrice + ' Stars' : 'цена в Telegram'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'offers' && <main className="content-page offers-page">
@@ -1056,6 +1153,7 @@ function App() {
       <ReadingSteps step={0}/>
       <h2>{spread.title}</h2>
       <QuestionField question={question} setQuestion={setQuestion} daily={spread.id === 'daily'}/>
+      {currentClaim ? <p className="claimed-info">Расклад уже активирован. Повторная оплата не нужна.</p> : <>
       {spread.id !== 'daily' && <ReadingOptions tier={readingTier} setTier={setReadingTier} catalog={paymentCatalog} disabled={paymentLoading || promoApplying}/>}
       {spread.id !== 'daily' && !adminAllowed && <details className="promo-disclosure">
         <summary>{appliedPromo?.type === 'discount' ? 'Промокод применён' : 'Есть промокод?'}</summary>
@@ -1066,16 +1164,18 @@ function App() {
         {promoError && <p role="alert" style={{ color: '#ffb2b2', marginBottom: 0 }}>{promoError}</p>}
         {appliedPromo?.type === 'discount' && <p style={{ color: '#b8e4c5', marginBottom: 0 }}>Промокод {appliedPromo.code} применён: скидка {appliedPromo.value}%.</p>}
       </details>}
+      </>}
+      {!currentClaim && matchingClaim && <ResumeReadings claims={[matchingClaim]} onResume={resumeReading} disabled={paymentLoading}/>}
       <div className="reading-total" aria-live="polite">
         <span>{spread.id === 'daily' ? 'Одна карта в день' : 'К оплате'}</span>
-        <strong>{spread.id === 'daily' ? 'Бесплатно' : useSubscriptionDeep ? 'По подписке' : useStandardCredit ? 'С баланса' : finalPrice == null ? '—' : finalPrice + ' Stars'}</strong>
+        <strong>{spread.id === 'daily' ? 'Бесплатно' : currentClaim ? 'Уже активирован' : useSubscriptionDeep ? 'По подписке' : useStandardCredit ? 'С баланса' : finalPrice == null ? '—' : finalPrice + ' Stars'}</strong>
       </div>
-      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading || promoApplying}>
-        {spread.id === 'daily' || included ? <Sparkles size={17}/> : <LockKeyhole size={16}/>}
-        {spread.id === 'daily' ? 'Перейти к карте' : paymentLoading ? 'Подготовка…' : useSubscriptionDeep ? 'Использовать подписку' : useStandardCredit ? 'Использовать расклад' : 'Перейти к оплате'}
+      <button className="primary-btn full" onClick={spread.id === 'daily' || currentClaim ? () => makeDeck(currentClaim) : startPaidReading} disabled={paymentLoading || promoApplying}>
+        {spread.id === 'daily' || included || currentClaim ? <Sparkles size={17}/> : <LockKeyhole size={16}/>}
+        {spread.id === 'daily' ? 'Перейти к карте' : currentClaim ? 'Продолжить расклад' : paymentLoading ? 'Подготовка…' : useSubscriptionDeep ? 'Использовать подписку' : useStandardCredit ? 'Использовать расклад' : matchingClaim ? 'К оплате нового расклада' : 'Перейти к оплате'}
         <ChevronRight size={17}/>
       </button>
-      {spread.id !== 'daily' && <p className="tiny-note">{included ? 'Новая оплата не потребуется.' : 'Итоговую сумму ты увидишь в Telegram перед подтверждением оплаты.'}</p>}
+      {spread.id !== 'daily' && !currentClaim && <p className="tiny-note">{included ? 'Новая оплата не потребуется.' : 'Итоговую сумму ты увидишь в Telegram перед подтверждением оплаты.'}</p>}
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">
@@ -1083,11 +1183,13 @@ function App() {
       <h2>{cards.length === 1 ? 'Открой карту' : 'Открой карты'}</h2>
       <p className="muted intro" role="status">{revealed.length === cards.length ? 'Готовим толкование…' : cards.length === 1 ? 'Коснись карты, чтобы увидеть послание дня.' : `Открыто карт · ${revealed.length} из ${cards.length}`}</p>
       {question && <div className="question-quote">«{question}»</div>}
+      {cards.length > 1 && <div className="draw-track" aria-hidden="true">{cards.map((_,i) =>
+        <i key={i} className={revealed.includes(i) ? 'opened' : ''}/>)}</div>}
       <div className="draw-grid" data-count={cards.length}>{cards.map((c,i)=>{
         const open = revealed.includes(i);
         const title = localizeTarotCardName(c.name, locale);
         return <button key={i} className={'tarot-card '+(open?'flipped':'')} aria-disabled={open}
-          aria-label={open ? title : 'Открыть карту '+(i+1)} onClick={()=>reveal(i)}>
+          aria-label={(positions[i] || 'Карта '+(i+1)) + (open ? ' · '+title : ' · открыть')} onClick={()=>reveal(i)}>
           <div className="card-inner">
             <div className="card-back"><CardBack/></div>
             <div className="card-front" aria-hidden={!open}><CardImage className="tarot-art" src={c.image}/><b>{title}</b><small>{c.en}</small></div>
@@ -1101,11 +1203,12 @@ function App() {
       <h2>{activeReading.title}</h2>
       <p className="muted intro">{activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
+      <ReadingGallery getMeaning={getMeaning} reading={activeReading} positions={positions} locale={locale}/>
       <div className="result-jumps">
         <button onClick={()=>document.getElementById('summary')?.focus()}>Общий итог</button>
         <button onClick={()=>document.getElementById('notes')?.focus()}>Личная заметка</button>
       </div>
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card"><CardImage className="mini-tarot-art" src={c.image}/></div><div className="result-card-copy"><small className="position-label">{c.positionLabel || positions[i] || 'Позиция '+(i+1)}</small><b>{localizeTarotCardName(c.name, locale)}</b><p className="card-meaning">{localizeTarotCardMeaning(c.name, locale) || getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i} tabIndex={-1} id={`card-meaning-${i}`}><div className="result-card-copy"><small className="position-label">{c.positionLabel || positions[i] || 'Позиция '+(i+1)}</small><b>{localizeTarotCardName(c.name, locale)}</b><p className="card-meaning">{localizeTarotCardMeaning(c.name, locale) || getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
       <div id="summary" tabIndex={-1} className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div>
         {activeReading.tier >= 99 && <section className="tier-insight-block"><span className="eyebrow">СВЯЗИ И ПОВТОРЯЮЩИЕСЯ ТЕМЫ</span>{getTierInsights(activeReading).patterns.map((item,index)=><p key={index}>{item}</p>)}{getTierInsights(activeReading).connections.length > 0 && <><b>Как карты взаимодействуют</b>{getTierInsights(activeReading).connections.map((item,index)=><p key={index}>{item}</p>)}</>}</section>}
         {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
@@ -1117,12 +1220,16 @@ function App() {
         <h3>{activeReading.cards.slice(0,3).map(card=>card.name).join(' · ')}</h3>
         <p>{getReadingSummary(activeReading).theme}</p>
         <div className="lunora-share-footer">Символическая подсказка для самоанализа</div>
+        {activeReading.question && <label className="share-consent">
+          <input type="checkbox" checked={includeQuestion} onChange={event => setIncludeQuestion(event.target.checked)}/>
+          Добавить мой вопрос в историю Telegram
+        </label>}
         <div className="lunora-share-actions">
           <button className="lunora-share-button" type="button" onClick={()=>shareLunoraStory({
           type: 'tarot',
           eyebrow: 'МОЙ РАСКЛАД · ' + activeReading.title,
           title: 'Послание карт',
-          subtitle: activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
+          subtitle: includeQuestion && activeReading.question ? 'Вопрос: ' + activeReading.question : 'Символическая подсказка для самоанализа',
           points: activeReading.cards.slice(0, 5).map((card, index) => ({ label: positions[index] || ('Карта ' + (index + 1)), value: card.name })),
           message: getReadingSummary(activeReading).theme + ' ' + getReadingSummary(activeReading).advice,
           footer: 'Символическая интерпретация · Не гарантированное предсказание'
@@ -1131,9 +1238,22 @@ function App() {
           </button>
         </div>
       </section>
-      <button className="secondary-btn full" onClick={()=>toggleReadingFavorite(activeReading)} disabled={favoriteSavingId===String(activeReading.id) || String(activeReading.id).length >= 13 || !telegramInitData}><Star size={16}/>{favoriteSavingId===String(activeReading.id) ? 'Сохраняем…' : activeReading.isFavorite ? 'Убрать из избранного' : 'Сохранить в избранное'}</button>
+      <button className="secondary-btn full" onClick={()=>toggleReadingFavorite(activeReading)} disabled={!guest && (favoriteSavingId===String(activeReading.id) || typeof activeReading.id === 'number' || !telegramInitData)}><Star size={16}/>{favoriteSavingId===String(activeReading.id) ? 'Сохраняем…' : activeReading.isFavorite ? 'Убрать из избранного' : 'Сохранить в избранное'}</button>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
-      <section id="notes" tabIndex={-1} className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p>{!telegramInitData && <p>Сохранение заметок доступно в Telegram.</p>}<textarea aria-label="Личная заметка" value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
+      <section id="notes" tabIndex={-1} className="journal-note-panel">
+        <span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span>
+        <p>Какая мысль осталась после расклада? Что хочется попробовать?</p>
+        {guest && <p>Заметка будет видна в этом браузере на устройстве. В Telegram она не отправляется.</p>}
+        <textarea aria-label="Личная заметка" value={noteDraft} maxLength={2000}
+          disabled={noteSaving || (!guest && typeof activeReading.id === 'number')}
+          onChange={event => { setNoteStatus(''); setNoteDraft(event.target.value); }} placeholder="Мои наблюдения и мысли…"/>
+        <small>{noteDraft.length}/2000</small>
+        <button className="secondary-btn full" onClick={savePersonalNote}
+          disabled={noteSaving || (!guest && typeof activeReading.id === 'number')}>
+          {noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}
+        </button>
+        <div role="status">{noteStatus}</div>
+      </section>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
 

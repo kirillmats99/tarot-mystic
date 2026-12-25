@@ -1,3 +1,4 @@
+import { listReservedReadings } from './reservedReadings.js';
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import {
@@ -825,6 +826,17 @@ const server = createServer(async (req, res) => {
     } catch (error) {
       console.error('Stars payment status failed:', error.message);
       return send(res, 503, { error: 'Payment status is temporarily unavailable' });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/readings/reserved') {
+    try {
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || '');
+      if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
+      const reservations = await listReservedReadings(pool, user.id);
+      return send(res, 200, { ok: true, reservations });
+    } catch {
+      return send(res, 503, { error: 'Reserved readings are temporarily unavailable' });
     }
   }
 

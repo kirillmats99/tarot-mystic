@@ -251,3 +251,8 @@ footer { color: #80938a; letter-spacing: 1.3px; }
   .page-transition { animation: none; }
   html { scroll-behavior: auto; }
 }
+/* Clip decorative glows without creating an invisible horizontal scroll area.
+   Focusing a fixed tab must not move the page underneath it. */
+@supports (overflow: clip) {
+  .app-shell { overflow: clip; }
+}

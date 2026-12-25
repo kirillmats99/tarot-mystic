@@ -66,8 +66,8 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
     if (!initData || !apiBase) { setLoading(false); return; }
     try {
       const [learningResponse, spreadsResponse] = await Promise.all([
-        fetch(apiBase + '/api/tarot/learning?' + new URLSearchParams({ initData })),
-        fetch(apiBase + '/api/tarot/spreads?' + new URLSearchParams({ initData })),
+        fetch(apiBase + '/api/tarot/learning', { headers: { 'X-Telegram-Init-Data': initData } }),
+        fetch(apiBase + '/api/tarot/spreads', { headers: { 'X-Telegram-Init-Data': initData } }),
       ]);
       const [learning, spreads] = await Promise.all([learningResponse.json(), spreadsResponse.json()]);
       if (!learningResponse.ok || !learning.ok || !spreadsResponse.ok || !spreads.ok) throw new Error('Не удалось загрузить обучение и расклады.');
@@ -83,7 +83,7 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   useEffect(()=>{
     if(!initData||!apiBase){setLessonCloudReady(true);return undefined;}
     let cancelled=false;
-    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'academy_lessons'}))
+    fetch(apiBase + '/api/user-state?' + new URLSearchParams({ key:'academy_lessons' }), { headers: { 'X-Telegram-Init-Data': initData } })
       .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
       .then(data=>{
         if(cancelled)return;
@@ -103,7 +103,7 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   useEffect(() => {
     if (!initData || !apiBase) { setAccessLoading(false); return; }
     let cancelled = false;
-    fetch(apiBase + '/api/tarot/academy/access?' + new URLSearchParams({ initData }))
+    fetch(apiBase + '/api/tarot/academy/access', { headers: { 'X-Telegram-Init-Data': initData } })
       .then((response) => response.json().then((data) => ({ response, data })))
       .then(({ response, data }) => { if (!cancelled && response.ok && data.ok) setPlusActive(Boolean(data.plusActive)); })
       .catch(() => {})

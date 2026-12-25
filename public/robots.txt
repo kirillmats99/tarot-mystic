@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lunora-xo8q.onrender.com/sitemap.xml

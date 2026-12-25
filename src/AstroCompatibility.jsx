@@ -1,3 +1,4 @@
+import { accountKey } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { shareLunoraStory } from './shareCard.js';
@@ -30,7 +31,7 @@ const ASPECTS = [
 
 
 
-const MY_PEOPLE_STORAGE_KEY = 'lunora-my-people-v1';
+const MY_PEOPLE_STORAGE_KEY = accountKey('lunora-my-people-v1');
 const emptyPerson = () => ({date:'',time:'',unknown:false,query:'',location:null,locations:[],savedProfileId:''});
 function readSavedPeople() {
   try {
@@ -171,7 +172,7 @@ export default function AstroCompatibility({onBack,onPurchase,paymentLoading=fal
     if(adminAllowed){setUnlocked(true);setAccessLoading(false);return;}
     if(!initData){setAccessLoading(false);return;}
     let active=true;
-    fetch(API_BASE+'/api/astro/compatibility/access?'+new URLSearchParams({initData}))
+    fetch(API_BASE+'/api/astro/compatibility/access', { headers: { 'X-Telegram-Init-Data': initData } })
       .then(r=>r.json()).then(data=>{if(active&&data.ok)setUnlocked(Boolean(data.unlocked));})
       .catch(()=>{}).finally(()=>{if(active)setAccessLoading(false);});
     return ()=>{active=false;};

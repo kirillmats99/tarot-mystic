@@ -15,7 +15,7 @@ export default function PromoManager({ initData }) {
   const load = async () => {
     setLoading(true); setError('');
     try {
-      const response = await fetch(API_BASE + '/api/admin/promos?' + new URLSearchParams({ initData }));
+      const response = await fetch(API_BASE + '/api/admin/promos', { headers: { 'X-Telegram-Init-Data': initData } });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить промокоды.');
       setPromos(data.promos || []);

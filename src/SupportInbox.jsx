@@ -22,7 +22,7 @@ export default function SupportInbox({ initData }) {
   const load = async () => {
     setLoading(true); setError('');
     try {
-      const response = await fetch(API_BASE + '/api/admin/support?' + new URLSearchParams({ initData }));
+      const response = await fetch(API_BASE + '/api/admin/support', { headers: { 'X-Telegram-Init-Data': initData } });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить обращения');
       setTickets(data.tickets || []);

@@ -1,10 +1,11 @@
+import { accountKey } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Moon, Sparkles, Orbit, Compass, Check, LockKeyhole, Trophy, Flame, Star } from 'lucide-react';
 import { getLocalDateKey, loadMoodEntries } from './moodJournal.js';
 import { qualityText as tx } from './qualityLocale.js';
 import './cosmic-quests.css';
 
-const QUEST_KEY = 'lunora-cosmic-quests-v1';
+const QUEST_KEY = accountKey('lunora-cosmic-quests-v1');
 function readQuestState() {
   try {
     const value = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}');
@@ -25,7 +26,7 @@ export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDa
   useEffect(()=>{
     if(!initData||!apiBase){setCloudReady(true);return undefined;}
     let cancelled=false;
-    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'quests'}))
+    fetch(apiBase + '/api/user-state?' + new URLSearchParams({ key:'quests' }), { headers: { 'X-Telegram-Init-Data': initData } })
       .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
       .then(data=>{
         if(cancelled)return;

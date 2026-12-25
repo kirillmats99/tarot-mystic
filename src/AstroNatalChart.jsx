@@ -248,7 +248,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       return () => { active = false; };
     }
     setReportAccessLoading(true);
-    fetch(API_BASE + '/api/astro/report/access?' + new URLSearchParams({ initData }))
+    fetch(API_BASE + '/api/astro/report/access', { headers: { 'X-Telegram-Init-Data': initData } })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok) throw new Error(data.error || 'Report access check failed');

@@ -1,3 +1,5 @@
+import { navigation } from './navigation.js';
+import { cacheValue, mergeHistory } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem, Flame, Trophy, Compass, Clock3 } from 'lucide-react';
@@ -5,18 +7,18 @@ import './style.css';
 import './lunora-redesign.css';
 import './journal.css';
 import './onboarding.css';
-import AdminPanel from './AdminPanel.jsx';
-import AstroExplorer from './AstroExplorer.jsx';
+const AdminPanel = React.lazy(() => import('./AdminPanel.jsx'));
+const AstroExplorer = React.lazy(() => import('./AstroExplorer.jsx'));
 import LunoraToday from './LunoraToday.jsx';
-import HoroscopeCenter from './HoroscopeCenter.jsx';
-import MoonCalendar from './MoonCalendar.jsx';
-import MyPeople from './MyPeople.jsx';
+const HoroscopeCenter = React.lazy(() => import('./HoroscopeCenter.jsx'));
+const MoonCalendar = React.lazy(() => import('./MoonCalendar.jsx'));
+const MyPeople = React.lazy(() => import('./MyPeople.jsx'));
 import CosmicQuests from './CosmicQuests.jsx';
 import CosmicTimeline from './CosmicTimeline.jsx';
 import ReadingCollections from './ReadingCollections.jsx';
 import SpaceHub from './SpaceHub.jsx';
-import TarotLibrary from './TarotLibrary.jsx';
-import TarotAcademy from './TarotAcademy.jsx';
+const TarotLibrary = React.lazy(() => import('./TarotLibrary.jsx'));
+const TarotAcademy = React.lazy(() => import('./TarotAcademy.jsx'));
 import ProfileSettings from './ProfileSettings.jsx';
 import './space-hub.css';
 import { shareLunoraStory } from './shareCard.js';
@@ -221,6 +223,8 @@ function ProfileOnboarding({ locale = 'en', name, setName, birthDate, setBirthDa
 
 function App() {
   const [locale, setLocale] = useState(getInitialLocale);
+  const nav = navigation(locale);
+  useEffect(() => { document.title = 'LUNORA — ' + t(locale, 'services'); }, [locale]);
   const changeLocale = (nextLocale) => {
     setLocale(nextLocale);
     try { localStorage.setItem('lunora-locale', nextLocale); } catch {}
@@ -240,9 +244,7 @@ function App() {
   const [question, setQuestion] = useState('');
   const [cards, setCards] = useState([]);
   const [revealed, setRevealed] = useState([]);
-  const [historyItems, setHistoryItems] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('tarot-history') || '[]'); } catch { return []; }
-  });
+  const [historyItems, setHistoryItems] = useState([]);
   const [activeReading, setActiveReading] = useState(null);
   const [journalInsights, setJournalInsights] = useState(null);
   const [noteDraft, setNoteDraft] = useState('');
@@ -263,9 +265,12 @@ function App() {
     const timer = window.setTimeout(() => setSplashFinished(true), 3000);
     return () => window.clearTimeout(timer);
   }, []);
-  const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
+  const [dailyUsed, setDailyUsed] = useState(false);
 
   const [telegramUser, setTelegramUser] = useState(null);
+  const historyKey = 'tarot-history:' + (telegramUser?.id || 'guest');
+  const dailyKey = 'tarot-daily-date:' + (telegramUser?.id || 'guest');
+  const pendingPaymentKey = 'lunora-pending-payment:' + (telegramUser?.id || 'guest');
   const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
   const [telegramAuthError, setTelegramAuthError] = useState('');
@@ -319,19 +324,29 @@ function App() {
         }
         if (!cancelled) {
           setTelegramUser(data.user);
+          const historyKey = 'tarot-history:' + data.user.id;
+          const dailyKey = 'tarot-daily-date:' + data.user.id;
+          setHistoryItems([]);
+          setActiveReading(null);
+          setDailyUsed(false);
+          try {
+            const cached = JSON.parse(localStorage.getItem(historyKey) || '[]');
+            if (Array.isArray(cached)) setHistoryItems(cached);
+            setDailyUsed(localStorage.getItem(dailyKey) === getLocalDateKey());
+          } catch {}
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
           const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ initData, timezone: localTimezone })}`)
+          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ timezone: localTimezone })}`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then((response) => response.json())
             .then((dailyStatus) => {
               if (cancelled || !dailyStatus.ok) return;
               setDailyUsed(Boolean(dailyStatus.used));
-              if (dailyStatus.used) localStorage.setItem('tarot-daily-date', getLocalDateKey());
-              else if (localStorage.getItem('tarot-daily-date') === getLocalDateKey()) localStorage.removeItem('tarot-daily-date');
+              if (dailyStatus.used) cacheValue(dailyKey, getLocalDateKey());
+              else if (localStorage.getItem(dailyKey) === getLocalDateKey()) localStorage.removeItem(dailyKey);
             })
             .catch((error) => console.error('LUNORA daily card status:', error));
-          fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
+          fetch(`${API_BASE}/api/profile`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then(async (response) => {
               const profileData = await response.json().catch(() => ({}));
               if (!response.ok || !profileData.ok) throw new Error(profileData.error || 'Profile unavailable');
@@ -346,28 +361,31 @@ function App() {
               console.error('LUNORA profile load:', error);
               if (!cancelled) { setUserProfile(null); setProfileName(data.user.first_name || ''); setProfileLoaded(true); }
             });
-          fetch(API_BASE + '/api/admin/access?' + new URLSearchParams({ initData })).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
-          fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
-          fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
-          fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
+          fetch(API_BASE + '/api/admin/access', { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
+          fetch(API_BASE + '/api/referrals', { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
+          fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
+          fetch(`${API_BASE}/api/subscription`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/payments/catalog`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok && Array.isArray(data.products)) setPaymentCatalog(data.products); }).catch((error) => console.error('LUNORA payment catalog:', error));
-          fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
-          fetch(`${API_BASE}/api/reminders?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReminderSettings(data.reminder); }).catch((error) => console.error('LUNORA reminders:', error));
-          fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
-          fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
-          fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
+          fetch(`${API_BASE}/api/wheel`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
+          fetch(`${API_BASE}/api/reminders`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReminderSettings(data.reminder); }).catch((error) => console.error('LUNORA reminders:', error));
+          fetch(`${API_BASE}/api/streak`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
+          fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
+          fetch(`${API_BASE}/api/readings?${new URLSearchParams({ limit: '50' })}`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
               if (response.ok && history.ok && Array.isArray(history.readings)) {
                 const saved = history.readings.map((item) => ({
                   ...item,
                   id: item.id,
-                  date: item.date || new Date(item.createdAt).toLocaleString('ru-RU'),
+                  date: item.createdAt ? new Date(item.createdAt).toLocaleString(locale) : item.date,
                   isFreeDaily: item.spread === 'daily',
                 }));
                 if (!cancelled) {
-                  setHistoryItems(saved);
-                  localStorage.setItem('tarot-history', JSON.stringify(saved));
+                  setHistoryItems(items => {
+                    const merged = mergeHistory(items, saved);
+                    cacheValue(historyKey, JSON.stringify(merged));
+                    return merged;
+                  });
                 }
               }
             })
@@ -425,7 +443,9 @@ function App() {
   const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
-    if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    let cachedToday = false;
+    try { cachedToday = localStorage.getItem(dailyKey) === today; } catch {}
+    if (dailyUsed || cachedToday) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
   };
   const applyPromoCode = async () => {
@@ -461,12 +481,12 @@ function App() {
     const next = [...revealed, index];
     setRevealed(next);
     if (next.length === spread.count) {
-      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
-      if (spread.id === 'daily') { localStorage.setItem('tarot-daily-date', getLocalDateKey()); setDailyUsed(true); }
+      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString(locale), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
+      if (spread.id === 'daily') { cacheValue(dailyKey, getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
-      localStorage.setItem('tarot-history', JSON.stringify(updated));
+      cacheValue(historyKey, JSON.stringify(updated));
       if (telegramInitData) {
         fetch(`${API_BASE}/api/readings`, {
           method: 'POST',
@@ -489,16 +509,30 @@ function App() {
             const saved = await response.json().catch(() => ({}));
             if (!response.ok || !saved.ok || !saved.reading) {
               if (response.status === 409 && reading.spread === 'daily') {
+                setHistoryItems((items) => {
+                  const confirmed = items.filter((item) => item.id !== reading.id);
+                  try { cacheValue(historyKey, JSON.stringify(confirmed)); } catch {}
+                  return confirmed;
+                });
                 setDailyUsed(true);
-                localStorage.setItem('tarot-daily-date', getLocalDateKey());
+                cacheValue(dailyKey, getLocalDateKey());
                 alert(saved.error || 'Карта дня на сегодня уже открыта.');
+                return;
               }
               throw new Error(saved.error || 'Reading save failed');
             }
-            setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
-            setActiveReading(saved.reading);
+            setHistoryItems((items) => {
+              const confirmed = items.filter(item => item.id !== saved.reading.id).map(item => item.id === reading.id ? saved.reading : item);
+              try { cacheValue(historyKey, JSON.stringify(confirmed)); } catch (error) { console.warn('LUNORA history cache:', error); }
+              return confirmed;
+            });
+            setActiveReading(current => current?.id === reading.id ? saved.reading : current);
+            try {
+              const pending = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null');
+              if (pending?.spreadId === reading.spread && pending?.tier === reading.tier) localStorage.removeItem(pendingPaymentKey);
+            } catch {}
             setReadingClaimToken('');
-            fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
+            fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
           .catch((error) => {
@@ -511,12 +545,13 @@ function App() {
   };
   const purchaseCatalogProduct = async (productCode, onPaid) => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить услугу.'); return; }
-    if ((productCode === 'astro_report_99' || productCode === 'astro_compat_99') && adminAllowed) { onPaid?.(); return; }
+    
     const product = paymentCatalog.find((item) => item.code === productCode);
     if (!product) { alert('Услуга пока недоступна. Обнови приложение и попробуй ещё раз.'); return; }
     if (!product.paymentMethods?.includes('telegram_stars')) { alert('Для этой услуги пока нет доступного способа оплаты.'); return; }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/payments/invoice`, {
@@ -535,7 +570,7 @@ function App() {
         try {
           let paid = false;
           for (let attempt = 0; attempt < 25; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: invoice.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.payment?.status === 'paid') {
               paid = true;
@@ -564,6 +599,7 @@ function App() {
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     if (subscription?.active) { alert('Подписка MYSTIC PLUS уже активна.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/payments/invoice`, {
@@ -582,7 +618,7 @@ function App() {
         try {
           let activated = false;
           for (let attempt = 0; attempt < 25; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData: telegramInitData })}`);
+            const check = await fetch(`${API_BASE}/api/subscription`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.subscription?.active) {
               setSubscription(result.subscription);
@@ -591,7 +627,7 @@ function App() {
             }
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
-          const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json());
+          const credits = await fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((item) => item.json());
           if (credits.ok) setCreditBalance(credits.balance || 0);
           if (!activated) throw new Error('Платёж принят, подписка активируется. Перезапусти приложение через несколько секунд.');
         } catch (error) {
@@ -615,9 +651,28 @@ function App() {
     }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
-      const useStandardCredit = creditBalance > 0 && !appliedPromo;
+      let pendingPayment = null;
+      try { pendingPayment = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null'); } catch {}
+      if (pendingPayment?.spreadId === spread.id && pendingPayment?.tier === readingTier) {
+        const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: pendingPayment.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
+        const status = await check.json().catch(() => ({}));
+        if (!check.ok || !status.ok) throw new Error('Не удалось проверить предыдущую оплату. Повтори попытку позже.');
+        if (status.payment?.status === 'paid') {
+          const response = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, preferPaidCredit: true, paymentPayload: pendingPayment.payload }) });
+          const used = await response.json().catch(() => ({}));
+          if (!response.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось восстановить расклад.');
+          setCreditBalance(used.balance || 0);
+          setReadingClaimToken(used.claimToken);
+          makeDeck();
+          setPaymentLoading(false);
+          return;
+        }
+        throw new Error('Предыдущая оплата ещё не подтверждена. Проверь её статус позже.');
+      }
+      const useStandardCredit = readingTier === 50 && creditBalance > 0 && !appliedPromo;
       const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
@@ -637,12 +692,14 @@ function App() {
       const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}`, ...(appliedPromo?.type === 'discount' ? { promoCode: appliedPromo.code } : {}) }) });
       const invoice = await invoiceResponse.json().catch(() => ({}));
       if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
+      try { localStorage.setItem(pendingPaymentKey, JSON.stringify({ payload: invoice.payload, spreadId: spread.id, tier: readingTier })); } catch {}
       tg.openInvoice(invoice.invoiceUrl, async (status) => {
+        if (status === 'cancelled' || status === 'failed') { try { localStorage.removeItem(pendingPaymentKey); } catch {} }
         if (status !== 'paid') { if (appliedPromo?.type === 'discount') fetch(API_BASE + '/api/promos/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, payload: invoice.payload }) }).catch(() => {}); setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
         try {
           let paid = false;
           for (let attempt = 0; attempt < 20; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: invoice.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.payment?.status === 'paid') { paid = true; break; }
             await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -677,7 +734,7 @@ function App() {
       const updated = { ...activeReading, personalNote: data.personalNote };
       setActiveReading(updated);
       setHistoryItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      localStorage.setItem('tarot-history', JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
+      cacheValue(historyKey, JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
       alert('Заметка сохранена в личном дневнике.');
     } catch (error) {
       alert(error.message || 'Не удалось сохранить заметку.');
@@ -703,7 +760,7 @@ function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось обновить избранное.');
       setHistoryItems((items) => {
         const updated = items.map((item) => String(item.id) === String(reading.id) ? { ...item, isFavorite: data.isFavorite } : item);
-        localStorage.setItem('tarot-history', JSON.stringify(updated));
+        cacheValue(historyKey, JSON.stringify(updated));
         return updated;
       });
       setActiveReading((current) => current && String(current.id) === String(reading.id) ? { ...current, isFavorite: data.isFavorite } : current);
@@ -714,7 +771,7 @@ function App() {
   const refreshStreak = async () => {
     if (!telegramInitData) return;
     try {
-      const response = await fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData: telegramInitData })}`);
+      const response = await fetch(`${API_BASE}/api/streak`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
       const data = await response.json();
       if (response.ok && data.ok) setStreakData(data.streak);
     } catch (error) { console.error('LUNORA streak refresh:', error); }
@@ -727,7 +784,7 @@ function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось получить награду.');
       setStreakData(data.status);
-      if (data.reward?.credits) { const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json()); if (credits.ok) setCreditBalance(credits.balance || 0); }
+      if (data.reward?.credits) { const credits = await fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((item) => item.json()); if (credits.ok) setCreditBalance(credits.balance || 0); }
       await refreshWheel();
       if (data.reward?.type === 'milestone') alert(`Серия ${data.reward.days} дней! Начислено бесплатных раскладов: ${data.reward.credits}. И ещё +1 попытка колеса удачи.`);
       else if (!data.alreadyClaimed) alert('Ежедневная награда получена: +1 попытка колеса удачи!');
@@ -737,7 +794,7 @@ function App() {
   const refreshWheel = async () => {
     if (!telegramInitData) return;
     try {
-      const response = await fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData: telegramInitData })}`);
+      const response = await fetch(`${API_BASE}/api/wheel`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
       const data = await response.json();
       if (response.ok && data.ok) setWheelData(data.wheel);
     } catch (error) { console.error('LUNORA wheel refresh:', error); }
@@ -843,6 +900,7 @@ function App() {
     </header>
 
     <div key={page} className="page-transition">
+    <React.Suspense fallback={<p role="status">{nav.loading}</p>}>
     {page === 'home' && <main className="home-page">
       <LunoraToday locale={locale} initData={telegramInitData} apiBase={API_BASE} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('history')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
@@ -1065,16 +1123,17 @@ function App() {
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт{item.personalNote ? ' · есть заметка' : ''}</small></div><ChevronRight size={17}/></button>)}</div>}</section>
     </main>}
 
+    </React.Suspense>
     </div>
 
-    {page !== 'admin' && <><nav className="bottom-nav" aria-label="Основная навигация">
-      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>Сегодня</span></button>
-      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
-      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
-      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
-      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+    {page !== 'admin' && <><nav className="bottom-nav" aria-label={nav.label}>
+      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>{nav.home}</span></button>
+      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'page':undefined}><Sparkles size={19}/><span>{nav.tarot}</span></button>
+      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>{nav.astro}</span></button>
+      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={['world','people','timeline','quests','streak','mood'].includes(page)?'page':undefined}><Users size={19}/><span>{nav.world}</span></button>
+      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'page':undefined}><Compass size={19}/><span>{nav.more}</span></button>
     </nav>
-    <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
+    <footer><Sparkles size={11}/> LUNORA <span>·</span> {t(locale, 'tagline')}</footer></>}
     {enteringWorld && <WorldEntryScreen locale={locale}/>}
     {lunaGuidePending && !enteringWorld && <LunaGuide locale={locale} name={userProfile?.name || profileName} onClose={() => { try { localStorage.removeItem('lunora-luna-guide:' + (telegramUser?.id || 'new-user')); } catch {} setLunaGuidePending(false); }}/>}
   </div>;

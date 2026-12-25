@@ -1,10 +1,11 @@
+import { accountKey } from './accountCache.js';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Sparkles, Moon, BookOpen, Heart, Orbit, CalendarDays, Clock3, ChevronRight } from 'lucide-react';
 import { loadMoodEntries } from './moodJournal.js';
 import { qualityText as tx, qualityDateLocale } from './qualityLocale.js';
 import './cosmic-timeline.css';
 
-const QUEST_KEY = 'lunora-cosmic-quests-v1';
+const QUEST_KEY = accountKey('lunora-cosmic-quests-v1');
 const readQuestState = () => {
   try {
     const value = JSON.parse(localStorage.getItem(QUEST_KEY) || '{}');

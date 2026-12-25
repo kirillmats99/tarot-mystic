@@ -1,10 +1,11 @@
+import { accountKey } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Brain, Check, ChevronLeft, ChevronRight, CircleHelp, Plus, Save, Sparkles, Trash2, Trophy, LockKeyhole } from 'lucide-react';
 import './tarot-academy.css';
 import { translate as t } from './i18n.js';
 
-const STORAGE_KEY = 'lunora-tarot-academy-v1';
-const LESSON_PROGRESS_KEY = 'lunora-academy-lessons-v1';
+const STORAGE_KEY = accountKey('lunora-tarot-academy-v1');
+const LESSON_PROGRESS_KEY = accountKey('lunora-academy-lessons-v1');
 const COURSE = [
   { id:'intro', free:true, titleRu:'Знакомство с Таро', titleEn:'Meet the Tarot', time:'8 мин', descRu:'Что такое Таро и как работать с ним бережно.', descEn:'What Tarot is and how to approach it thoughtfully.', bodyRu:['Таро — это система из 78 символических карт. Она помогает исследовать вопрос, замечать разные стороны ситуации и формулировать мысли.','Карты не выносят приговоров и не гарантируют будущее. Используй их как инструмент размышления: сопоставляй символы с реальными фактами и собственным опытом.','Колода состоит из 22 Старших арканов и 56 Младших арканов. В следующих уроках ты узнаешь, как устроена эта система.'], bodyEn:['Tarot is a system of 78 symbolic cards. It can help you explore a question, notice different perspectives and put thoughts into words.','Cards do not issue verdicts or guarantee the future. Treat them as a reflection tool and compare symbols with real facts and your own experience.','A deck contains 22 Major Arcana and 56 Minor Arcana. The next lessons explain how the system works.'], qRu:'Сколько карт в классической колоде Таро?',qEn:'How many cards are in a traditional Tarot deck?',optsRu:['52','78','84'],optsEn:['52','78','84'],answer:1,whyRu:'Верно: 22 Старших и 56 Младших арканов.',whyEn:'Correct: 22 Major Arcana and 56 Minor Arcana.'},
   { id:'first-reading', free:true, titleRu:'Первый осознанный расклад', titleEn:'Your First Reading', time:'10 мин', descRu:'Как сформулировать вопрос и прочитать карту.', descEn:'How to frame a question and interpret a card.', bodyRu:['Начинай с открытого и конкретного вопроса. Вместо «Что точно случится?» попробуй «На что мне обратить внимание в этой ситуации?».','Перед раскладом определи тему и временной горизонт. Не задавай один и тот же вопрос снова и снова в поисках желаемого ответа.','Прочитай изображение: что первым привлекло внимание? Затем вспомни традиционное значение карты и свяжи его с вопросом. Запиши собственную мысль.'],bodyEn:['Start with an open, focused question. Instead of “What will definitely happen?” try “What should I pay attention to in this situation?”.','Choose a topic and timeframe before drawing. Avoid repeating the same question until you get the answer you want.','Observe the image, notice what stands out, recall the traditional meaning and connect it to your question. Write down your own interpretation.'],qRu:'Какой вопрос лучше подходит для осознанного расклада?',qEn:'Which question is better for a reflective reading?',optsRu:['Что точно произойдёт завтра?','На что мне обратить внимание в этой ситуации?','Когда другой человек изменится?'],optsEn:['What exactly will happen tomorrow?','What should I pay attention to in this situation?','When will someone else change?'],answer:1,whyRu:'Открытый вопрос помогает исследовать ситуацию, не выдавая трактовку за гарантию.',whyEn:'An open question explores a situation without presenting an interpretation as a guarantee.'},
@@ -66,8 +67,8 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
     if (!initData || !apiBase) { setLoading(false); return; }
     try {
       const [learningResponse, spreadsResponse] = await Promise.all([
-        fetch(apiBase + '/api/tarot/learning?' + new URLSearchParams({ initData })),
-        fetch(apiBase + '/api/tarot/spreads?' + new URLSearchParams({ initData })),
+        fetch(apiBase + '/api/tarot/learning', { headers: { 'X-Telegram-Init-Data': initData } }),
+        fetch(apiBase + '/api/tarot/spreads', { headers: { 'X-Telegram-Init-Data': initData } }),
       ]);
       const [learning, spreads] = await Promise.all([learningResponse.json(), spreadsResponse.json()]);
       if (!learningResponse.ok || !learning.ok || !spreadsResponse.ok || !spreads.ok) throw new Error('Не удалось загрузить обучение и расклады.');
@@ -83,7 +84,7 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   useEffect(()=>{
     if(!initData||!apiBase){setLessonCloudReady(true);return undefined;}
     let cancelled=false;
-    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'academy_lessons'}))
+    fetch(apiBase + '/api/user-state?' + new URLSearchParams({ key:'academy_lessons' }), { headers: { 'X-Telegram-Init-Data': initData } })
       .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
       .then(data=>{
         if(cancelled)return;
@@ -103,7 +104,7 @@ export default function TarotAcademy({ locale = 'en', deck = [], cardArt = {}, a
   useEffect(() => {
     if (!initData || !apiBase) { setAccessLoading(false); return; }
     let cancelled = false;
-    fetch(apiBase + '/api/tarot/academy/access?' + new URLSearchParams({ initData }))
+    fetch(apiBase + '/api/tarot/academy/access', { headers: { 'X-Telegram-Init-Data': initData } })
       .then((response) => response.json().then((data) => ({ response, data })))
       .then(({ response, data }) => { if (!cancelled && response.ok && data.ok) setPlusActive(Boolean(data.plusActive)); })
       .catch(() => {})

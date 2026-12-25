@@ -163,10 +163,13 @@ export async function handleSuccessfulPayment(userId, payment) {
         throw new Error('Invalid MYSTIC PLUS renewal payment');
       }
       const subResult = await client.query(
-        `SELECT id FROM subscriptions
-         WHERE telegram_user_id = $1 AND plan_code = 'mystic_plus'
-         ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
-        [String(userId)],
+        `SELECT s.id FROM subscriptions s
+         JOIN payment_transactions p ON p.telegram_payment_charge_id = s.telegram_payment_charge_id
+         WHERE s.telegram_user_id = $1 AND s.plan_code = 'mystic_plus'
+           AND p.telegram_user_id = $1 AND p.invoice_payload = $2
+           AND p.product_code = 'mystic_plus' AND p.status = 'paid'
+         FOR UPDATE OF s`,
+        [String(userId), payment.invoice_payload],
       );
       const subscription = subResult.rows[0];
       if (!subscription) throw new Error('MYSTIC PLUS subscription not found for renewal');
@@ -187,7 +190,7 @@ export async function handleSuccessfulPayment(userId, payment) {
         `UPDATE subscriptions
          SET status = 'active', expires_at = $2, credits_remaining = 0, last_daily_credit_date = NULL,
              last_payment_at = NOW(), updated_at = NOW()
-         WHERE id = $1`,
+         WHERE id = $1 AND expires_at < $2`,
         [subscription.id, expiresAt],
       );
       await client.query('COMMIT');

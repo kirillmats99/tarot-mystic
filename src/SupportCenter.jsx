@@ -25,7 +25,7 @@ export default function SupportCenter({ locale = 'ru', initData, onBack }) {
     if (!initData) { setLoading(false); setError(t.error); return; }
     setLoading(true); setError('');
     try {
-      const response = await fetch(API_BASE + '/api/support/tickets?' + new URLSearchParams({ initData }));
+      const response = await fetch(API_BASE + '/api/support/tickets', { headers: { 'X-Telegram-Init-Data': initData } });
       const data = await response.json();
       if (!response.ok || !data.ok) throw new Error(data.error || t.error);
       setTickets(data.tickets || []);

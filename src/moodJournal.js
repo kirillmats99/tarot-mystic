@@ -1,3 +1,4 @@
+import { accountKey } from './accountCache.js';
 export const MOOD_OPTIONS = [
   { id: 'bright', label: 'Воодушевление', emoji: '☀️' },
   { id: 'calm', label: 'Спокойствие', emoji: '🌿' },
@@ -5,7 +6,7 @@ export const MOOD_OPTIONS = [
   { id: 'tired', label: 'Усталость', emoji: '☁️' },
   { id: 'tense', label: 'Напряжение', emoji: '🌧️' },
 ];
-export const MOOD_STORAGE_KEY = 'lunora-mood-journal-v1';
+export const MOOD_STORAGE_KEY = accountKey('lunora-mood-journal-v1');
 const VALID_MOODS = new Set(MOOD_OPTIONS.map((mood) => mood.id));
 const RETENTION_DAYS = 90;
 

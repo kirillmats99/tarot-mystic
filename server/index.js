@@ -325,7 +325,7 @@ const server = createServer(async (req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/api/reminders') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         "SELECT reminder_enabled, to_char(reminder_time, 'HH24:MI') AS reminder_time, reminder_timezone FROM users WHERE telegram_id = $1",
@@ -377,7 +377,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/access') {
-    const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+    const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
     if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
     const adminId = process.env.ADMIN_TELEGRAM_ID;
     return send(res, 200, { ok: true, allowed: Boolean(adminId && String(user.id) === String(adminId)) });
@@ -385,7 +385,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/admin/broadcast') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
@@ -482,7 +482,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/admin/analytics') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
@@ -556,7 +556,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/support/tickets') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT t.id, t.subject, t.status, t.created_at AS "createdAt", t.updated_at AS "updatedAt",
@@ -611,7 +611,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/admin/support') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
@@ -724,7 +724,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/admin/promos') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
@@ -815,7 +815,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/payments/status') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const payload = url.searchParams.get('payload') || '';
       if (!payload || payload.length > 100) return send(res, 400, { error: 'Invalid payment payload' });
@@ -878,10 +878,15 @@ const server = createServer(async (req, res) => {
           }
           paymentTransactionId = payment.rows[0].id;
           const previousClaim = await client.query(
-            'SELECT claim_token FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1',
+            'SELECT claim_token, status, spread_id, tier_stars FROM reading_claims WHERE payment_transaction_id = $1 LIMIT 1 FOR UPDATE',
             [paymentTransactionId],
           );
           if (previousClaim.rowCount) {
+            const existing = previousClaim.rows[0];
+            if (existing.status === 'reserved' && existing.spread_id === spreadId && Number(existing.tier_stars) === tier) {
+              await client.query('COMMIT');
+              return send(res, 200, { ok: true, balance: await getCreditBalance(user.id), claimToken: existing.claim_token });
+            }
             await client.query('ROLLBACK');
             return send(res, 409, { error: 'Этот платёж уже использован для расклада.' });
           }
@@ -974,7 +979,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/tarot/academy/access') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT EXISTS (
@@ -993,7 +998,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/tarot/learning') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         'SELECT learned_cards, quiz_correct, quiz_attempts FROM tarot_learning_progress WHERE telegram_user_id = $1',
@@ -1036,7 +1041,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/tarot/spreads') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         'SELECT id, title, positions, created_at FROM custom_spreads WHERE telegram_user_id = $1 ORDER BY created_at DESC LIMIT 20',
@@ -1101,7 +1106,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/referrals') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       return send(res, 200, { ok: true, referral: await getReferralOverview(user.id) });
     } catch (error) {
@@ -1112,7 +1117,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/subscription') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       return send(res, 200, { ok: true, subscription: await getSubscriptionStatus(user.id) });
     } catch (error) {
@@ -1138,7 +1143,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/streak') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       return send(res, 200, { ok: true, streak: await getStreakStatus(user.id) });
     } catch (error) {
@@ -1163,7 +1168,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/wheel') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       return send(res, 200, { ok: true, wheel: await getWheelStatus(user.id) });
     } catch (error) {
@@ -1189,7 +1194,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/credits') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       return send(res, 200, { ok: true, balance: await getCreditBalance(user.id) });
     } catch (error) {
@@ -1200,7 +1205,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/astro/report/access') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT EXISTS (
@@ -1218,7 +1223,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/astro/compatibility/access') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT EXISTS (
@@ -1236,7 +1241,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/horoscopes/access') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT
@@ -1380,7 +1385,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/user-state') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       if (isRateLimited(res, rateLimiters.userState, user.id, 'Слишком много запросов синхронизации. Подожди минуту.')) return;
       const key = url.searchParams.get('key') || '';
@@ -1426,7 +1431,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/people') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query('SELECT people_profiles FROM users WHERE telegram_id = $1 LIMIT 1', [String(user.id)]);
       return send(res, 200, { ok: true, people: normalizePeopleProfiles(result.rows[0]?.people_profiles || []), syncedAt: new Date().toISOString() });
@@ -1455,7 +1460,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/profile') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const result = await pool.query(
         `SELECT display_name, birth_date, zodiac_sign FROM users WHERE telegram_id = $1`,
@@ -1503,7 +1508,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/readings/daily-status') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const timezone = url.searchParams.get('timezone') || 'UTC';
       if (!isValidTimezone(timezone)) return send(res, 400, { error: 'Invalid timezone' });
@@ -1524,7 +1529,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/readings/insights') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const [summary, spreadRows, cardRows] = await Promise.all([
         pool.query(
@@ -1607,7 +1612,7 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/api/readings') {
     try {
-      const user = verifyTelegramInitData(url.searchParams.get('initData') || '');
+      const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || url.searchParams.get('initData') || '');
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
       const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);

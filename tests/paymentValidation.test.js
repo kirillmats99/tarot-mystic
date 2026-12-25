@@ -74,3 +74,21 @@ test('renewal validator rejects first recurring payment and accepts later renewa
   assert.equal(isValidSubscriptionRenewal({ ...payment, is_first_recurring: true }, 1_797_000_000_000), false);
   assert.equal(isValidSubscriptionRenewal({ ...payment, total_amount: 100 }, 1_797_000_000_000), false);
 });
+
+test('Telegram may omit the optional first-payment flag on renewals', () => {
+  const payment = {
+    is_recurring: true, currency: 'XTR', total_amount: 299,
+    telegram_payment_charge_id: 'charge', subscription_expiration_date: 2000000000,
+  };
+  assert.equal(isValidSubscriptionRenewal(payment, 1000), true);
+  for (const invalid of [{ total_amount: '299' }, { telegram_payment_charge_id: ' ' },
+    { subscription_expiration_date: 1e15 }, { is_first_recurring: null }]) {
+    assert.equal(isValidSubscriptionRenewal({ ...payment, ...invalid }, 1000), false);
+  }
+});
+
+test('Stars checkout rejects coercible and nonpositive amounts', () => {
+  for (const amount of ['99', [99], 0, -1]) {
+    assert.equal(isValidPreCheckoutOrder({ ...order, amount }, { ...checkout, total_amount: amount }), false);
+  }
+});

@@ -16,7 +16,7 @@ export default function AdminPanel({ initData, onBack }) {
   const [broadcastError, setBroadcastError] = useState('');
   const loadBroadcast = async () => {
     try {
-      const response = await fetch(API_BASE + '/api/admin/broadcast?' + new URLSearchParams({ initData }));
+      const response = await fetch(API_BASE + '/api/admin/broadcast', { headers: { 'X-Telegram-Init-Data': initData } });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось загрузить аудиторию');
       setBroadcast(result);
@@ -26,7 +26,7 @@ export default function AdminPanel({ initData, onBack }) {
   const load = async () => {
     setLoading(true); setError('');
     try {
-      const response = await fetch(API_BASE + '/api/admin/analytics?' + new URLSearchParams({ initData }));
+      const response = await fetch(API_BASE + '/api/admin/analytics', { headers: { 'X-Telegram-Init-Data': initData } });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Не удалось загрузить аналитику');
       setData(result.analytics);

@@ -447,7 +447,11 @@ function App() {
     finally { setPromoApplying(false); }
   };
   const makeDeck = () => {
-    const shuffled = [...deck].sort(() => Math.random() - 0.5);
+    const shuffled = [...deck];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     setCards(shuffled.slice(0, spread.count).map((c, i) => ({ name:c[0], en:c[1], symbol:c[2], image: CARD_ASSET_BASE + (c[3] || cardArt[c[0]]), position:i, positionLabel: spread.positions?.[i]?.label || '', positionPrompt: spread.positions?.[i]?.prompt || '' })));
     setRevealed([]);
     setPage('draw');
@@ -497,7 +501,10 @@ function App() {
             fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
-          .catch((error) => console.error('LUNORA reading save:', error));
+          .catch((error) => {
+            console.error('LUNORA reading save:', error);
+            alert('Не удалось подтвердить сохранение расклада на сервере. Результат доступен на этом устройстве.');
+          });
       }
       setTimeout(() => setPage('result'), 650);
     }

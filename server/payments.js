@@ -258,7 +258,7 @@ export async function handleSuccessfulPayment(userId, payment) {
       );
       const referralRewardGranted = await awardReferralReward(client, userId);
       await client.query('COMMIT');
-      return { alreadyProcessed: false, subscription: true, creditsAdded: 5, referralRewardGranted };
+      return { alreadyProcessed: false, subscription: true, creditsAdded: 0, referralRewardGranted };
     }
 
     await client.query(

@@ -25,7 +25,7 @@ export default function CosmicQuests({ initData = '', apiBase = '', onBack, onDa
   useEffect(()=>{
     if(!initData||!apiBase){setCloudReady(true);return undefined;}
     let cancelled=false;
-    fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'quests'}))
+    fetch(apiBase + '/api/user-state?' + new URLSearchParams({ key:'quests' }), { headers: { 'X-Telegram-Init-Data': initData } })
       .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error('sync');return data;})
       .then(data=>{
         if(cancelled)return;

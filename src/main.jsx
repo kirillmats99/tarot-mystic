@@ -499,13 +499,22 @@ function App() {
             const saved = await response.json().catch(() => ({}));
             if (!response.ok || !saved.ok || !saved.reading) {
               if (response.status === 409 && reading.spread === 'daily') {
+                setHistoryItems((items) => {
+                  const confirmed = items.filter((item) => item.id !== reading.id);
+                  try { localStorage.setItem(historyKey, JSON.stringify(confirmed)); } catch {}
+                  return confirmed;
+                });
                 setDailyUsed(true);
                 localStorage.setItem(dailyKey, getLocalDateKey());
                 alert(saved.error || 'Карта дня на сегодня уже открыта.');
               }
               throw new Error(saved.error || 'Reading save failed');
             }
-            setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
+            setHistoryItems((items) => {
+              const confirmed = items.map((item) => item.id === reading.id ? saved.reading : item);
+              try { localStorage.setItem(historyKey, JSON.stringify(confirmed)); } catch (error) { console.warn('LUNORA history cache:', error); }
+              return confirmed;
+            });
             setActiveReading(saved.reading);
             setReadingClaimToken('');
             fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});

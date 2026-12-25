@@ -1,3 +1,7 @@
+import ReadingArchive from './ReadingArchive.jsx';
+import { ArrowUpRight } from 'lucide-react';
+import { CardBack } from './NightSky.jsx';
+import { ReadingOptions, ReadingSteps, CardImage, QuestionField } from './ReadingControls.jsx';
 import { navigation } from './navigation.js';
 import { cacheValue, mergeHistory } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -29,6 +33,7 @@ import { getInitialLocale, translate as t } from './i18n.js';
 import { localizeTarotCardName, localizeTarotCardMeaning } from './tarotTranslations.js';
 import './lunora-ux-finish.css';
 import './navigation.css';
+import './ritual.css';
 import LunaGuide from './LunaGuide.jsx';
 import DreamInterpreter from './DreamInterpreter.jsx';
 
@@ -274,7 +279,8 @@ function App() {
   }, [enteringWorld]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashFinished(true), 3000);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => setSplashFinished(true), reducedMotion ? 0 : 1100);
     return () => window.clearTimeout(timer);
   }, []);
   const [dailyUsed, setDailyUsed] = useState(false);
@@ -314,6 +320,11 @@ function App() {
     const initData = tg?.initData;
     if (!initData) {
       setTelegramAuthStatus('unavailable');
+      try {
+        const saved = JSON.parse(localStorage.getItem('tarot-history:guest') || '[]');
+        if (Array.isArray(saved)) setHistoryItems(saved.filter(item => Array.isArray(item?.cards) && item.cards.length));
+        setDailyUsed(localStorage.getItem('tarot-daily-date:guest') === getLocalDateKey());
+      } catch { /* Storage is optional in private browsing. */ }
       setProfileLoaded(true);
       return;
     }
@@ -552,7 +563,7 @@ function App() {
             alert('Не удалось подтвердить сохранение расклада на сервере. Результат доступен на этом устройстве.');
           });
       }
-      setTimeout(() => setPage('result'), 650);
+      setTimeout(() => setPage(current => current === 'draw' ? 'result' : current), 850);
     }
   };
   const purchaseCatalogProduct = async (productCode, onPaid) => {
@@ -654,6 +665,13 @@ function App() {
     }
   };
 
+  const useStandardCredit = readingTier === 50 && creditBalance > 0 && !appliedPromo;
+  const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
+  const included = useStandardCredit || useSubscriptionDeep;
+  const selectedPrice = paymentCatalog.find(item => item.code === `reading_${readingTier}`)?.amount;
+  const baseReadingPrice = paymentCatalog.find(item => item.code === 'reading_50')?.amount;
+  const finalPrice = selectedPrice == null ? null : appliedPromo?.type === 'discount'
+    ? Math.max(1, Math.round(selectedPrice * (100 - appliedPromo.value) / 100)) : selectedPrice;
   const startPaidReading = async () => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить расклад.'); return; }
     const selectedProduct = paymentCatalog.find((item) => item.code === `reading_${readingTier}`);
@@ -684,8 +702,6 @@ function App() {
         }
         throw new Error('Предыдущая оплата ещё не подтверждена. Проверь её статус позже.');
       }
-      const useStandardCredit = readingTier === 50 && creditBalance > 0 && !appliedPromo;
-      const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {
           method: 'POST',
@@ -907,7 +923,7 @@ function App() {
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · MY WORLD</small></span></button>
       {telegramAuthStatus === 'error' ? <button className="telegram-session" type="button" onClick={() => setTelegramAuthRetry((value) => value + 1)} title={telegramAuthError || 'Повторить подключение'}>Повторить подключение ↻</button> : telegramAuthStatus === 'unavailable' ?
-        <a className="telegram-session telegram-open" href="https://t.me/LunoraMysticBot" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+        <a className="telegram-session telegram-open" href="https://t.me/LunoraMysticBot" target="_blank" rel="noopener noreferrer">Telegram <ArrowUpRight size={15} aria-hidden="true"/></a>
         : <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : nav.loading}</span>}
       {telegramAuthStatus === 'error' && <span className="sr-only" role="alert">{telegramAuthError}</span>}
       {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}
@@ -937,9 +953,9 @@ function App() {
 
     {page === 'spreads' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('tarot')}><ArrowLeft size={16}/> {nav.tarot}</button>
-      <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
-      <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
-      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · {s.id === 'daily' ? 'бесплатно' : (paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? 'цена загружается') + ' Stars'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
+      <p className="eyebrow">ТАРО</p><h2>Выбери <span>расклад</span></h2>
+      <p className="muted intro">Одна карта для короткой подсказки или несколько для подробного разбора.</p>
+      <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? dailyUsed ? setPage('history') : beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':s.count===3?'карты':'карт'} · {s.id === 'daily' ? (dailyUsed ? 'в истории' : 'бесплатно') : baseReadingPrice != null ? 'от ' + baseReadingPrice + ' Stars' : 'цена в Telegram'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
     </main>}
 
     {page === 'offers' && <main className="content-page offers-page">
@@ -1035,38 +1051,62 @@ function App() {
       <section className="streak-milestones"><div className="offer-heading"><Gift size={18}/><b>Последние награды</b></div>{streakData.rewards.length ? streakData.rewards.map((reward,index)=><div className="streak-reward-row" key={index}><b>{reward.days} дней</b><span>+{reward.credits} раскл.</span><small>{new Date(reward.createdAt).toLocaleDateString('ru-RU')}</small></div>) : <p className="muted">Награды за серии появятся здесь после достижения 3 дней.</p>}</section>
       <p className="tiny-note">Серия рассчитывается по UTC. Если пропустить целый день, счётчик серии начнётся заново. Награды за этап начисляются один раз за каждую серию.</p>
     </main>}
-    {page === 'question' && <main className="content-page">
-      <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> Назад к раскладам</button>
-      <p className="eyebrow">НАСТРОЙСЯ НА ВОПРОС</p><h2>{spread.title}</h2>
-      <div className="question-panel"><span className="panel-symbol"><Moon size={25} strokeWidth={1.4}/></span><p>Сосредоточься на том, что действительно важно. Вопрос может быть конкретным или общим.</p><textarea value={question} onChange={e=>setQuestion(e.target.value)} maxLength={500} placeholder="О чём ты хочешь спросить карты? (необязательно)"/><small>{question.length}/500</small></div>
-      {spread.id !== 'daily' && <div className="tier-picker"><span className="eyebrow">ВЫБЕРИ ГЛУБИНУ ТОЛКОВАНИЯ</span><div className="tier-options"><button className={readingTier===50?'selected':''} onClick={()=>setReadingTier(50)}><b>Обычный</b><strong>{paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? '—'} Stars</strong><small>Толкование карт и общий итог</small></button><button className={readingTier===99?'selected':''} onClick={()=>setReadingTier(99)}><b>Глубокий</b><strong>{paymentCatalog.find((item) => item.code === 'reading_99')?.amount ?? '—'} Stars</strong><small>Расширенные трактовки и связи</small></button><button className={readingTier===149?'selected':''} onClick={()=>setReadingTier(149)}><b>Премиум</b><strong>{paymentCatalog.find((item) => item.code === 'reading_149')?.amount ?? '—'} Stars</strong><small>Максимальная глубина разбора</small></button></div></div>}
-      {spread.id !== 'daily' && !adminAllowed && <section className="question-panel" style={{ marginTop: 12 }}>
-        <span className="eyebrow">ЕСТЬ ПРОМОКОД?</span>
+    {page === 'question' && <main className="content-page reading-page">
+      <button className="back-link" onClick={()=>setPage('spreads')}><ArrowLeft size={16}/> К раскладам</button>
+      <ReadingSteps step={0}/>
+      <h2>{spread.title}</h2>
+      <QuestionField question={question} setQuestion={setQuestion} daily={spread.id === 'daily'}/>
+      {spread.id !== 'daily' && <ReadingOptions tier={readingTier} setTier={setReadingTier} catalog={paymentCatalog} disabled={paymentLoading || promoApplying}/>}
+      {spread.id !== 'daily' && !adminAllowed && <details className="promo-disclosure">
+        <summary>{appliedPromo?.type === 'discount' ? 'Промокод применён' : 'Есть промокод?'}</summary>
         <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
           <input value={promoCodeInput} onChange={e=>setPromoCodeInput(e.target.value.toUpperCase().replace(/\s/g,''))} placeholder="Введи промокод" maxLength={32} aria-label="Промокод" style={{ minWidth: 0, flex: 1, borderRadius: 12, padding: '12px', color: 'inherit', background: 'rgba(255,255,255,.06)', border: '1px solid rgba(210,185,225,.2)' }} />
           <button className="secondary-btn" onClick={applyPromoCode} disabled={promoApplying || !promoCodeInput.trim() || telegramAuthStatus !== 'authenticated'}>{promoApplying ? 'Проверяем…' : 'Применить'}</button>
         </div>
         {promoError && <p role="alert" style={{ color: '#ffb2b2', marginBottom: 0 }}>{promoError}</p>}
         {appliedPromo?.type === 'discount' && <p style={{ color: '#b8e4c5', marginBottom: 0 }}>Промокод {appliedPromo.code} применён: скидка {appliedPromo.value}%.</p>}
-      </section>}
-      <div className="payment-panel"><div><b>{spread.id === 'daily' ? 'Бесплатная карта дня' : 'Стоимость расклада'}</b><small>{spread.id === 'daily' ? 'Одна карта · один раз в день' : readingTier === 50 ? 'Базовое толкование' : readingTier === 99 ? 'Расширенное толкование' : 'Премиальное толкование'}</small></div><strong>{spread.id === 'daily' ? 'БЕСПЛАТНО' : (appliedPromo?.type === 'discount' ? Math.max(1, Math.round((paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? 0) * (100 - appliedPromo.value) / 100)) : (paymentCatalog.find((item) => item.code === `reading_${readingTier}`)?.amount ?? '—')) + ' Stars'}</strong></div>
-      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading}><LockKeyhole size={16}/> {spread.id === 'daily' ? 'Открыть карту дня' : paymentLoading ? 'Подготавливаем оплату…' : appliedPromo?.type === 'discount' ? 'Оплатить со скидкой' : creditBalance > 0 ? 'Использовать бесплатный расклад' : 'Оплатить и продолжить'} <ChevronRight size={17}/></button>
-      {spread.id !== 'daily' && <p className="tiny-note">{creditBalance > 0 ? `У тебя доступно бесплатных раскладов: ${creditBalance}. Можно использовать один сейчас.` : 'Оплата проходит через Telegram Stars. Расклад откроется после подтверждения платежа.'}</p>}
+      </details>}
+      <div className="reading-total" aria-live="polite">
+        <span>{spread.id === 'daily' ? 'Одна карта в день' : 'К оплате'}</span>
+        <strong>{spread.id === 'daily' ? 'Бесплатно' : useSubscriptionDeep ? 'По подписке' : useStandardCredit ? 'С баланса' : finalPrice == null ? '—' : finalPrice + ' Stars'}</strong>
+      </div>
+      <button className="primary-btn full" onClick={spread.id === 'daily' ? makeDeck : startPaidReading} disabled={paymentLoading || promoApplying}>
+        {spread.id === 'daily' || included ? <Sparkles size={17}/> : <LockKeyhole size={16}/>}
+        {spread.id === 'daily' ? 'Перейти к карте' : paymentLoading ? 'Подготовка…' : useSubscriptionDeep ? 'Использовать подписку' : useStandardCredit ? 'Использовать расклад' : 'Перейти к оплате'}
+        <ChevronRight size={17}/>
+      </button>
+      {spread.id !== 'daily' && <p className="tiny-note">{included ? 'Новая оплата не потребуется.' : 'Итоговую сумму ты увидишь в Telegram перед подтверждением оплаты.'}</p>}
     </main>}
 
     {page === 'draw' && <main className="content-page draw-page">
-      <p className="eyebrow">ТВОЙ РАСКЛАД НАЧИНАЕТСЯ</p><h2>Выбери свои<br/><span>карты</span></h2>
-      <p className="muted intro">Коснись каждой карты, чтобы открыть её символ. Выбрано: {revealed.length} из {spread.count}</p>
-      <div className="draw-grid">{cards.map((c,i)=><button key={i} className={'tarot-card '+(revealed.includes(i)?'flipped':'')} onClick={()=>reveal(i)}><div className="card-inner"><div className="card-back"><span className="card-corner"><Sparkles size={12}/></span><div className="card-back-orbit"><Moon size={34} strokeWidth={1.1}/></div><div className="card-back-center"><Orbit size={26} strokeWidth={1.2}/></div><span className="card-corner bottom"><Sparkles size={12}/></span></div><div className="card-front"><img className="tarot-art" src={c.image} alt={localizeTarotCardName(c.name, locale)} loading="lazy" /><b>{localizeTarotCardName(c.name, locale)}</b><small>{c.en}</small></div></div></button>)}</div>
-      {revealed.length===spread.count && <p className="muted center">Карты открыты. Собираем послание…</p>}
+      <ReadingSteps step={1}/>
+      <h2>{cards.length === 1 ? 'Открой карту' : 'Открой карты'}</h2>
+      <p className="muted intro" role="status">{revealed.length === cards.length ? 'Готовим толкование…' : cards.length === 1 ? 'Коснись карты, чтобы увидеть послание дня.' : `Открыто карт · ${revealed.length} из ${cards.length}`}</p>
+      {question && <div className="question-quote">«{question}»</div>}
+      <div className="draw-grid" data-count={cards.length}>{cards.map((c,i)=>{
+        const open = revealed.includes(i);
+        const title = localizeTarotCardName(c.name, locale);
+        return <button key={i} className={'tarot-card '+(open?'flipped':'')} aria-disabled={open}
+          aria-label={open ? title : 'Открыть карту '+(i+1)} onClick={()=>reveal(i)}>
+          <div className="card-inner">
+            <div className="card-back"><CardBack/></div>
+            <div className="card-front" aria-hidden={!open}><CardImage className="tarot-art" src={c.image}/><b>{title}</b><small>{c.en}</small></div>
+          </div>
+        </button>;
+      })}</div>
     </main>}
 
     {page === 'result' && activeReading && <main className="content-page result-page">
-      <p className="eyebrow">ТВОЁ ПОСЛАНИЕ</p><h2>Символы <span>раскрыты</span></h2>
-      <p className="muted intro">{activeReading.title} · {activeReading.date}</p>
+      <ReadingSteps step={2}/>
+      <h2>{activeReading.title}</h2>
+      <p className="muted intro">{activeReading.date}</p>
       {activeReading.question && <div className="question-quote">«{activeReading.question}»</div>}
-      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card">{c.image ? <img className="mini-tarot-art" src={c.image} alt={c.name} loading="lazy" /> : <><Sparkles size={25}/><small>{localizeTarotCardName(c.name, locale)}</small></>}</div><div className="result-card-copy"><small className="position-label">{c.positionLabel || positions[i] || 'Позиция '+(i+1)}</small><b>{localizeTarotCardName(c.name, locale)}</b><p className="card-meaning">{localizeTarotCardMeaning(c.name, locale) || getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
-      <div className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div>
+      <div className="result-jumps">
+        <button onClick={()=>document.getElementById('summary')?.focus()}>Общий итог</button>
+        <button onClick={()=>document.getElementById('notes')?.focus()}>Личная заметка</button>
+      </div>
+      <div className="result-cards">{activeReading.cards.map((c,i)=><div className="result-card" key={i}><div className="mini-card"><CardImage className="mini-tarot-art" src={c.image}/></div><div className="result-card-copy"><small className="position-label">{c.positionLabel || positions[i] || 'Позиция '+(i+1)}</small><b>{localizeTarotCardName(c.name, locale)}</b><p className="card-meaning">{localizeTarotCardMeaning(c.name, locale) || getMeaning(c.name)}</p><p className="position-meaning">{getPositionMeaning(c, activeReading.spread, i)}</p>{activeReading.tier >= 99 && <p className="position-meaning"><b>Дополнительный фокус:</b> {getCardFocus(c.name)}</p>}</div></div>)}</div>
+      <div id="summary" tabIndex={-1} className="interpretation"><span className="eyebrow">ОБЩИЙ ИТОГ РАСКЛАДА</span><p>{getReadingSummary(activeReading).theme}</p><p>{getReadingSummary(activeReading).spreadNote}</p><div className="advice"><b><Sparkles size={15}/> Совет расклада</b><p>{getReadingSummary(activeReading).advice}</p></div>
         {activeReading.tier >= 99 && <section className="tier-insight-block"><span className="eyebrow">СВЯЗИ И ПОВТОРЯЮЩИЕСЯ ТЕМЫ</span>{getTierInsights(activeReading).patterns.map((item,index)=><p key={index}>{item}</p>)}{getTierInsights(activeReading).connections.length > 0 && <><b>Как карты взаимодействуют</b>{getTierInsights(activeReading).connections.map((item,index)=><p key={index}>{item}</p>)}</>}</section>}
         {activeReading.tier >= 149 && <section className="tier-insight-block"><span className="eyebrow">РАСШИРЕННЫЙ РАЗБОР PREMIUM</span><div className="advice"><b>Практический следующий шаг</b><p>{getTierInsights(activeReading).nextStep}</p></div><b>Два сценария для наблюдения</b>{getTierInsights(activeReading).scenarios.map((item,index)=><p key={index}>{item}</p>)}<b>Вопросы для личного дневника</b>{getTierInsights(activeReading).prompts.map((item,index)=><p key={index}>{index+1}. {item}</p>)}</section>}
         <small className="reading-disclaimer">Это символическая интерпретация для самоанализа, а не гарантированное предсказание. Расклад не предсказывает гарантированный исход и не заменяет проверку фактов.</small></div>
@@ -1093,7 +1133,7 @@ function App() {
       </section>
       <button className="secondary-btn full" onClick={()=>toggleReadingFavorite(activeReading)} disabled={favoriteSavingId===String(activeReading.id) || String(activeReading.id).length >= 13 || !telegramInitData}><Star size={16}/>{favoriteSavingId===String(activeReading.id) ? 'Сохраняем…' : activeReading.isFavorite ? 'Убрать из избранного' : 'Сохранить в избранное'}</button>
       <button className="primary-btn full" onClick={()=>setPage('spreads')}><Plus size={17}/> Новый расклад</button>
-      <section className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p><textarea value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
+      <section id="notes" tabIndex={-1} className="journal-note-panel"><span className="eyebrow">ЛИЧНАЯ ЗАМЕТКА</span><p>Что ты заметил(а) после расклада? Запиши мысли, события и выводы — только для себя.</p>{!telegramInitData && <p>Сохранение заметок доступно в Telegram.</p>}<textarea aria-label="Личная заметка" value={noteDraft} maxLength={2000} onChange={(event)=>setNoteDraft(event.target.value)} placeholder="Мои наблюдения и мысли…"/><small>{noteDraft.length}/2000</small><button className="secondary-btn full" onClick={savePersonalNote} disabled={noteSaving || !activeReading || String(activeReading.id).length >= 13}>{noteSaving ? 'Сохраняем…' : 'Сохранить заметку'}</button></section>
       <button className="secondary-btn full" onClick={()=>setPage('history')}>Моя история</button>
     </main>}
 
@@ -1124,17 +1164,21 @@ function App() {
     {page === 'history' && <main className="content-page">
       <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
       <p className="eyebrow">ТВОЙ ЛИЧНЫЙ АРХИВ</p><h2>Дневник <span>Таро</span></h2>
-      <p className="muted intro">История твоих раскладов, повторяющиеся символы и личные наблюдения.</p>
+      <p className="muted intro">{telegramAuthStatus === 'unavailable' ? 'Гостевые расклады хранятся в этом браузере.' : 'История раскладов и личные наблюдения.'}</p>
       <button className="secondary-btn full" onClick={()=>setPage('collections')}><Star size={15}/> Открыть избранные расклады · {historyItems.filter((item)=>item.isFavorite).length}</button>
       <div className="journal-stats">
         <div><strong>{journalInsights?.total ?? historyItems.length}</strong><small>Всего раскладов</small></div>
         <div><strong>{journalInsights?.lastSevenDays ?? '—'}</strong><small>За 7 дней</small></div>
         <div><strong>{journalInsights?.lastThirtyDays ?? '—'}</strong><small>За 30 дней</small></div>
       </div>
+      {historyItems.length === 0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> :
+        <ReadingArchive items={historyItems} locale={locale} onOpen={item => {
+          setActiveReading(item);
+          setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);
+          setPage('result');
+        }}/>}
       {journalInsights?.recurringCards?.length > 0 && <section className="journal-insights"><span className="eyebrow">ЧАСТО ВСТРЕЧАЮЩИЕСЯ КАРТЫ</span><div className="journal-card-tags">{journalInsights.recurringCards.map((card)=><span key={card.name}>{card.name}<b>×{card.count}</b></span>)}</div></section>}
       {journalInsights?.spreads && Object.keys(journalInsights.spreads).length > 0 && <section className="journal-insights"><span className="eyebrow">ТЕМЫ ТВОИХ ВОПРОСОВ</span>{Object.entries(journalInsights.spreads).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,count])=><div className="journal-theme-row" key={id}><span>{spreads.find((item)=>item.id===id)?.title || id}</span><b>{count}</b></div>)}</section>}
-      <section className="journal-insights"><span className="eyebrow">ПОСЛЕДНИЕ РАСКЛАДЫ</span>
-      {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт{item.personalNote ? ' · есть заметка' : ''}</small></div><ChevronRight size={17}/></button>)}</div>}</section>
     </main>}
 
     </React.Suspense>

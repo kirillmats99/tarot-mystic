@@ -1,5 +1,5 @@
 import { History } from 'lucide-react';
-import CelestialArt from './CelestialArt.jsx';
+import { NightSky } from './NightSky.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Moon, Sparkles, Orbit, ChevronRight, Sun, Sprout, MoonStar, Cloud, CloudRain, Clock3, BellRing, BellOff, Check } from 'lucide-react';
 import './lunora-today.css';
@@ -98,11 +98,13 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
  return <section className="today-dashboard today-dashboard-compact">
   <div className="today-heading"><div><h2>{t(locale, 'todayTitle')} <span>LUNORA</span></h2><p>{dateLabel}</p></div><button className="today-journal" aria-label={t(locale, "dailyHistory")} title={t(locale, "dailyHistory")} onClick={onJournal}><History size={18}/></button></div>
   <article className="today-welcome-card">
-   <CelestialArt />
+   <NightSky />
+   <div className="sky-copy">
    <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'day')}</div>
-   <h3>{horoscope ? horoscope.title : 'Момент для себя'}</h3>
-   <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>
-   <div className="today-welcome-meta">{profile?.zodiacSign ? <span>{profile.zodiacSign}</span> : <span>Личный космос</span>}<span>·</span><span>{moon.name}</span></div>
+   <h3>{horoscope ? horoscope.title : locale === 'ru' ? 'Карта дня' : ({es: 'Carta del día', 'pt-BR': 'Carta do dia'}[locale] || 'Daily card')}</h3>
+   <p>{horoscope ? horoscope.prompt : locale === 'ru' ? 'Один вопрос, одна карта и подсказка на сегодня.' : ({es: 'Una pregunta, una carta y una reflexión para hoy.', 'pt-BR': 'Uma pergunta, uma carta e uma reflexão para hoje.'}[locale] || 'One question, one card and a thought for today.')}</p>
+   </div>
+   {profile?.zodiacSign && <div className="today-welcome-meta">{profile.zodiacSign} · {moon.name}</div>}
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
    <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? t(locale, 'dailyHistory') : t(locale, 'dailyOpen')}</span><ChevronRight size={17}/></button>
    <button className="today-horoscope-link" type="button" onClick={onHoroscopes}>Все гороскопы <ChevronRight size={15}/></button>

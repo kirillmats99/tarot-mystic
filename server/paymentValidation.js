@@ -4,7 +4,7 @@ export function isValidPreCheckoutOrder(order, query) {
     typeof query?.invoice_payload === 'string' &&
     query.invoice_payload.length > 0 &&
     String(order.telegram_user_id) === String(query.from?.id) &&
-    Number.isSafeInteger(Number(query.total_amount)) &&
+    Number.isSafeInteger(query.total_amount) && query.total_amount > 0 &&
     Number(order.amount) === Number(query.total_amount) &&
     order.currency === 'XTR' &&
     query.currency === 'XTR' &&
@@ -19,12 +19,12 @@ export function matchesSuccessfulPaymentOrder(order, payment, userId) {
     typeof payment.invoice_payload === 'string' &&
     payment.invoice_payload.length > 0 &&
     String(order.telegram_user_id) === String(userId) &&
-    Number.isSafeInteger(Number(payment.total_amount)) &&
+    Number.isSafeInteger(payment.total_amount) && payment.total_amount > 0 &&
     Number(order.amount) === Number(payment.total_amount) &&
     order.currency === 'XTR' &&
     payment.currency === 'XTR' &&
     typeof payment.telegram_payment_charge_id === 'string' &&
-    payment.telegram_payment_charge_id.length > 0
+    payment.telegram_payment_charge_id.trim().length > 0
   );
 }
 
@@ -33,10 +33,10 @@ export function isValidSubscriptionPayment(payment, now = Date.now()) {
   return Boolean(
     payment?.is_recurring === true &&
     typeof payment.telegram_payment_charge_id === 'string' &&
-    payment.telegram_payment_charge_id.length > 0 &&
+    payment.telegram_payment_charge_id.trim().length > 0 &&
     payment.currency === 'XTR' &&
-    Number(payment.total_amount) === 299 &&
-    Number.isFinite(expirySeconds) &&
+    payment.total_amount === 299 &&
+    Number.isSafeInteger(expirySeconds) && expirySeconds <= 8640000000000 &&
     expirySeconds * 1000 > now
   );
 }
@@ -44,7 +44,7 @@ export function isValidSubscriptionPayment(payment, now = Date.now()) {
 export function isValidSubscriptionRenewal(payment, now = Date.now()) {
   return Boolean(
     payment?.is_recurring === true &&
-    payment?.is_first_recurring === false &&
+    (payment?.is_first_recurring === false || payment?.is_first_recurring === undefined) &&
     isValidSubscriptionPayment(payment, now)
   );
 }

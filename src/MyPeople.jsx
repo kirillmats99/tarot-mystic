@@ -1,10 +1,11 @@
+import { accountKey } from './accountCache.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Users, Plus, Search, MapPin, Heart, Trash2, Pencil, Sparkles, ShieldCheck, Cloud, CloudOff } from 'lucide-react';
 import { qualityText as tx, qualityDateLocale } from './qualityLocale.js';
 import './my-people.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
-const STORAGE_KEY = 'lunora-my-people-v1';
+const STORAGE_KEY = accountKey('lunora-my-people-v1');
 const emptyForm = () => ({ id: '', name: '', relation: 'Близкий человек', birthDate: '', birthTime: '', unknownTime: true, cityQuery: '', location: null, locations: [] });
 const zodiacForDate = (value, locale) => {
   if (!value) return '';

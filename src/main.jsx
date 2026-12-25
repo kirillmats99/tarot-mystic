@@ -1,3 +1,5 @@
+import { navigation } from './navigation.js';
+import { cacheValue, mergeHistory } from './accountCache.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Moon, Sun, History, UserRound, ChevronRight, ArrowLeft, RotateCcw, Plus, LockKeyhole, Stars, Heart, BriefcaseBusiness, Scale, Cross, Orbit, Star, Gift, Users, Copy, Share2, BadgeCheck, Crown, CalendarDays, BookOpen, Gem, Flame, Trophy, Compass, Clock3 } from 'lucide-react';
@@ -5,18 +7,18 @@ import './style.css';
 import './lunora-redesign.css';
 import './journal.css';
 import './onboarding.css';
-import AdminPanel from './AdminPanel.jsx';
-import AstroExplorer from './AstroExplorer.jsx';
+const AdminPanel = React.lazy(() => import('./AdminPanel.jsx'));
+const AstroExplorer = React.lazy(() => import('./AstroExplorer.jsx'));
 import LunoraToday from './LunoraToday.jsx';
-import HoroscopeCenter from './HoroscopeCenter.jsx';
-import MoonCalendar from './MoonCalendar.jsx';
-import MyPeople from './MyPeople.jsx';
+const HoroscopeCenter = React.lazy(() => import('./HoroscopeCenter.jsx'));
+const MoonCalendar = React.lazy(() => import('./MoonCalendar.jsx'));
+const MyPeople = React.lazy(() => import('./MyPeople.jsx'));
 import CosmicQuests from './CosmicQuests.jsx';
 import CosmicTimeline from './CosmicTimeline.jsx';
 import ReadingCollections from './ReadingCollections.jsx';
 import SpaceHub from './SpaceHub.jsx';
-import TarotLibrary from './TarotLibrary.jsx';
-import TarotAcademy from './TarotAcademy.jsx';
+const TarotLibrary = React.lazy(() => import('./TarotLibrary.jsx'));
+const TarotAcademy = React.lazy(() => import('./TarotAcademy.jsx'));
 import ProfileSettings from './ProfileSettings.jsx';
 import './space-hub.css';
 import { shareLunoraStory } from './shareCard.js';
@@ -221,7 +223,8 @@ function ProfileOnboarding({ locale = 'en', name, setName, birthDate, setBirthDa
 
 function App() {
   const [locale, setLocale] = useState(getInitialLocale);
-  useEffect(() => { document.documentElement.lang = locale || 'ru'; }, [locale]);
+  const nav = navigation(locale);
+  useEffect(() => { document.title = 'LUNORA — ' + t(locale, 'services'); }, [locale]);
   const changeLocale = (nextLocale) => {
     setLocale(nextLocale);
     try { localStorage.setItem('lunora-locale', nextLocale); } catch {}
@@ -339,7 +342,7 @@ function App() {
             .then((dailyStatus) => {
               if (cancelled || !dailyStatus.ok) return;
               setDailyUsed(Boolean(dailyStatus.used));
-              if (dailyStatus.used) localStorage.setItem(dailyKey, getLocalDateKey());
+              if (dailyStatus.used) cacheValue(dailyKey, getLocalDateKey());
               else if (localStorage.getItem(dailyKey) === getLocalDateKey()) localStorage.removeItem(dailyKey);
             })
             .catch((error) => console.error('LUNORA daily card status:', error));
@@ -374,12 +377,15 @@ function App() {
                 const saved = history.readings.map((item) => ({
                   ...item,
                   id: item.id,
-                  date: item.date || new Date(item.createdAt).toLocaleString('ru-RU'),
+                  date: item.createdAt ? new Date(item.createdAt).toLocaleString(locale) : item.date,
                   isFreeDaily: item.spread === 'daily',
                 }));
                 if (!cancelled) {
-                  setHistoryItems(saved);
-                  localStorage.setItem(historyKey, JSON.stringify(saved));
+                  setHistoryItems(items => {
+                    const merged = mergeHistory(items, saved);
+                    cacheValue(historyKey, JSON.stringify(merged));
+                    return merged;
+                  });
                 }
               }
             })
@@ -437,7 +443,9 @@ function App() {
   const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
-    if (dailyUsed || localStorage.getItem(dailyKey) === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    let cachedToday = false;
+    try { cachedToday = localStorage.getItem(dailyKey) === today; } catch {}
+    if (dailyUsed || cachedToday) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
   };
   const applyPromoCode = async () => {
@@ -473,12 +481,12 @@ function App() {
     const next = [...revealed, index];
     setRevealed(next);
     if (next.length === spread.count) {
-      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
-      if (spread.id === 'daily') { localStorage.setItem(dailyKey, getLocalDateKey()); setDailyUsed(true); }
+      const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString(locale), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
+      if (spread.id === 'daily') { cacheValue(dailyKey, getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
-      localStorage.setItem(historyKey, JSON.stringify(updated));
+      cacheValue(historyKey, JSON.stringify(updated));
       if (telegramInitData) {
         fetch(`${API_BASE}/api/readings`, {
           method: 'POST',
@@ -503,21 +511,22 @@ function App() {
               if (response.status === 409 && reading.spread === 'daily') {
                 setHistoryItems((items) => {
                   const confirmed = items.filter((item) => item.id !== reading.id);
-                  try { localStorage.setItem(historyKey, JSON.stringify(confirmed)); } catch {}
+                  try { cacheValue(historyKey, JSON.stringify(confirmed)); } catch {}
                   return confirmed;
                 });
                 setDailyUsed(true);
-                localStorage.setItem(dailyKey, getLocalDateKey());
+                cacheValue(dailyKey, getLocalDateKey());
                 alert(saved.error || 'Карта дня на сегодня уже открыта.');
+                return;
               }
               throw new Error(saved.error || 'Reading save failed');
             }
             setHistoryItems((items) => {
-              const confirmed = items.map((item) => item.id === reading.id ? saved.reading : item);
-              try { localStorage.setItem(historyKey, JSON.stringify(confirmed)); } catch (error) { console.warn('LUNORA history cache:', error); }
+              const confirmed = items.filter(item => item.id !== saved.reading.id).map(item => item.id === reading.id ? saved.reading : item);
+              try { cacheValue(historyKey, JSON.stringify(confirmed)); } catch (error) { console.warn('LUNORA history cache:', error); }
               return confirmed;
             });
-            setActiveReading(saved.reading);
+            setActiveReading(current => current?.id === reading.id ? saved.reading : current);
             try {
               const pending = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null');
               if (pending?.spreadId === reading.spread && pending?.tier === reading.tier) localStorage.removeItem(pendingPaymentKey);
@@ -725,7 +734,7 @@ function App() {
       const updated = { ...activeReading, personalNote: data.personalNote };
       setActiveReading(updated);
       setHistoryItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      localStorage.setItem(historyKey, JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
+      cacheValue(historyKey, JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
       alert('Заметка сохранена в личном дневнике.');
     } catch (error) {
       alert(error.message || 'Не удалось сохранить заметку.');
@@ -751,7 +760,7 @@ function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось обновить избранное.');
       setHistoryItems((items) => {
         const updated = items.map((item) => String(item.id) === String(reading.id) ? { ...item, isFavorite: data.isFavorite } : item);
-        localStorage.setItem(historyKey, JSON.stringify(updated));
+        cacheValue(historyKey, JSON.stringify(updated));
         return updated;
       });
       setActiveReading((current) => current && String(current.id) === String(reading.id) ? { ...current, isFavorite: data.isFavorite } : current);
@@ -891,6 +900,7 @@ function App() {
     </header>
 
     <div key={page} className="page-transition">
+    <React.Suspense fallback={<p role="status">{nav.loading}</p>}>
     {page === 'home' && <main className="home-page">
       <LunoraToday locale={locale} initData={telegramInitData} apiBase={API_BASE} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={()=>dailyUsed ? setPage('history') : beginDaily()} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('history')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
@@ -1113,16 +1123,17 @@ function App() {
       {historyItems.length===0 ? <div className="empty-state"><span><Moon size={42} strokeWidth={1.2}/></span><b>Здесь пока тихо</b><p>Твои расклады будут бережно храниться здесь.</p><button className="primary-btn" onClick={()=>setPage('spreads')}>Сделать первый расклад</button></div> : <div className="history-list">{historyItems.map(item=><button className="history-item" key={item.id} onClick={()=>{setActiveReading(item);setSpread(spreads.find(s=>s.id===item.spread)||spreads[0]);setPage('result')}}><span><Sparkles size={22}/></span><div><b>{item.title}</b><small>{item.date} · {item.cards.length} карт{item.personalNote ? ' · есть заметка' : ''}</small></div><ChevronRight size={17}/></button>)}</div>}</section>
     </main>}
 
+    </React.Suspense>
     </div>
 
-    {page !== 'admin' && <><nav className="bottom-nav" aria-label="Основная навигация">
-      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>Сегодня</span></button>
-      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={page==='tarot'?'page':undefined}><Sparkles size={19}/><span>Таро</span></button>
-      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>Астро</span></button>
-      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={page==='world'?'page':undefined}><Users size={19}/><span>Мой мир</span></button>
-      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={page==='more'?'page':undefined}><Compass size={19}/><span>Ещё</span></button>
+    {page !== 'admin' && <><nav className="bottom-nav" aria-label={nav.label}>
+      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>{nav.home}</span></button>
+      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'page':undefined}><Sparkles size={19}/><span>{nav.tarot}</span></button>
+      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>{nav.astro}</span></button>
+      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={['world','people','timeline','quests','streak','mood'].includes(page)?'page':undefined}><Users size={19}/><span>{nav.world}</span></button>
+      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'page':undefined}><Compass size={19}/><span>{nav.more}</span></button>
     </nav>
-    <footer><Sparkles size={11}/> LUNORA <span>·</span> ТВОЁ ПРОСТРАНСТВО СМЫСЛОВ</footer></>}
+    <footer><Sparkles size={11}/> LUNORA <span>·</span> {t(locale, 'tagline')}</footer></>}
     {enteringWorld && <WorldEntryScreen locale={locale}/>}
     {lunaGuidePending && !enteringWorld && <LunaGuide locale={locale} name={userProfile?.name || profileName} onClose={() => { try { localStorage.removeItem('lunora-luna-guide:' + (telegramUser?.id || 'new-user')); } catch {} setLunaGuidePending(false); }}/>}
   </div>;

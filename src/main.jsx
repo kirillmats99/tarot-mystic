@@ -38,7 +38,11 @@ import './lunora-ux-finish.css';
 import './navigation.css';
 import './ritual.css';
 import LunaGuide from './LunaGuide.jsx';
-import DreamInterpreter from './DreamInterpreter.jsx';
+const DreamInterpreter=React.lazy(()=>import('./DreamInterpreter.jsx'));
+const Universe=React.lazy(()=>import('./Universe.jsx'));
+import {annualReadingPrice} from './annualReading.js';
+import {accountKey} from './accountCache.js';
+import './universe.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 
@@ -58,7 +62,7 @@ const tabs = [
   { id: 'home', Icon: Moon, children: [] },
   { id: 'tarot', Icon: Sparkles, children: ['spreads','question','draw','result','history','collections','journal','library','academy'] },
   { id: 'astro', Icon: Orbit, children: [] },
-  { id: 'world', Icon: Users, children: ['people','timeline','quests','streak','horoscopes','dreams'] },
+  { id: 'world', Icon: Users, children: ['universe','people','timeline','quests','streak','horoscopes','dreams'] },
   { id: 'more', Icon: Compass, children: ['offers','referral','wheel','moon','settings'] },
 ];
 
@@ -71,60 +75,7 @@ const spreads = [
   { id: 'cross', icon: 'cross', title: 'Кельтский крест', subtitle: 'Подробный анализ ситуации', count: 10, tag: 'ГЛУБОКИЙ РАСКЛАД' },
 ];
 
-const deck = [
-  ['Шут','THE FOOL',''], ['Маг','THE MAGICIAN',''], ['Верховная Жрица','THE HIGH PRIESTESS',''],
-  ['Императрица','THE EMPRESS',''], ['Император','THE EMPEROR',''], ['Иерофант','THE HIEROPHANT',''],
-  ['Влюблённые','THE LOVERS',''], ['Колесница','THE CHARIOT',''], ['Сила','STRENGTH',''],
-  ['Отшельник','THE HERMIT',''], ['Колесо Фортуны','WHEEL OF FORTUNE',''], ['Справедливость','JUSTICE',''],
-  ['Повешенный','THE HANGED MAN',''], ['Смерть','DEATH',''], ['Умеренность','TEMPERANCE',''],
-  ['Дьявол','THE DEVIL',''], ['Башня','THE TOWER',''], ['Звезда','THE STAR',''],
-  ['Луна','THE MOON',''], ['Солнце','THE SUN',''], ['Суд','JUDGEMENT',''], ['Мир','THE WORLD','']
-];
-
-const minorRanks = [
-  ['Туз','ACE','01'],['Двойка','TWO','02'],['Тройка','THREE','03'],['Четвёрка','FOUR','04'],
-  ['Пятёрка','FIVE','05'],['Шестёрка','SIX','06'],['Семёрка','SEVEN','07'],['Восьмёрка','EIGHT','08'],
-  ['Девятка','NINE','09'],['Десятка','TEN','10'],['Паж','PAGE','11'],['Рыцарь','KNIGHT','12'],
-  ['Королева','QUEEN','13'],['Король','KING','14']
-];
-const minorSuits = [
-  { file:'Cups', ru:'Кубков', en:'CUPS', symbol:'' },
-  { file:'Pents', ru:'Пентаклей', en:'PENTACLES', symbol:'' },
-  { file:'Swords', ru:'Мечей', en:'SWORDS', symbol:'' },
-  { file:'Wands', ru:'Жезлов', en:'WANDS', symbol:'' }
-];
-const minorArcana = minorSuits.flatMap(suit => minorRanks.map(([ru,en,number]) => [
-  ru + ' ' + suit.ru, en + ' OF ' + suit.en, suit.symbol, suit.file + number + '.jpg'
-]));
-deck.push(...minorArcana);
-
-const CARD_ASSET_BASE = 'https://cdn.jsdelivr.net/gh/mixvlad/TarotCards@main/tarot/rider-waite/720px/';
-const cardArt = {
-  "Шут": "00_Fool.jpg",
-  "Маг": "01_Magician.jpg",
-  "Верховная Жрица": "02_High_Priestess.jpg",
-  "Императрица": "03_Empress.jpg",
-  "Император": "04_Emperor.jpg",
-  "Иерофант": "05_Hierophant.jpg",
-  "Влюблённые": "06_Lovers.jpg",
-  "Колесница": "07_Chariot.jpg",
-  "Сила": "08_Strength.jpg",
-  "Отшельник": "09_Hermit.jpg",
-  "Колесо Фортуны": "10_Wheel_of_Fortune.jpg",
-  "Справедливость": "11_Justice.jpg",
-  "Повешенный": "12_Hanged_Man.jpg",
-  "Смерть": "13_Death.jpg",
-  "Умеренность": "14_Temperance.jpg",
-  "Дьявол": "15_Devil.jpg",
-  "Башня": "16_Tower.jpg",
-  "Звезда": "17_Star.jpg",
-  "Луна": "18_Moon.jpg",
-  "Солнце": "19_Sun.jpg",
-  "Суд": "20_Judgement.jpg",
-  "Мир": "21_World.jpg"
-};
-
-
+import {deck, cardArt, CARD_ASSET_BASE} from './deck.js';
 const zodiacForDate = (dateValue) => {
   const date = new Date(`${dateValue}T12:00:00`);
   const month = date.getMonth() + 1;
@@ -287,13 +238,13 @@ function App() {
 
   useEffect(() => {
     if (!enteringWorld) return;
-    const timer = window.setTimeout(() => setEnteringWorld(false), 3400);
+    const timer = window.setTimeout(() => setEnteringWorld(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:3400);
     return () => window.clearTimeout(timer);
   }, [enteringWorld]);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = window.setTimeout(() => setSplashFinished(true), reducedMotion ? 0 : 1100);
+    const timer = window.setTimeout(() => setSplashFinished(true), reducedMotion ? 0 : 550);
     return () => window.clearTimeout(timer);
   }, []);
   const [dailyUsed, setDailyUsed] = useState(false);
@@ -650,6 +601,10 @@ function App() {
       });
       const invoice = await response.json().catch(() => ({}));
       if (!response.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
+      if(productCode.startsWith('u_') && invoice.amount!==quote(productCode) && !confirm('Актуальная цена '+invoice.amount+' Stars. Продолжить?')){
+        setPaymentLoading(false);
+        return;
+      }
       tg.openInvoice(invoice.invoiceUrl, async (status) => {
         if (status !== 'paid') {
           setPaymentLoading(false);
@@ -669,7 +624,8 @@ function App() {
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
           if (!paid) throw new Error('Платёж принят, но подтверждение ещё обрабатывается. Обнови баланс через несколько секунд.');
-          if (productCode === 'astro_report_99' || productCode === 'astro_compat_99' || productCode.startsWith('horoscope_')) onPaid?.();
+          if (productCode.startsWith('u_')) await onPaid?.();
+          else if (productCode === 'astro_report_99' || productCode === 'astro_compat_99' || productCode.startsWith('horoscope_')) onPaid?.();
           else alert(`Оплата прошла! Начислено раскладов: ${product.code.startsWith('bundle_') ? product.code.split('_')[1] : '1'}.`);
         } catch (error) {
           alert(error.message || 'Не удалось подтвердить оплату.');
@@ -1008,11 +964,44 @@ function App() {
     setPage('result');
   };
 
+  const [access,setAccess]=useState(null);
+  const [updating,setUpdating]=useState(false);
+  const [palette,setPalette]=useState(()=>{try{return localStorage.getItem(accountKey('lunora-palette'))||''}catch{return ''}});
+  const allowed=code=>Boolean(access?.items.some(x=>x.product===code)||(access?.plus&&code!=='u_solar'));
+  const loadAccess=async(key='',sync=false)=>{
+    if(!telegramInitData)return false;
+    setUpdating(true);
+    const headers={'X-Telegram-Init-Data':telegramInitData,'Content-Type':'application/json'};
+    try{
+      const response=await fetch(API_BASE+'/api/universe',{headers,method:key?'POST':'GET',body:key?JSON.stringify({key}):undefined});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw Error(data.error||'Повтори запрос');
+      setAccess(data);
+      if(sync||key){
+        setCreditBalance(data.credits);
+        const result=await fetch(API_BASE+'/api/readings?limit=50',{headers}).then(r=>r.json());
+        if(result.ok)setHistoryItems(items=>mergeHistory(items,result.readings));
+        if(key)alert('Подарок активирован');
+      }
+      return true;
+    }catch(error){if(sync||key)alert(error.message);return false}
+    finally{setUpdating(false)}
+  };
+  useEffect(()=>{if(telegramInitData&&['universe','astro','result','draw'].includes(page))loadAccess()},[telegramInitData,page]);
+  const quote=code=>['u_year','u_gift_year'].includes(code)?annualReadingPrice({subscribed:access?.plus}):paymentCatalog.find(p=>p.code===code)?.amount;
+  const buy=(code,label)=><button className="secondary-btn full" disabled={!access||!quote(code)||paymentLoading||updating}
+    onClick={()=>purchaseCatalogProduct(code,async()=>{
+      if(await loadAccess('',true)){
+        if(code==='u_year')setPage('history');
+        else alert('Покупка доступна');
+      }
+    })}>{label} · {quote(code)??'…'} Stars</button>;
+
   if (!splashFinished) return <SplashScreen locale={locale} />;
   if (telegramAuthStatus === 'authenticated' && profileLoaded && !userProfile?.completed) {
     return <ProfileOnboarding locale={locale} name={profileName} setName={setProfileName} birthDate={profileBirthDate} setBirthDate={setProfileBirthDate} onSubmit={saveUserProfile} saving={profileSaving} error={profileError} />;
   }
-  return <div className="app-shell">
+  return <div className="app-shell" style={allowed("u_deck")&&palette?{"--back-tone":palette}:{}}>
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · MY WORLD</small></span></button>
@@ -1028,7 +1017,11 @@ function App() {
     {['home', 'tarot', 'history'].includes(page) && <ResumeReadings claims={myClaims}
       onResume={resumeReading} disabled={paymentLoading} error={reservationError}
       retry={() => setReservationRetry(value => value + 1)}/>}
+    {page==='universe'&&<Universe profile={userProfile} access={access} navigate={setPage} buy={buy} allowed={allowed}
+      redeem={loadAccess} busy={updating} refresh={()=>loadAccess('',true)} palette={allowed('u_deck')?palette:''}
+      choose={tone=>{setPalette(tone);cacheValue(accountKey('lunora-palette'),tone)}}/>}
     {page === 'home' && <main className="home-page">
+      <button className="universe-link" onClick={()=>setPage('universe')}><span><b>Твой 2027 год</b><small>13 карт · Годовой расклад и подарки</small></span><ChevronRight/></button>
       <LunoraToday dailyCard={dailyReading?.cards?.[0]} locale={locale} initData={telegramInitData} apiBase={API_BASE} showReminderTest={adminAllowed} onReminderTest={sendReminderTest} reminderTestSending={reminderTestSending} onMoonCalendar={()=>setPage('moon')} dailyUsed={dailyUsed} onDaily={openDaily} onAstro={()=>setPage('astro')} onHoroscopes={()=>setPage('horoscopes')} onJournal={()=>setPage('history')} profile={userProfile} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)}/>
     </main>}
     {page === 'tarot' && <SpaceHub locale={locale} kind="tarot" onNavigate={setPage} onBack={()=>setPage('home')} counts={{history:historyItems.length,favorites:historyItems.filter((item)=>item.isFavorite).length}}/>}
@@ -1041,10 +1034,10 @@ function App() {
     {page === 'collections' && <ReadingCollections onBack={()=>setPage('home')} readings={historyItems.filter((item)=>item.isFavorite)} busyId={favoriteSavingId} onToggleFavorite={toggleReadingFavorite} onOpenReading={(reading)=>{setActiveReading(reading);setSpread(spreads.find((item)=>item.id===reading.spread)||spreads[0]);setPage('result');}}/>}
     {page === 'library' && <TarotLibrary locale={locale} deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} onBack={()=>setPage('tarot')}/>}
     {page === 'academy' && <TarotAcademy locale={locale} deck={deck} cardArt={cardArt} assetBase={CARD_ASSET_BASE} getMeaning={getMeaning} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('tarot')} onUseCustomSpread={(item)=>{begin(item);}} onSubscribe={()=>purchaseCatalogProduct('mystic_plus')}/>}
-    {page === 'settings' && <ProfileSettings locale={locale} initData={telegramInitData} onLocaleChange={changeLocale} profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
+    {page === 'settings' && <ProfileSettings readings={historyItems} locale={locale} initData={telegramInitData} onLocaleChange={changeLocale} profile={userProfile} telegramUser={telegramUser} authStatus={telegramAuthStatus} creditBalance={creditBalance} subscription={subscription} reminder={reminderSettings} reminderSaving={reminderSaving} onReminderToggle={(enabled)=>saveReminderSettings(enabled)} onReminderTimeChange={(time)=>saveReminderSettings(reminderSettings.enabled,time)} onSave={saveProfileSettings} onCancelSubscription={cancelMysticPlus} onBack={()=>setPage('more')}/>}
 
 
-    {page === 'astro' && <AstroExplorer locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>}
+    {page === 'astro' && <AstroExplorer premium={{allowed,buy}} locale={locale} onBack={()=>setPage('home')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={telegramInitData}/>}
     {page === 'dreams' && <DreamInterpreter locale={locale} subscription={subscription} onSubscribe={()=>purchaseCatalogProduct('mystic_plus')} onBack={()=>setPage('world')}/>}
     {page === 'horoscopes' && <HoroscopeCenter locale={locale} profile={userProfile} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('world')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} paymentCatalog={paymentCatalog} subscription={subscription}/>}
 
@@ -1199,6 +1192,7 @@ function App() {
     </main>}
 
     {page === 'result' && activeReading && <main className="content-page result-page">
+      {activeReading.spread==='annual'||allowed('u_pdf')?<button className="secondary-btn full" onClick={()=>window.print()}>Печать · Сохранить в PDF</button>:buy('u_pdf','Экспорт PDF для всех раскладов')}
       <ReadingSteps step={2}/>
       <h2>{activeReading.title}</h2>
       <p className="muted intro">{activeReading.date}</p>

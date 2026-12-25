@@ -1,0 +1,13 @@
+.universe section,.universe-link,.universe-tools{background:linear-gradient(115deg,#251d32,#15121d);border:1px solid #dbb77844;border-radius:20px;padding:18px;margin:14px 0;color:#f6e8d5;overflow-wrap:anywhere}
+.universe-link{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:start;gap:12px}
+.universe-link b,.universe h3{font:500 22px Georgia,serif;color:#f5d69c}
+.universe-link small,.universe small{display:block;color:#ccbdcf;line-height:1.55}
+.universe button,.universe input,.universe-tools button,.universe-tools input{margin:5px 4px 5px 0;padding:11px 14px;min-height:44px;background:#ffffff0b;border:1px solid #dbc09155;border-radius:14px;color:#ffe4b9;max-width:100%}
+.universe summary{padding:10px 0;cursor:pointer}
+.universe button:disabled{opacity:.55}
+.app-shell .card-back svg.engraving,.app-shell .archive-entry svg.engraving{color:var(--back-tone,inherit)}
+@media print{
+ body:has(.result-page) :is(.topbar,.bottom-nav,footer,.ambient,.lunora-share-card,.result-jumps,button,textarea,nav){display:none!important}
+ body:has(.result-page) *{background:white!important;color:black!important;text-shadow:none!important;box-shadow:none!important;overflow:visible!important;animation:none!important;transform:none!important;max-height:none!important}
+ .result-card{break-inside:avoid}
+}

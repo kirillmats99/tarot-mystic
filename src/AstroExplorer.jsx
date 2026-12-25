@@ -16,7 +16,7 @@ function buildPlanets(copy) { return [
  {id:'neptune',name:copy.planetNames[7],en:'NEPTUNE',orbit:.96,angle:18,size:17,color:'#5279d5',type:copy.types[6],fact:copy.facts[7] || 'Самая дальняя от Солнца планета. В атмосфере Нептуна наблюдаются чрезвычайно быстрые ветры.',day:copy.days[7],year:copy.years[7]}
 ]; }
 
-export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAllowed,initData,locale='ru'}) {
+export default function AstroExplorer({premium,onBack,onPurchase,paymentLoading,adminAllowed,initData,locale='ru'}) {
  const copy=getAstroExplorerCopy(locale);
  const planets=buildPlanets(copy);
  const [selectedId,setSelectedId]=useState('earth');
@@ -24,7 +24,7 @@ export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAll
  const [showNatal,setShowNatal]=useState(false);
  const [showCompatibility,setShowCompatibility]=useState(false);
  const selected=planets.find(p=>p.id===selectedId)||planets[2];
- if(showNatal) return <AstroNatalChart locale={locale} onBack={()=>setShowNatal(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={initData}/>;
+ if(showNatal) return <AstroNatalChart premium={premium} locale={locale} onBack={()=>setShowNatal(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={initData}/>;
  if(showCompatibility) return <AstroCompatibility locale={locale} onBack={()=>setShowCompatibility(false)} onPurchase={onPurchase} paymentLoading={paymentLoading} adminAllowed={adminAllowed} initData={initData}/>;
  return <main className="content-page astro-page">
   <button className="back-link" onClick={onBack}><ArrowLeft size={16}/> {copy.back}</button>
@@ -49,3 +49,4 @@ export default function AstroExplorer({onBack,onPurchase,paymentLoading,adminAll
   <p className="astro-source">{copy.source}</p>
  </main>;
 }
+

@@ -1,3 +1,4 @@
+import {track,redeem,report} from './universe.js';
 import { listReservedReadings } from './reservedReadings.js';
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
@@ -207,6 +208,22 @@ const server = createServer(async (req, res) => {
   }
 
   const url = new URL(req.url || '/', 'http://localhost');
+  if(url.pathname==='/api/universe'){
+    try{
+      const user=verifyTelegramInitData(req.headers['x-telegram-init-data']);
+      if(!user)return send(res,401,{error:'Сессия истекла'});
+      const id=String(user.id);
+      if(req.method==='POST'){
+        if(isRateLimited(res,rateLimiters.promos,id,'Повтори позже'))return;
+        const body=await readJsonBody(req,res);
+        if(!body)return;
+        if(!await redeem(pool,id,body.key))return send(res,400,{error:'Код недоступен или принадлежит тебе'});
+      }else if(req.method!=='GET')return send(res,405,{});
+      const {rows}=await pool.query('SELECT product,gift_key FROM universe_access WHERE owner_id=$1 AND recipient IS NULL ORDER BY payment_id DESC',[id]);
+      const weekly=await pool.query("SELECT spread_id,max(title) AS title,count(*) FILTER(WHERE personal_note<>'')::int AS notes,count(*)::int AS total FROM readings WHERE telegram_user_id=$1 AND created_at>=now()-interval '7 days' GROUP BY spread_id ORDER BY total DESC",[id]);
+      return send(res,200,{ok:true,items:rows,weekly:weekly.rows,plus:(await getSubscriptionStatus(id)).active,credits:await getCreditBalance(id)});
+    }catch{return send(res,503,{error:'Не удалось обновить покупки'})}
+  }
   if (req.method === 'POST' && url.pathname === '/api/share/story') {
     try {
       const user = verifyTelegramInitData(req.headers['x-telegram-init-data'] || '');
@@ -488,6 +505,7 @@ const server = createServer(async (req, res) => {
       const adminId = process.env.ADMIN_TELEGRAM_ID;
       if (!adminId || String(user.id) !== String(adminId)) return send(res, 403, { error: 'Forbidden' });
       const analytics = await getAdminAnalytics();
+      analytics.channels=(await pool.query(report)).rows;
       return send(res, 200, { ok: true, analytics });
     } catch (error) {
       console.error('Admin analytics failed:', error.message);
@@ -783,6 +801,7 @@ const server = createServer(async (req, res) => {
         const startPayload = update.message.text.trim().split(/\s+/, 2)[1] || '';
         const referralMatch = startPayload.match(/^ref_([a-f0-9]{12})$/i);
         await handleReferralStart(update.message, referralMatch?.[1] || '');
+        await track(pool,update.message.from.id,startPayload,false).catch(()=>{});
       }
       return send(res, 200, { ok: true });
     } catch (error) {
@@ -1384,6 +1403,7 @@ const server = createServer(async (req, res) => {
       const user = verifyTelegramInitData(body.initData);
       if (!user) return send(res, 401, { error: 'Invalid or expired Telegram session' });
       const persisted = await saveTelegramUser(user);
+      await track(pool,user.id,new URLSearchParams(body.initData).get('start_param'),true).catch(()=>{});
       return send(res, 200, { ok: true, user, persisted });
     } catch (error) {
       console.error('Telegram session error:', error.message);
@@ -1858,3 +1878,4 @@ start().catch((error) => {
   console.error('LUNORA API startup failed:', error);
   process.exit(1);
 });
+

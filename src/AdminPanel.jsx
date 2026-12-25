@@ -8,6 +8,7 @@ const card = { background: 'rgba(255,255,255,.045)', border: '1px solid rgba(210
 const muted = { color: '#b8aabd', fontSize: 12 };
 
 export default function AdminPanel({ initData, onBack }) {
+  const [channel,setChannel]=useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -54,6 +55,14 @@ export default function AdminPanel({ initData, onBack }) {
     {loading && !data && <p style={muted}>Загружаем данные из PostgreSQL…</p>}
     {error && <p role="alert" style={{ color: '#ffb2b2' }}>{error}</p>}
     {data && <>
+      <section className="universe-tools"><h3>Рекламные каналы</h3>
+       <input value={channel} aria-label="Метка канала" placeholder="Например, tarot01" maxLength={48} onChange={e=>setChannel(e.target.value.replace(/[^a-zA-Z0-9_-]/g,''))}/>
+       {channel&&<p>https://t.me/LunoraMysticBot?start=ad_{channel}</p>}
+       <p>Первый рекламный источник на аккаунт. Учитываются покупки после перехода без повторных продлений.</p>
+       {data.channels?.map(x=><details key={x.channel}><summary>{x.channel} · {x.stars} Stars</summary>
+        <p>Запуски с меткой · {x.users} / открыли приложение · {x.opens} / сделали расклад · {x.readers} / купили · {x.buyers}</p>
+        <p>Конверсия в покупку · {(100*x.buyers/x.users).toFixed(1)}% · Годовые расклады с подарками · {x.annual_buyers} покупателей, {x.annual_stars} Stars</p></details>)}
+      </section>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
         {metrics.map(([label, value, note, Icon]) => <section key={label} style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', color: '#d9c0e8' }}><span style={muted}>{label}</span><Icon size={18}/></div>
@@ -147,3 +156,4 @@ export default function AdminPanel({ initData, onBack }) {
     <p style={{ ...muted, marginTop: 18 }}>Данные обновляются по запросу. Выручка указана в Telegram Stars, не в евро.</p>
   </main>;
 }
+

@@ -332,7 +332,7 @@ function App() {
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
           const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ initData, timezone: localTimezone })}`)
+          fetch(`${API_BASE}/api/readings/daily-status?${new URLSearchParams({ timezone: localTimezone })}`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then((response) => response.json())
             .then((dailyStatus) => {
               if (cancelled || !dailyStatus.ok) return;
@@ -341,7 +341,7 @@ function App() {
               else if (localStorage.getItem(dailyKey) === getLocalDateKey()) localStorage.removeItem(dailyKey);
             })
             .catch((error) => console.error('LUNORA daily card status:', error));
-          fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
+          fetch(`${API_BASE}/api/profile`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then(async (response) => {
               const profileData = await response.json().catch(() => ({}));
               if (!response.ok || !profileData.ok) throw new Error(profileData.error || 'Profile unavailable');
@@ -356,16 +356,16 @@ function App() {
               console.error('LUNORA profile load:', error);
               if (!cancelled) { setUserProfile(null); setProfileName(data.user.first_name || ''); setProfileLoaded(true); }
             });
-          fetch(API_BASE + '/api/admin/access?' + new URLSearchParams({ initData })).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
-          fetch(API_BASE + '/api/referrals?' + new URLSearchParams({ initData })).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
-          fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
-          fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
+          fetch(API_BASE + '/api/admin/access', { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((result) => { if (!cancelled && result.ok) setAdminAllowed(Boolean(result.allowed)); }).catch(() => {});
+          fetch(API_BASE + '/api/referrals', { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReferralData(data.referral); }).catch((error) => console.error('LUNORA referrals:', error));
+          fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (data.ok) setCreditBalance(data.balance || 0); }).catch((error) => console.error('LUNORA credits:', error));
+          fetch(`${API_BASE}/api/subscription`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setSubscription(data.subscription); }).catch((error) => console.error('LUNORA subscription:', error));
           fetch(`${API_BASE}/api/payments/catalog`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok && Array.isArray(data.products)) setPaymentCatalog(data.products); }).catch((error) => console.error('LUNORA payment catalog:', error));
-          fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
-          fetch(`${API_BASE}/api/reminders?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReminderSettings(data.reminder); }).catch((error) => console.error('LUNORA reminders:', error));
-          fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
-          fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData })}`).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
-          fetch(`${API_BASE}/api/readings?${new URLSearchParams({ initData, limit: '50' })}`)
+          fetch(`${API_BASE}/api/wheel`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setWheelData(data.wheel); }).catch((error) => console.error('LUNORA wheel:', error));
+          fetch(`${API_BASE}/api/reminders`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setReminderSettings(data.reminder); }).catch((error) => console.error('LUNORA reminders:', error));
+          fetch(`${API_BASE}/api/streak`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setStreakData(data.streak); }).catch((error) => console.error('LUNORA streak:', error));
+          fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': initData } }).then((response) => response.json()).then((data) => { if (!cancelled && data.ok) setJournalInsights(data.insights); }).catch((error) => console.error('LUNORA journal insights:', error));
+          fetch(`${API_BASE}/api/readings?${new URLSearchParams({ limit: '50' })}`, { headers: { 'X-Telegram-Init-Data': initData } })
             .then(async (response) => {
               const history = await response.json().catch(() => ({}));
               if (response.ok && history.ok && Array.isArray(history.readings)) {
@@ -508,7 +508,7 @@ function App() {
             setHistoryItems((items) => items.map((item) => item.id === reading.id ? saved.reading : item));
             setActiveReading(saved.reading);
             setReadingClaimToken('');
-            fetch(`${API_BASE}/api/readings/insights?${new URLSearchParams({ initData: telegramInitData })}`).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
+            fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
           })
           .catch((error) => {
@@ -545,7 +545,7 @@ function App() {
         try {
           let paid = false;
           for (let attempt = 0; attempt < 25; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: invoice.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.payment?.status === 'paid') {
               paid = true;
@@ -592,7 +592,7 @@ function App() {
         try {
           let activated = false;
           for (let attempt = 0; attempt < 25; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/subscription?${new URLSearchParams({ initData: telegramInitData })}`);
+            const check = await fetch(`${API_BASE}/api/subscription`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.subscription?.active) {
               setSubscription(result.subscription);
@@ -601,7 +601,7 @@ function App() {
             }
             await new Promise((resolve) => setTimeout(resolve, 1000));
           }
-          const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json());
+          const credits = await fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((item) => item.json());
           if (credits.ok) setCreditBalance(credits.balance || 0);
           if (!activated) throw new Error('Платёж принят, подписка активируется. Перезапусти приложение через несколько секунд.');
         } catch (error) {
@@ -652,7 +652,7 @@ function App() {
         try {
           let paid = false;
           for (let attempt = 0; attempt < 20; attempt += 1) {
-            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ initData: telegramInitData, payload: invoice.payload })}`);
+            const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: invoice.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
             const result = await check.json().catch(() => ({}));
             if (check.ok && result.ok && result.payment?.status === 'paid') { paid = true; break; }
             await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -724,7 +724,7 @@ function App() {
   const refreshStreak = async () => {
     if (!telegramInitData) return;
     try {
-      const response = await fetch(`${API_BASE}/api/streak?${new URLSearchParams({ initData: telegramInitData })}`);
+      const response = await fetch(`${API_BASE}/api/streak`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
       const data = await response.json();
       if (response.ok && data.ok) setStreakData(data.streak);
     } catch (error) { console.error('LUNORA streak refresh:', error); }
@@ -737,7 +737,7 @@ function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось получить награду.');
       setStreakData(data.status);
-      if (data.reward?.credits) { const credits = await fetch(`${API_BASE}/api/credits?${new URLSearchParams({ initData: telegramInitData })}`).then((item) => item.json()); if (credits.ok) setCreditBalance(credits.balance || 0); }
+      if (data.reward?.credits) { const credits = await fetch(`${API_BASE}/api/credits`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((item) => item.json()); if (credits.ok) setCreditBalance(credits.balance || 0); }
       await refreshWheel();
       if (data.reward?.type === 'milestone') alert(`Серия ${data.reward.days} дней! Начислено бесплатных раскладов: ${data.reward.credits}. И ещё +1 попытка колеса удачи.`);
       else if (!data.alreadyClaimed) alert('Ежедневная награда получена: +1 попытка колеса удачи!');
@@ -747,7 +747,7 @@ function App() {
   const refreshWheel = async () => {
     if (!telegramInitData) return;
     try {
-      const response = await fetch(`${API_BASE}/api/wheel?${new URLSearchParams({ initData: telegramInitData })}`);
+      const response = await fetch(`${API_BASE}/api/wheel`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
       const data = await response.json();
       if (response.ok && data.ok) setWheelData(data.wheel);
     } catch (error) { console.error('LUNORA wheel refresh:', error); }

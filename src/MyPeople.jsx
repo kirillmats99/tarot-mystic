@@ -56,7 +56,7 @@ export default function MyPeople({ onBack, initData = '', locale = 'en' }) {
     let cancelled = false;
     const load = async () => {
       try {
-        const response = await fetch(API_BASE + '/api/people?' + new URLSearchParams({ initData }));
+        const response = await fetch(API_BASE + '/api/people', { headers: { 'X-Telegram-Init-Data': initData } });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok || !Array.isArray(data.people)) throw new Error(data.error || 'Sync unavailable');
         const remote = data.people.slice(0, 30);

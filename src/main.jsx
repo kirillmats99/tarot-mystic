@@ -266,6 +266,7 @@ function App() {
   const [telegramUser, setTelegramUser] = useState(null);
   const historyKey = 'tarot-history:' + (telegramUser?.id || 'guest');
   const dailyKey = 'tarot-daily-date:' + (telegramUser?.id || 'guest');
+  const pendingPaymentKey = 'lunora-pending-payment:' + (telegramUser?.id || 'guest');
   const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
   const [telegramAuthError, setTelegramAuthError] = useState('');
@@ -516,6 +517,10 @@ function App() {
               return confirmed;
             });
             setActiveReading(saved.reading);
+            try {
+              const pending = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null');
+              if (pending?.spreadId === reading.spread && pending?.tier === reading.tier) localStorage.removeItem(pendingPaymentKey);
+            } catch {}
             setReadingClaimToken('');
             fetch(`${API_BASE}/api/readings/insights`, { headers: { 'X-Telegram-Init-Data': telegramInitData } }).then((response) => response.json()).then((data) => { if (data.ok) setJournalInsights(data.insights); }).catch(() => {});
             if (reading.spread === 'daily') refreshWheel();
@@ -639,6 +644,24 @@ function App() {
     if (paymentLoading) return;
     setPaymentLoading(true);
     try {
+      let pendingPayment = null;
+      try { pendingPayment = JSON.parse(localStorage.getItem(pendingPaymentKey) || 'null'); } catch {}
+      if (pendingPayment?.spreadId === spread.id && pendingPayment?.tier === readingTier) {
+        const check = await fetch(`${API_BASE}/api/payments/status?${new URLSearchParams({ payload: pendingPayment.payload })}`, { headers: { 'X-Telegram-Init-Data': telegramInitData } });
+        const status = await check.json().catch(() => ({}));
+        if (!check.ok || !status.ok) throw new Error('Не удалось проверить предыдущую оплату. Повтори попытку позже.');
+        if (status.payment?.status === 'paid') {
+          const response = await fetch(`${API_BASE}/api/credits/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, spreadId: spread.id, tier: readingTier, preferPaidCredit: true, paymentPayload: pendingPayment.payload }) });
+          const used = await response.json().catch(() => ({}));
+          if (!response.ok || !used.ok || !used.claimToken) throw new Error(used.error || 'Не удалось восстановить расклад.');
+          setCreditBalance(used.balance || 0);
+          setReadingClaimToken(used.claimToken);
+          makeDeck();
+          setPaymentLoading(false);
+          return;
+        }
+        throw new Error('Предыдущая оплата ещё не подтверждена. Проверь её статус позже.');
+      }
       const useStandardCredit = readingTier === 50 && creditBalance > 0 && !appliedPromo;
       const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
@@ -659,7 +682,9 @@ function App() {
       const invoiceResponse = await fetch(`${API_BASE}/api/payments/invoice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, productCode: `reading_${readingTier}`, ...(appliedPromo?.type === 'discount' ? { promoCode: appliedPromo.code } : {}) }) });
       const invoice = await invoiceResponse.json().catch(() => ({}));
       if (!invoiceResponse.ok || !invoice.ok || !invoice.invoiceUrl) throw new Error(invoice.error || 'Не удалось создать счёт.');
+      try { localStorage.setItem(pendingPaymentKey, JSON.stringify({ payload: invoice.payload, spreadId: spread.id, tier: readingTier })); } catch {}
       tg.openInvoice(invoice.invoiceUrl, async (status) => {
+        if (status === 'cancelled' || status === 'failed') { try { localStorage.removeItem(pendingPaymentKey); } catch {} }
         if (status !== 'paid') { if (appliedPromo?.type === 'discount') fetch(API_BASE + '/api/promos/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ initData: telegramInitData, payload: invoice.payload }) }).catch(() => {}); setPaymentLoading(false); if (status === 'failed') alert('Платёж не прошёл. Попробуй ещё раз.'); return; }
         try {
           let paid = false;

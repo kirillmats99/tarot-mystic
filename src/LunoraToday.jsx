@@ -67,7 +67,7 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
  useEffect(()=>{
   if(!initData||!apiBase){setMoodCloudReady(true);setMoodSyncStatus('local');return undefined;}
   let cancelled=false;
-  fetch(apiBase+'/api/user-state?'+new URLSearchParams({initData,key:'mood'}))
+  fetch(apiBase + '/api/user-state?' + new URLSearchParams({ key:'mood' }), { headers: { 'X-Telegram-Init-Data': initData } })
    .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw new Error(data.error||'Sync unavailable');return data;})
    .then(data=>{
     if(cancelled)return;

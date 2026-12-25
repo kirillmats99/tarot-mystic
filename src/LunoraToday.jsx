@@ -1,3 +1,4 @@
+import { localizeTarotCardName } from './tarotTranslations.js';
 import { History } from 'lucide-react';
 import { NightSky } from './NightSky.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -56,7 +57,7 @@ export function getPersonalHoroscope(sign, date) {
  return { ...entry, ...theme };
 }
 
-export default function LunoraToday({ locale = 'en', initData = '', apiBase = '', dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
+export default function LunoraToday({ locale = 'en', initData = '', apiBase = '', dailyUsed,dailyCard,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
  const dateLabel=now.toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long'});
@@ -106,7 +107,7 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
    </div>
    {profile?.zodiacSign && <div className="today-welcome-meta">{profile.zodiacSign} · {moon.name}</div>}
    {horoscope && <details className="today-insight-details"><summary>Подробнее о прогнозе</summary><p>{horoscope.message}</p><div><b>Отношения</b><span>{horoscope.love}</span><b>Дела и деньги</b><span>{horoscope.work}</span><b>Внутреннее состояние</b><span>{horoscope.inner}</span></div><small>Символическая подсказка по солнечному знаку, не предсказание событий.</small></details>}
-   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyUsed ? t(locale, 'dailyHistory') : t(locale, 'dailyOpen')}</span><ChevronRight size={17}/></button>
+   <button className="today-welcome-action" type="button" onClick={onDaily}><span>{dailyCard ? localizeTarotCardName(dailyCard.name, locale) + ' · ' + (locale === 'ru' ? 'Карта дня' : ({es: 'Carta del día', 'pt-BR': 'Carta do dia'}[locale] || 'Daily card')) : dailyUsed ? t(locale, 'dailyHistory') : t(locale, 'dailyOpen')}</span><ChevronRight size={17}/></button>
    <button className="today-horoscope-link" type="button" onClick={onHoroscopes}>Все гороскопы <ChevronRight size={15}/></button>
   </article>
   <div className="today-compact-grid">

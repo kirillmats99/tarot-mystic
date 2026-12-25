@@ -3,11 +3,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { shareLunoraStory } from './shareCard.js';
 import { ArrowLeft, Search, Sparkles, MapPin, Heart, ShieldCheck } from 'lucide-react';
-import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
+import * as astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
 import { getAstroUi } from './astroUiTranslations.js';
 
-const { Origin, Horoscope } = astrologyLibrary;
+const { Origin, Horoscope } = astrologyLibrary.default?.Origin ? astrologyLibrary.default : astrologyLibrary;
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 const SIGN_NAMES = {
   aries:'Овен',taurus:'Телец',gemini:'Близнецы',cancer:'Рак',leo:'Лев',virgo:'Дева',

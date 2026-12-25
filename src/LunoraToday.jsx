@@ -1,3 +1,5 @@
+import { History } from 'lucide-react';
+import CelestialArt from './CelestialArt.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Moon, Sparkles, Orbit, ChevronRight, Sun, Sprout, MoonStar, Cloud, CloudRain, Clock3, BellRing, BellOff, Check } from 'lucide-react';
 import './lunora-today.css';
@@ -57,7 +59,7 @@ export function getPersonalHoroscope(sign, date) {
 export default function LunoraToday({ locale = 'en', initData = '', apiBase = '', dailyUsed,onDaily,onAstro,onJournal,onMoonCalendar,profile,reminder={enabled:false,time:'09:00'},reminderSaving=false,onReminderToggle,onReminderTimeChange,onReminderTest,showReminderTest=false,reminderTestSending=false,onHoroscopes}) {
  const now=new Date();
  const moon=useMemo(()=>getMoonData(now),[]);
- const dateLabel=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+ const dateLabel=now.toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long'});
  const horoscopeDateKey=[now.getFullYear(),now.getMonth()+1,now.getDate()].join('-');
  const horoscope=useMemo(()=>getPersonalHoroscope(profile?.zodiacSign,now),[profile?.zodiacSign,horoscopeDateKey]);
  const todayKey=getLocalDateKey(now);
@@ -94,8 +96,9 @@ export default function LunoraToday({ locale = 'en', initData = '', apiBase = ''
  const chooseMood=(mood)=>setMoodEntries((current)=>upsertMoodEntry(current,mood,todayKey));
  const moodLabels=new Map(MOOD_OPTIONS.map((mood)=>[mood.id,mood]));
  return <section className="today-dashboard today-dashboard-compact">
-  <div className="today-heading"><div><span className="eyebrow">{t(locale, 'todayEyebrow')}</span><h2>{t(locale, 'todayTitle')} <span>LUNORA</span></h2><p>{dateLabel}</p></div><div className="today-orbit"><Moon size={29}/><i/></div></div>
+  <div className="today-heading"><div><h2>{t(locale, 'todayTitle')} <span>LUNORA</span></h2><p>{dateLabel}</p></div><button className="today-journal" aria-label={t(locale, "dailyHistory")} title={t(locale, "dailyHistory")} onClick={onJournal}><History size={18}/></button></div>
   <article className="today-welcome-card">
+   <CelestialArt />
    <div className="today-card-kicker"><Sparkles size={15}/> {t(locale, 'day')}</div>
    <h3>{horoscope ? horoscope.title : 'Момент для себя'}</h3>
    <p>{horoscope ? horoscope.prompt : 'Остановись на мгновение, прислушайся к себе и выбери один важный ориентир на сегодня.'}</p>

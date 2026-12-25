@@ -1,0 +1,77 @@
+.app-shell .topbar { min-height: 60px; padding-block: 10px; }
+.app-shell .telegram-session { font-size: 11px; overflow-wrap: anywhere; }
+.app-shell .today-heading { margin: 4px 0 16px; gap: 8px; }
+.app-shell .today-heading h2 { font-size: clamp(23px, 6.8vw, 32px); margin: 0; }
+.app-shell .today-heading p { font-size: 13px; margin-top: 5px; }
+.today-journal {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #f0d195;
+  background: #192b2d;
+  border: 1px solid #45524b;
+}
+.celestial-art {
+  color: #f1ce8e;
+  width: clamp(88px, 27vw, 124px);
+  float: inline-end;
+  margin: -8px -6px 6px 10px;
+  position: relative;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px #ecbe7533);
+}
+.app-shell .today-welcome-card {
+  background: radial-gradient(ellipse at 88% 12%, #38564d, transparent 56%),
+    linear-gradient(140deg, #1d3836, #102125);
+  padding: clamp(16px, 4vw, 24px);
+}
+.app-shell .today-welcome-card::before,
+.app-shell .today-welcome-card::after { display: none; }
+.app-shell .today-welcome-card h3 { font-size: clamp(26px, 7.3vw, 34px); text-wrap: balance; }
+.app-shell .today-welcome-card > p { clear: both; color: #d3ded7; font-size: 14px; line-height: 1.5; }
+.app-shell .today-welcome-meta { font-size: 12px; }
+.app-shell .today-welcome-action {
+  background: linear-gradient(110deg, #f3d9a5, #dcb476);
+  font-size: 14px;
+  color: #172121;
+}
+.app-shell .today-horoscope-link { font-size: 13px; min-height: 44px; margin: 5px auto -8px; }
+.app-shell .today-compact-card { padding: 14px; gap: 6px; }
+.app-shell .today-compact-card > small { font-size: 10px; letter-spacing: 1px; }
+.app-shell .today-compact-card > span:not(.today-compact-icon),
+.app-shell .space-hub-copy small { font-size: 12px; line-height: 1.45; color: #bdccc6; }
+.app-shell .today-compact-card > i { font-size: 12px; }
+.app-shell .space-hub-heading { padding: 18px 4px 12px; display: flow-root; }
+.app-shell .space-hub-heading h1 { font-size: 34px; }
+.app-shell .space-hub-heading > p { line-height: 1.5; font-size: 14px; }
+.app-shell .space-hub-group h2 { font-size: 11px; }
+.app-shell .space-hub-item { min-height: 72px; }
+.app-shell .bottom-nav button span { font-size: clamp(10px, 2.85vw, 12px); line-height: 1.2; }
+.app-shell .bottom-nav button svg { width: 21px; height: 21px; }
+.app-shell .bottom-nav button.active { background: #25342f; color: #ffda96; }
+.app-shell button:focus-visible, .app-shell summary:focus-visible {
+  outline: 2px solid #ffd78c;
+  outline-offset: -2px;
+}
+html { scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+[dir="rtl"] .celestial-art { margin: -8px 10px 6px -6px; }
+[dir="rtl"] .space-hub-arrow { transform: scaleX(-1); }
+.app-shell .telegram-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 80px;
+  color: #efd099;
+  font-size: 12px;
+  text-decoration: none;
+}
+.app-shell .today-compact-card > i { font-size: clamp(11px, 3vw, 13px); }
+.app-shell .today-compact-card .today-compact-icon { margin-bottom: 0; }
+.app-shell .today-welcome-card .celestial-art { width: clamp(80px, 24vw, 108px); }
+@media (max-width: 350px) {
+  .app-shell .today-compact-card { padding: 10px; }
+  .app-shell .today-compact-card > b { font-size: 15px; }
+}

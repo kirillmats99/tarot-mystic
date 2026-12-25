@@ -1,6 +1,6 @@
-import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
+import * as astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 
-const { Origin, Horoscope } = astrologyLibrary;
+const { Origin, Horoscope } = astrologyLibrary.default?.Origin ? astrologyLibrary.default : astrologyLibrary;
 
 const PLANETS = {
   sun: { ru: 'Солнце', en: 'Sun' },

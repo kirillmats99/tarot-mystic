@@ -1,3 +1,4 @@
+import CelestialArt from './CelestialArt.jsx';
 import React from 'react';
 import { ArrowLeft, Sparkles, Heart, BookOpen, Brain, Star, Orbit, Moon, Users, Clock3, Compass, Gift, Crown, History, RotateCcw, Flame, Settings, UserRound, Library, CalendarDays } from 'lucide-react';
 import './space-hub.css';
@@ -74,6 +75,7 @@ export default function SpaceHub({ locale = 'en', kind, onNavigate, counts = {},
   return <main className="space-hub">
     <button className="space-hub-back" type="button" onClick={onBack}><ArrowLeft size={16}/> {tr('На сегодня')}</button>
     <header className="space-hub-heading">
+      <CelestialArt kind={kind} />
       <span className="space-hub-eyebrow">{tr(space.eyebrow)}</span>
       <h1>{tr(space.title)}</h1>
       <p>{tr(space.intro)}</p>

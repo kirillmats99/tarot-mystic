@@ -52,12 +52,12 @@ export default function HoroscopeCenter({ locale='ru', profile, initData, apiBas
  const dateKey = [now.getFullYear(), now.getMonth(), now.getDate()].join('-');
  const horoscope = useMemo(() => getPersonalHoroscope(profile?.zodiacSign, now), [profile?.zodiacSign, dateKey]);
  const sign = profile?.zodiacSign;
- useEffect(() => { let cancelled=false; if (!initData) { setAccessLoading(false); return () => {}; } (async()=>{ try { const response=await fetch(`${apiBase}/api/horoscopes/access?${new URLSearchParams({initData})}`); const data=await response.json().catch(()=>({})); if(!cancelled&&response.ok&&data.ok)setAccess({weekUnlocked:Boolean(data.weekUnlocked),monthUnlocked:Boolean(data.monthUnlocked),plusActive:Boolean(data.plusActive)}); } catch(error){ console.error('LUNORA horoscope access:',error); } finally { if(!cancelled)setAccessLoading(false); } })(); return ()=>{cancelled=true;}; }, [initData, apiBase]);
+ useEffect(() => { let cancelled=false; if (!initData) { setAccessLoading(false); return () => {}; } (async()=>{ try { const response=await fetch(`${apiBase}/api/horoscopes/access`, { headers: { 'X-Telegram-Init-Data': initData } }); const data=await response.json().catch(()=>({})); if(!cancelled&&response.ok&&data.ok)setAccess({weekUnlocked:Boolean(data.weekUnlocked),monthUnlocked:Boolean(data.monthUnlocked),plusActive:Boolean(data.plusActive)}); } catch(error){ console.error('LUNORA horoscope access:',error); } finally { if(!cancelled)setAccessLoading(false); } })(); return ()=>{cancelled=true;}; }, [initData, apiBase]);
  useEffect(() => {
   let cancelled = false;
   if (!initData || !apiBase) { setNatalChart(null); setNatalChartLoading(false); return () => {}; }
   setNatalChartLoading(true);
-  fetch(`${apiBase}/api/astro/natal-chart?${new URLSearchParams({ initData })}`)
+  fetch(`${apiBase}/api/astro/natal-chart`, { headers: { 'X-Telegram-Init-Data': initData } })
    .then(async response => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.error || 'Natal chart unavailable');

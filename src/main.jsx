@@ -530,12 +530,13 @@ function App() {
   };
   const purchaseCatalogProduct = async (productCode, onPaid) => {
     if (!telegramInitData || telegramAuthStatus !== 'authenticated') { alert('Открой LUNORA через Telegram, чтобы оплатить услугу.'); return; }
-    if ((productCode === 'astro_report_99' || productCode === 'astro_compat_99') && adminAllowed) { onPaid?.(); return; }
+    
     const product = paymentCatalog.find((item) => item.code === productCode);
     if (!product) { alert('Услуга пока недоступна. Обнови приложение и попробуй ещё раз.'); return; }
     if (!product.paymentMethods?.includes('telegram_stars')) { alert('Для этой услуги пока нет доступного способа оплаты.'); return; }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/payments/invoice`, {
@@ -583,6 +584,7 @@ function App() {
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
     if (subscription?.active) { alert('Подписка MYSTIC PLUS уже активна.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
       const response = await fetch(`${API_BASE}/api/payments/invoice`, {
@@ -634,9 +636,10 @@ function App() {
     }
     const tg = window.Telegram?.WebApp;
     if (!tg?.openInvoice) { alert('Оплата доступна только внутри Telegram.'); return; }
+    if (paymentLoading) return;
     setPaymentLoading(true);
     try {
-      const useStandardCredit = creditBalance > 0 && !appliedPromo;
+      const useStandardCredit = readingTier === 50 && creditBalance > 0 && !appliedPromo;
       const useSubscriptionDeep = readingTier === 99 && Boolean(subscription?.dailyAvailable) && !appliedPromo;
       if (useStandardCredit || useSubscriptionDeep) {
         const useResponse = await fetch(`${API_BASE}/api/credits/use`, {

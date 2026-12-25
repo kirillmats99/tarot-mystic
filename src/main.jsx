@@ -240,9 +240,7 @@ function App() {
   const [question, setQuestion] = useState('');
   const [cards, setCards] = useState([]);
   const [revealed, setRevealed] = useState([]);
-  const [historyItems, setHistoryItems] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('tarot-history') || '[]'); } catch { return []; }
-  });
+  const [historyItems, setHistoryItems] = useState([]);
   const [activeReading, setActiveReading] = useState(null);
   const [journalInsights, setJournalInsights] = useState(null);
   const [noteDraft, setNoteDraft] = useState('');
@@ -263,9 +261,11 @@ function App() {
     const timer = window.setTimeout(() => setSplashFinished(true), 3000);
     return () => window.clearTimeout(timer);
   }, []);
-  const [dailyUsed, setDailyUsed] = useState(() => localStorage.getItem('tarot-daily-date') === getLocalDateKey());
+  const [dailyUsed, setDailyUsed] = useState(false);
 
   const [telegramUser, setTelegramUser] = useState(null);
+  const historyKey = 'tarot-history:' + (telegramUser?.id || 'guest');
+  const dailyKey = 'tarot-daily-date:' + (telegramUser?.id || 'guest');
   const [telegramInitData, setTelegramInitData] = useState('');
   const [telegramAuthStatus, setTelegramAuthStatus] = useState('checking');
   const [telegramAuthError, setTelegramAuthError] = useState('');
@@ -319,6 +319,16 @@ function App() {
         }
         if (!cancelled) {
           setTelegramUser(data.user);
+          const historyKey = 'tarot-history:' + data.user.id;
+          const dailyKey = 'tarot-daily-date:' + data.user.id;
+          setHistoryItems([]);
+          setActiveReading(null);
+          setDailyUsed(false);
+          try {
+            const cached = JSON.parse(localStorage.getItem(historyKey) || '[]');
+            if (Array.isArray(cached)) setHistoryItems(cached);
+            setDailyUsed(localStorage.getItem(dailyKey) === getLocalDateKey());
+          } catch {}
           setTelegramInitData(initData);
           setTelegramAuthStatus('authenticated');
           const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -327,8 +337,8 @@ function App() {
             .then((dailyStatus) => {
               if (cancelled || !dailyStatus.ok) return;
               setDailyUsed(Boolean(dailyStatus.used));
-              if (dailyStatus.used) localStorage.setItem('tarot-daily-date', getLocalDateKey());
-              else if (localStorage.getItem('tarot-daily-date') === getLocalDateKey()) localStorage.removeItem('tarot-daily-date');
+              if (dailyStatus.used) localStorage.setItem(dailyKey, getLocalDateKey());
+              else if (localStorage.getItem(dailyKey) === getLocalDateKey()) localStorage.removeItem(dailyKey);
             })
             .catch((error) => console.error('LUNORA daily card status:', error));
           fetch(`${API_BASE}/api/profile?${new URLSearchParams({ initData })}`)
@@ -367,7 +377,7 @@ function App() {
                 }));
                 if (!cancelled) {
                   setHistoryItems(saved);
-                  localStorage.setItem('tarot-history', JSON.stringify(saved));
+                  localStorage.setItem(historyKey, JSON.stringify(saved));
                 }
               }
             })
@@ -425,7 +435,7 @@ function App() {
   const begin = (item) => { setReadingClaimToken(''); setAppliedPromo(null); setPromoCodeInput(''); setPromoError(''); setSpread(item); setQuestion(''); setReadingTier(item.id === 'daily' ? 0 : subscription?.dailyAvailable ? 99 : 50); setPage('question'); };
   const beginDaily = () => {
     const today = getLocalDateKey();
-    if (dailyUsed || localStorage.getItem('tarot-daily-date') === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
+    if (dailyUsed || localStorage.getItem(dailyKey) === today) { alert('Карта дня на сегодня уже открыта. Возвращайся завтра.'); return; }
     begin(spreads[0]);
   };
   const applyPromoCode = async () => {
@@ -462,11 +472,11 @@ function App() {
     setRevealed(next);
     if (next.length === spread.count) {
       const reading = { id: Date.now(), title: spread.title, question, cards, date: new Date().toLocaleString('ru-RU'), spread: spread.id, tier: readingTier, isFreeDaily: spread.id === 'daily', isFavorite: false };
-      if (spread.id === 'daily') { localStorage.setItem('tarot-daily-date', getLocalDateKey()); setDailyUsed(true); }
+      if (spread.id === 'daily') { localStorage.setItem(dailyKey, getLocalDateKey()); setDailyUsed(true); }
       setActiveReading(reading);
       const updated = [reading, ...historyItems];
       setHistoryItems(updated);
-      localStorage.setItem('tarot-history', JSON.stringify(updated));
+      localStorage.setItem(historyKey, JSON.stringify(updated));
       if (telegramInitData) {
         fetch(`${API_BASE}/api/readings`, {
           method: 'POST',
@@ -490,7 +500,7 @@ function App() {
             if (!response.ok || !saved.ok || !saved.reading) {
               if (response.status === 409 && reading.spread === 'daily') {
                 setDailyUsed(true);
-                localStorage.setItem('tarot-daily-date', getLocalDateKey());
+                localStorage.setItem(dailyKey, getLocalDateKey());
                 alert(saved.error || 'Карта дня на сегодня уже открыта.');
               }
               throw new Error(saved.error || 'Reading save failed');
@@ -677,7 +687,7 @@ function App() {
       const updated = { ...activeReading, personalNote: data.personalNote };
       setActiveReading(updated);
       setHistoryItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      localStorage.setItem('tarot-history', JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
+      localStorage.setItem(historyKey, JSON.stringify(historyItems.map((item) => item.id === updated.id ? updated : item)));
       alert('Заметка сохранена в личном дневнике.');
     } catch (error) {
       alert(error.message || 'Не удалось сохранить заметку.');
@@ -703,7 +713,7 @@ function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось обновить избранное.');
       setHistoryItems((items) => {
         const updated = items.map((item) => String(item.id) === String(reading.id) ? { ...item, isFavorite: data.isFavorite } : item);
-        localStorage.setItem('tarot-history', JSON.stringify(updated));
+        localStorage.setItem(historyKey, JSON.stringify(updated));
         return updated;
       });
       setActiveReading((current) => current && String(current.id) === String(reading.id) ? { ...current, isFavorite: data.isFavorite } : current);

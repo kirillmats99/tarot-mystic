@@ -28,6 +28,7 @@ import './cosmic-timeline.css';
 import { getInitialLocale, translate as t } from './i18n.js';
 import { localizeTarotCardName, localizeTarotCardMeaning } from './tarotTranslations.js';
 import './lunora-ux-finish.css';
+import './navigation.css';
 import LunaGuide from './LunaGuide.jsx';
 import DreamInterpreter from './DreamInterpreter.jsx';
 
@@ -44,6 +45,14 @@ const SpreadIcon = ({ name, size = 22 }) => {
 
 const getLocalDateKey = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 const getRecentUtcDays = () => Array.from({ length: 30 }, (_, index) => { const date = new Date(); date.setUTCHours(0, 0, 0, 0); date.setUTCDate(date.getUTCDate() - (29 - index)); return date.toISOString().slice(0, 10); });
+
+const tabs = [
+  { id: 'home', Icon: Moon, children: [] },
+  { id: 'tarot', Icon: Sparkles, children: ['spreads','question','draw','result','history','collections','journal','library','academy'] },
+  { id: 'astro', Icon: Orbit, children: [] },
+  { id: 'world', Icon: Users, children: ['people','timeline','quests','streak','horoscopes','dreams'] },
+  { id: 'more', Icon: Compass, children: ['offers','referral','wheel','moon','settings'] },
+];
 
 const spreads = [
   { id: 'daily', icon: 'moon', title: 'Карта дня', subtitle: 'Подсказка и энергия сегодняшнего дня', count: 1, tag: 'БЫСТРЫЙ РАСКЛАД' },
@@ -231,6 +240,9 @@ function App() {
   };
   useEffect(() => { document.documentElement.lang = locale; document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr'; }, [locale]);
   const [page, setPage] = useState('home');
+  React.useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page]);
   const [splashFinished, setSplashFinished] = useState(false);
   const [enteringWorld, setEnteringWorld] = useState(false);
   const [lunaGuidePending, setLunaGuidePending] = useState(false);
@@ -894,7 +906,9 @@ function App() {
     <div className="ambient ambient-one"></div><div className="ambient ambient-two"></div>
     <header className="topbar">
       <button className="brand" onClick={()=>setPage('home')}><span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="lunoraGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".52" stop-color="#d8b77c"/><stop offset="1" stop-color="#9f7b49"/></linearGradient></defs><path d="M29.8 5.8a17.2 17.2 0 1 0 12.4 27.1A18.8 18.8 0 0 1 29.8 5.8Z" fill="none" stroke="url(#lunoraGold)" stroke-width="2.1" stroke-linecap="round"/><path d="m18.7 13.5 2.2 6.1 6.1 2.2-6.1 2.2-2.2 6.1-2.2-6.1-6.1-2.2 6.1-2.2 2.2-6.1Z" fill="url(#lunoraGold)"/><path d="m36.5 7.5 1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1 1.1-3.1Z" fill="#f0d7a3"/><path d="M7 39c7.5-5.8 17.4-7.4 26-4.2" fill="none" stroke="#d8b77c" stroke-opacity=".45" stroke-width="1" stroke-linecap="round"/></svg></span><span><b>LUNORA</b><small>ASTRO · TAROT · MY WORLD</small></span></button>
-      {telegramAuthStatus === 'error' ? <button className="telegram-session" type="button" onClick={() => setTelegramAuthRetry((value) => value + 1)} title={telegramAuthError || 'Повторить подключение'}>Повторить подключение ↻</button> : <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : telegramAuthStatus === 'loading' ? 'Подключаем Telegram…' : 'Открой в Telegram'}</span>}
+      {telegramAuthStatus === 'error' ? <button className="telegram-session" type="button" onClick={() => setTelegramAuthRetry((value) => value + 1)} title={telegramAuthError || 'Повторить подключение'}>Повторить подключение ↻</button> : telegramAuthStatus === 'unavailable' ?
+        <a className="telegram-session telegram-open" href="https://t.me/LunoraMysticBot" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
+        : <span className="telegram-session" aria-live="polite">{telegramAuthStatus === 'authenticated' ? 'Привет, ' + (userProfile?.name || telegramUser?.first_name || 'друг') : nav.loading}</span>}
       {telegramAuthStatus === 'error' && <span className="sr-only" role="alert">{telegramAuthError}</span>}
       {adminAllowed && <button className="history-shortcut" onClick={()=>setPage('admin')} aria-label="Админ-панель" title="Админ-панель"><LockKeyhole size={19}/></button>}
     </header>
@@ -922,7 +936,7 @@ function App() {
     {page === 'horoscopes' && <HoroscopeCenter locale={locale} profile={userProfile} initData={telegramInitData} apiBase={API_BASE} onBack={()=>setPage('world')} onPurchase={purchaseCatalogProduct} paymentLoading={paymentLoading} paymentCatalog={paymentCatalog} subscription={subscription}/>}
 
     {page === 'spreads' && <main className="content-page">
-      <button className="back-link" onClick={()=>setPage('home')}><ArrowLeft size={16}/> На главную</button>
+      <button className="back-link" onClick={()=>setPage('tarot')}><ArrowLeft size={16}/> {nav.tarot}</button>
       <p className="eyebrow">ВЫБЕРИ СВОЙ ПУТЬ</p><h2>Какой ответ<br/><span>ты ищешь?</span></h2>
       <p className="muted intro">Каждый расклад — отдельный разговор с символами Таро.</p>
       <div className="spread-list">{spreads.map(s=><button className="spread-card" key={s.id} onClick={()=>s.id === 'daily' ? beginDaily() : begin(s)}><span className="spread-symbol"><SpreadIcon name={s.icon}/></span><span className="spread-info"><small>{s.tag}</small><b>{s.title}</b><em>{s.subtitle}</em><i>{s.count} {s.count===1?'карта':'карт'} · {s.id === 'daily' ? 'бесплатно' : (paymentCatalog.find((item) => item.code === 'reading_50')?.amount ?? 'цена загружается') + ' Stars'}</i></span><ChevronRight className="spread-arrow" size={18}/></button>)}</div>
@@ -1127,11 +1141,14 @@ function App() {
     </div>
 
     {page !== 'admin' && <><nav className="bottom-nav" aria-label={nav.label}>
-      <button className={page==='home'?'active':''} onClick={()=>setPage('home')} aria-current={page==='home'?'page':undefined}><Moon size={19}/><span>{nav.home}</span></button>
-      <button className={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'active':''} onClick={()=>setPage('tarot')} aria-current={['tarot','spreads','question','draw','result','history','collections','journal','library','academy'].includes(page)?'page':undefined}><Sparkles size={19}/><span>{nav.tarot}</span></button>
-      <button className={page==='astro'?'active':''} onClick={()=>setPage('astro')} aria-current={page==='astro'?'page':undefined}><Orbit size={19}/><span>{nav.astro}</span></button>
-      <button className={['world','people','timeline','quests','streak','mood'].includes(page)?'active':''} onClick={()=>setPage('world')} aria-current={['world','people','timeline','quests','streak','mood'].includes(page)?'page':undefined}><Users size={19}/><span>{nav.world}</span></button>
-      <button className={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'active':''} onClick={()=>setPage('more')} aria-current={['more','offers','referral','wheel','moon','settings','horoscopes','dreams'].includes(page)?'page':undefined}><Compass size={19}/><span>{nav.more}</span></button>
+      {tabs.map(({ id, Icon, children }) => {
+        const active = page === id || children.includes(page);
+        return <button key={id} type="button" className={active ? 'active' : ''}
+          aria-current={active ? 'page' : undefined}
+          onClick={() => page === id ? window.scrollTo({ top: 0, behavior: 'instant' }) : setPage(id)}>
+          <Icon size={21} aria-hidden="true"/><span>{nav[id]}</span>
+        </button>;
+      })}
     </nav>
     <footer><Sparkles size={11}/> LUNORA <span>·</span> {t(locale, 'tagline')}</footer></>}
     {enteringWorld && <WorldEntryScreen locale={locale}/>}

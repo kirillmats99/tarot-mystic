@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
-import astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
+import * as astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
 import './astro-natal.css';
 import { getAstroUi } from './astroUiTranslations.js';
 import { formatZonedDate, getZonedClock, normalizeTimeZone } from './astroTime.js';
-const { Origin, Horoscope } = astrologyLibrary;
+const { Origin, Horoscope } = astrologyLibrary.default?.Origin ? astrologyLibrary.default : astrologyLibrary;
 
 const API_BASE = import.meta.env.VITE_API_URL || 'https://lunora-api.onrender.com';
 const SIGN_NAMES = {

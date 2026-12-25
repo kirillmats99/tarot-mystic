@@ -174,6 +174,13 @@ export async function initializeDatabase() {
     );
     ALTER TABLE payment_transactions ADD COLUMN IF NOT EXISTS product_code TEXT;
     CREATE UNIQUE INDEX IF NOT EXISTS payment_transactions_payload_idx ON payment_transactions (invoice_payload);
+    CREATE TABLE IF NOT EXISTS universe_access(
+      payment_id BIGINT PRIMARY KEY REFERENCES payment_transactions(id),
+      owner_id BIGINT NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
+      product TEXT NOT NULL, gift_key UUID UNIQUE, recipient BIGINT);
+    CREATE INDEX IF NOT EXISTS universe_owner ON universe_access(owner_id);
+    CREATE TABLE IF NOT EXISTS acquisition(uid BIGINT PRIMARY KEY, channel TEXT NOT NULL,
+      since TIMESTAMPTZ NOT NULL DEFAULT NOW(), opened BOOLEAN NOT NULL DEFAULT false);
     CREATE TABLE IF NOT EXISTS user_credits (
       telegram_user_id BIGINT PRIMARY KEY REFERENCES users(telegram_id) ON DELETE CASCADE,
       balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
@@ -400,3 +407,4 @@ export async function checkDatabase() {
   await pool.query('SELECT 1');
   return { configured: true, connected: true };
 }
+

@@ -29,6 +29,7 @@ const spaces = {
     intro: 'Личные заметки, близкие люди и маленькие шаги на твоём пути.',
     groups: [
       { title: 'МОИ ЛЮДИ И ИСТОРИЯ', items: [
+        ['universe', Sparkles, 'Личная вселенная', 'Нумерология, обзор недели, подарки и колода'],
         ['people', Users, 'MY PEOPLE', 'Профили близких и совместимость'],
         ['timeline', Clock3, 'Космическая история', 'Важные моменты в одной ленте'],
       ]},
@@ -96,3 +97,4 @@ export default function SpaceHub({ locale = 'en', kind, onNavigate, counts = {},
     <p className="space-hub-foot"><Sparkles size={13}/> {t(locale, 'brandFoot')}</p>
   </main>;
 }
+

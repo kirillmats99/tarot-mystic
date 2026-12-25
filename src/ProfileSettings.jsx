@@ -1,3 +1,4 @@
+import {accountKey} from './accountCache.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, UserRound, CalendarDays, Bell, ShieldCheck, Stars, Save, CheckCircle2, LifeBuoy } from 'lucide-react';
 import SupportCenter from './SupportCenter.jsx';
@@ -19,7 +20,7 @@ function parseBirthDate(value) {
   return iso;
 }
 
-export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack, initData }) {
+export default function ProfileSettings({ readings, locale = 'ru', onLocaleChange, profile, telegramUser, authStatus, creditBalance = 0, subscription, reminder, reminderSaving = false, onReminderToggle, onReminderTimeChange, onSave, onCancelSubscription, onBack, initData }) {
   const t = (key) => translate(locale, key);
   const [name, setName] = useState(profile?.name || '');
   const [birthDateText, setBirthDateText] = useState(formatBirthDate(profile?.birthDate));
@@ -147,6 +148,20 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
       {subscription?.active && subscription.autoRenew === false && <div className="profile-settings-cancelled"><b><CheckCircle2 size={14}/> {t('cancelled')}</b><span>{t('subscriptionUntil')}</span></div>}
     </section>
 
+    <details className="universe-tools"><summary>Управление данными</summary>
+      <p>Копия содержит профиль и загруженные расклады с личными заметками. Храни её в безопасном месте.</p>
+      <button onClick={()=>{
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([JSON.stringify({profile,readings},null,2)],{type:'application/json'}));
+        a.download='lunora.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+      }}>Скачать JSON</button>
+      <button onClick={()=>{
+        if(!confirm('Стереть локальные сны, палитру и кэш раскладов? Несохранённые записи будут потеряны. Серверные данные останутся.'))return;
+        for(const base of ['lunora-dream-history','tarot-history','lunora-palette'])localStorage.removeItem(accountKey(base));
+        location.reload();
+      }}>Очистить локальные записи</button>
+      <button onClick={()=>setShowSupport(true)}>Обратиться по поводу удаления данных</button>
+    </details>
     <section className="profile-settings-privacy">
       <div className="profile-settings-section-title"><ShieldCheck size={16}/><b>{t('privacyTitle')}</b></div>
       <ul>
@@ -172,3 +187,4 @@ export default function ProfileSettings({ locale = 'ru', onLocaleChange, profile
     </section>
   </main>;
 }
+

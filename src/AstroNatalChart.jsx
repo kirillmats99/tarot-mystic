@@ -1,3 +1,4 @@
+import {solarChart} from './solar.js';
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, Sparkles, MapPin, Clock3, RotateCcw } from 'lucide-react';
 import * as astrologyLibrary from 'circular-natal-horoscope-js/dist/index.js';
@@ -177,7 +178,7 @@ function buildNatalReport(chart) {
  return {bigThree,planetReadings,houseReadings,aspects,deepSections,practical:['Выбери одно качество из описания Солнца, которое хочешь осознанно развивать в ближайший месяц.','Когда эмоции становятся сильными, спроси себя, какая потребность стоит за реакцией и как можно позаботиться о ней безопасным способом.','В отношениях проверяй ожидания открытым разговором: карта символов не может знать мысли другого человека.','В работе опирайся на реальные навыки, опыт и обстоятельства; астрологические темы используй для саморефлексии, а не как гарантию успеха.']};
 }
 
-export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = false, adminAllowed = false, initData = '', locale = 'ru' }) {
+export default function AstroNatalChart({ premium, onBack, onPurchase, paymentLoading = false, adminAllowed = false, initData = '', locale = 'ru' }) {
   const copy = getAstroUi(locale);
   const [birthDate, setBirthDate] = useState('');
   const [birthTime, setBirthTime] = useState('');
@@ -445,7 +446,17 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
     }
   };
 
-  const calculateCurrentTransits = () => {
+  const [targetDate,setTargetDate]=useState('');
+  const [solar,setSolar]=useState('');
+  useEffect(()=>{setSolar('');setTargetDate('')},[chart]);
+  function computeSolar(){
+    try{
+      const {moment,moon}=solarChart(chart);
+      const sign=SIGN_NAMES[moon.Sign.key];
+      setSolar('Возвращение Солнца примерно '+moment.toLocaleString('ru-RU',{timeZone:'UTC'})+' UTC. Луна · '+sign+'. Символическая тема года — '+SIGN_PLAIN[sign]+'. Как это может проявиться в твоих привычках?');
+    }catch{setSolar('Не удалось рассчитать соляр. Пересчитай натальную карту.')}
+  }
+  const calculateCurrentTransits = (when=new Date()) => {
     if (!Number.isFinite(chart?.latitude) || !Number.isFinite(chart.longitude)) {
       setTransitsError('Не хватает координат места рождения. Пересчитай натальную карту.');
       return;
@@ -453,7 +464,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
     setTransitsLoading(true);
     setTransitsError('');
     try {
-      const clock = getZonedClock(new Date(), chart.timezone);
+      const clock = getZonedClock(when, chart.timezone);
       const origin = new Origin({ year: clock.year, month: clock.month - 1, date: clock.date, hour: clock.hour, minute: clock.minute, latitude: chart.latitude, longitude: chart.longitude });
       const horoscope = new Horoscope({ origin, houseSystem: 'whole-sign', zodiac: 'tropical', aspectTypes: ['major'], aspectPoints: ['bodies'], aspectWithPoints: ['bodies'], language: 'en' });
       const currentPlanets = (horoscope.CelestialBodies?.all || []).map((planet) => ({
@@ -473,7 +484,7 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
         });
       }));
       found.sort((first, second) => first.orb - second.orb);
-      const localDate = formatZonedDate(new Date(), chart.timezone, 'ru-RU');
+      const localDate = formatZonedDate(when, chart.timezone, 'ru-RU');
       setTransits({ date: localDate, currentPlanets, aspects: found.slice(0, 12), total: found.length });
     } catch (calculationError) {
       console.error('LUNORA transits:', calculationError);
@@ -548,9 +559,17 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
       </section>
       {chart.timeUnknown && <div className="astro-result-warning">Время рождения неизвестно. Планеты рассчитаны для условного местного полудня; Луна и планеты рядом с границей знака могут иметь другое положение. Асцендент и дома не отображаются.</div>}
       {chart.highLatitude && <div className="astro-result-warning">Широта места рождения выше 60°. Система Плацидуса в таких широтах может давать нестабильные дома, поэтому дома не показываются.</div>}
+      <section className="universe-tools"><h3>Соляр 2027</h3>
+        <p>Время возвращения Солнца к натальной долготе и лунная тема года.</p>
+        {chart.timeUnknown?<p>Для расчёта укажи время рождения.</p>:premium?.allowed('u_solar')?<button onClick={computeSolar}>Рассчитать соляр</button>:premium?.buy('u_solar','Открыть соляр')}
+        <p role="status">{solar}</p>
+        <h3>Транзиты на дату</h3>
+        {premium?.allowed('u_transits')?<><input aria-label="Дата транзитов" type="date" value={targetDate} onChange={e=>setTargetDate(e.target.value)}/>
+          <button disabled={!targetDate} onClick={()=>calculateCurrentTransits(new Date(targetDate+'T12:00Z'))}>Рассчитать на 12:00 UTC</button></>:premium?.buy('u_transits','Выбор даты')}
+      </section>
       <section className="astro-transits-card">
         <div className="astro-transits-heading"><span className="eyebrow">LUNORA · ASTRO TRANSITS</span><h3>{copy.transitsTitle}</h3><p>{copy.transitsIntro}</p></div>
-        <button type="button" className="astro-transits-button" onClick={calculateCurrentTransits} disabled={transitsLoading}><Sparkles size={16}/>{transitsLoading ? copy.calculatingTransits : transits ? copy.refreshTransits : copy.calculateTransits}</button>
+        <button type="button" className="astro-transits-button" onClick={()=>calculateCurrentTransits()} disabled={transitsLoading}><Sparkles size={16}/>{transitsLoading ? copy.calculatingTransits : transits ? copy.refreshTransits : copy.calculateTransits}</button>
         {transitsError && <p className="astro-form-error" role="alert">{transitsError}</p>}
         {transits && <div className="astro-transits-results">
           <div className="astro-transits-date">РАСЧЁТ НА {transits.date.toLocaleUpperCase()} · {transits.currentPlanets.length} ПЛАНЕТ</div>
@@ -609,3 +628,4 @@ export default function AstroNatalChart({ onBack, onPurchase, paymentLoading = f
     </>}
   </main>;
 }
+

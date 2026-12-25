@@ -6,7 +6,17 @@ import { isValidPreCheckoutOrder, matchesSuccessfulPaymentOrder, isValidSubscrip
 import { reservePromoForInvoice, releasePromoReservation, finalizePromoReservation } from './promos.js';
 
 const BOT_TOKEN = process.env.BOT_TOKEN;
+import {annualReadingPrice} from '../src/annualReading.js';
+import {grantPurchase} from './universe.js';
 const PRODUCTS = {
+  u_year: {title:'Твой 2027 год',description:'12 месяцев и тема года',amount:399,entitlement:true},
+  u_gift_year: {title:'В подарок · 2027',description:'Код на 13 карт для другого аккаунта',amount:399,entitlement:true},
+  u_gift: {title:'Расклад в подарок',description:'Один обычный расклад для другого аккаунта',amount:50,entitlement:true},
+  u_numbers: {title:'Нумерология',description:'Расширенный разбор чисел',amount:99,entitlement:true},
+  u_solar: {title:'Соляр',description:'Доступ к расчёту солнечного возвращения',amount:149,entitlement:true},
+  u_transits: {title:'Календарь транзитов',description:'Расчёт аспектов на выбранную дату',amount:99,entitlement:true},
+  u_deck: {title:'Палитры колоды',description:'Дополнительные цвета рубашки карт',amount:25,entitlement:true},
+  u_pdf: {title:'Экспорт PDF',description:'Печать всех раскладов с сохранением в PDF',amount:25,entitlement:true},
   reading_50: { title: 'Обычный расклад', description: 'Один расклад LUNORA · стандартное толкование', amount: 50, credits: 1 },
   reading_99: { title: 'Глубокий расклад', description: 'Один расклад LUNORA · расширенное толкование', amount: 99, credits: 1 },
   reading_149: { title: 'Премиум расклад', description: 'Один расклад LUNORA · премиальное толкование', amount: 149, credits: 1 },
@@ -59,7 +69,12 @@ async function telegram(method, body) {
 }
 
 export async function createStarsInvoice(userId, productCode, promoCode = '') {
-  const product = PRODUCTS[productCode];
+  if(typeof productCode!=='string'||!Object.hasOwn(PRODUCTS,productCode)) throw Error('Unknown product');
+  let product = PRODUCTS[productCode];
+  if(productCode.startsWith('u_') && promoCode) throw Error('Промокод недоступен');
+  if(['u_year','u_gift_year'].includes(productCode)){
+    product={...product,amount:annualReadingPrice({subscribed:(await getSubscriptionStatus(userId)).active})};
+  }
   if (!product) throw new Error('Unknown product');
   const payload = randomUUID();
   let amount = product.amount;
@@ -234,6 +249,7 @@ export async function handleSuccessfulPayment(userId, payment) {
     }
 
     if (product.entitlement) {
+      await grantPurchase(client,order);
       const referralRewardGranted = await awardReferralReward(client, userId);
       await client.query('COMMIT');
       return { alreadyProcessed: false, entitlementGranted: true, referralRewardGranted };
@@ -366,3 +382,4 @@ export async function configureTelegramWebhook() {
   });
   return true;
 }
+

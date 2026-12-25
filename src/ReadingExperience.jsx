@@ -35,6 +35,8 @@ export function ReadingGallery({ reading, positions, locale, getMeaning }) {
   const dialog = useRef(null);
   const cards = reading.cards;
   const card = cards[index ?? 0];
+  const [uncovered,setUncovered]=useState([]);
+  const annual=reading.spread==='annual';
   const shift = delta => setIndex(value => (value + delta + cards.length) % cards.length);
   const name = item => localizeTarotCardName(item.name, locale);
   const position = i => cards[i].positionLabel || positions[i] || String(i + 1);
@@ -44,8 +46,11 @@ export function ReadingGallery({ reading, positions, locale, getMeaning }) {
     dialog.current.scrollTop = 0;
   };
   return <>
+    {annual&&uncovered.length<cards.length&&<button className="secondary-btn full" onClick={()=>setUncovered(cards.map((_,i)=>i))}>Открыть все карты</button>}
     <section className={'reading-gallery' + (cards.length === 1 ? ' single' : '')} aria-label="Карты расклада">
-      {cards.map((item, i) => <button key={i} onClick={() => open(i)}
+      {cards.map((item, i) => annual&&!uncovered.includes(i)?<button key={i} onClick={()=>setUncovered(old=>[...old,i])}>
+        <span className="gallery-art"><CardBack/></span><b>{position(i)}</b><small>Открыть карту</small>
+      </button>:<button key={i} onClick={() => open(i)}
         aria-haspopup="dialog" aria-label={position(i) + ' · ' + name(item)}>
         <span className="gallery-art"><Artwork card={item} locale={locale}/><Expand size={14}/></span>
         <span className="gallery-label">{position(i)}</span>
@@ -80,3 +85,4 @@ export function ReadingGallery({ reading, positions, locale, getMeaning }) {
     </dialog>
   </>;
 }
+
